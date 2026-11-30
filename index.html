@@ -5,533 +5,324 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>Настолки компании</title>
   <style>
-    :root {
-      --bg: var(--tg-theme-bg-color, #ffffff);
-      --sec-bg: var(--tg-theme-secondary-bg-color, #f4f4f5);
-      --text: var(--tg-theme-text-color, #18181b);
-      --hint: var(--tg-theme-hint-color, #71717a);
-      --btn: var(--tg-theme-button-color, #2563eb);
-      --btn-text: var(--tg-theme-button-text-color, #ffffff);
-      --border: rgba(128, 128, 128, 0.2);
-    }
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
-    body { background: var(--bg); color: var(--text); padding: 14px 14px 85px; }
-    h2 { font-size: 20px; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; }
-    .card { background: var(--sec-bg); border-radius: 14px; padding: 12px; margin-bottom: 10px; }
-    select, input {
-      width: 100%; padding: 11px 12px; border-radius: 10px; border: 1px solid var(--border);
-      background: var(--bg); color: var(--text); font-size: 15px; margin-bottom: 10px;
-    }
-    button.primary {
-      width: 100%; padding: 13px; border: none; border-radius: 12px; background: var(--btn);
-      color: var(--btn-text); font-size: 16px; font-weight: 600; cursor: pointer;
-    }
-    button.small {
-      padding: 6px 12px; border-radius: 8px; border: 1px solid var(--border);
-      background: var(--bg); color: var(--text); font-size: 13px; cursor: pointer; white-space: nowrap;
-    }
-    .leader-row {
-      display: flex; align-items: center; justify-content: space-between;
-      padding: 10px 12px; background: var(--sec-bg); border-radius: 12px; margin-bottom: 8px; cursor: pointer;
-    }
-    .leader-left { display: flex; align-items: center; gap: 10px; }
-    .rank { font-weight: 700; width: 22px; color: var(--hint); }
-    .rank-1 { color: #eab308; } .rank-2 { color: #94a3b8; } .rank-3 { color: #b45309; }
-    .stats-badges { display: flex; gap: 6px; font-size: 13px; }
-    .badge { background: var(--bg); padding: 4px 8px; border-radius: 8px; font-weight: 600; }
-    .player-select-row {
-      display: flex; align-items: center; justify-content: space-between;
-      padding: 10px; background: var(--bg); border-radius: 10px; margin-bottom: 6px;
-    }
-    .toggles { display: flex; gap: 8px; }
-    .toggle-btn {
-      padding: 6px 10px; border-radius: 8px; border: 1px solid var(--border);
-      background: var(--sec-bg); color: var(--hint); font-size: 13px; font-weight: 600; cursor: pointer;
-    }
-    .toggle-btn.active-play { background: #3b82f6; color: #fff; border-color: #3b82f6; }
-    .toggle-btn.active-win { background: #eab308; color: #000; border-color: #eab308; }
-    .nav {
-      position: fixed; bottom: 0; left: 0; right: 0; background: var(--sec-bg);
-      display: flex; border-top: 1px solid var(--border); padding: 8px 0; z-index: 100;
-    }
-    .nav-item {
-      flex: 1; text-align: center; font-size: 12px; color: var(--hint); cursor: pointer; padding: 4px;
-      user-select: none; -webkit-tap-highlight-color: transparent;
-    }
+    :root { --bg: #ffffff; --sec: #f4f4f5; --txt: #18181b; --hint: #71717a; --btn: #2563eb; --brd: rgba(128,128,128,0.2); }
+    @media (prefers-color-scheme: dark) { :root { --bg: #18181b; --sec: #27272a; --txt: #f4f4f5; --hint: #a1a1aa; --btn: #3b82f6; } }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, sans-serif; }
+    body { background: var(--bg); color: var(--txt); padding: 14px 14px 85px; }
+    h2 { font-size: 20px; margin-bottom: 12px; }
+    .card { background: var(--sec); border-radius: 14px; padding: 12px; margin-bottom: 10px; }
+    select, input { width: 100%; padding: 11px; border-radius: 10px; border: 1px solid var(--brd); background: var(--bg); color: var(--txt); font-size: 15px; margin-bottom: 10px; }
+    button.primary { width: 100%; padding: 13px; border: none; border-radius: 12px; background: var(--btn); color: #fff; font-size: 16px; font-weight: 600; cursor: pointer; }
+    button.small { padding: 6px 12px; border-radius: 8px; border: 1px solid var(--brd); background: var(--bg); color: var(--txt); font-size: 13px; cursor: pointer; white-space: nowrap; }
+    .row { display: flex; align-items: center; justify-content: space-between; padding: 10px 12px; background: var(--sec); border-radius: 12px; margin-bottom: 8px; cursor: pointer; }
+    .p-row { display: flex; align-items: center; justify-content: space-between; padding: 10px; background: var(--bg); border-radius: 10px; margin-bottom: 6px; }
+    .badge { background: var(--bg); padding: 4px 8px; border-radius: 8px; font-weight: 600; font-size: 13px; }
+    .t-btn { padding: 6px 10px; border-radius: 8px; border: 1px solid var(--brd); background: var(--sec); color: var(--hint); font-size: 13px; font-weight: 600; cursor: pointer; }
+    .t-btn.play { background: #3b82f6; color: #fff; border-color: #3b82f6; }
+    .t-btn.win { background: #eab308; color: #000; border-color: #eab308; }
+    .nav { position: fixed; bottom: 0; left: 0; right: 0; background: var(--sec); display: flex; border-top: 1px solid var(--brd); padding: 8px 0; z-index: 100; }
+    .nav-item { flex: 1; text-align: center; font-size: 12px; color: var(--hint); cursor: pointer; padding: 4px; }
     .nav-item.active { color: var(--btn); font-weight: 700; }
-    .nav-icon { font-size: 20px; display: block; margin-bottom: 2px; }
-    .tab { display: none; }
-    .tab.active { display: block; }
-    .modal {
-      display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.6); z-index: 200;
-      align-items: center; justify-content: center; padding: 16px;
-    }
+    .tab { display: none; } .tab.active { display: block; }
+    .modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.6); z-index: 200; align-items: center; justify-content: center; padding: 16px; }
     .modal.open { display: flex; }
-    .modal-content {
-      background: var(--bg); width: 100%; max-width: 420px; border-radius: 16px;
-      padding: 16px; max-height: 85vh; overflow-y: auto;
-    }
-    .ach-grid { display: grid; grid-template-columns: 1fr; gap: 8px; margin-top: 10px; }
-    .ach-item {
-      display: flex; align-items: center; gap: 10px; padding: 10px; border-radius: 10px;
-      background: var(--sec-bg); opacity: 0.45;
-    }
-    .ach-item.unlocked { opacity: 1; border: 1px solid #eab308; }
-    .ach-icon { font-size: 24px; }
-    .hint-text { font-size: 12px; color: var(--hint); }
-    .inline-add { display: flex; gap: 8px; margin-bottom: 10px; }
-    .inline-add input { margin-bottom: 0; }
-    .error-box { background: #fee2e2; color: #991b1b; padding: 10px; border-radius: 10px; font-size: 13px; margin-bottom: 10px; display: none; }
+    .modal-box { background: var(--bg); width: 100%; max-width: 420px; border-radius: 16px; padding: 16px; max-height: 85vh; overflow-y: auto; }
+    .ach { display: flex; align-items: center; gap: 10px; padding: 10px; border-radius: 10px; background: var(--sec); opacity: 0.45; margin-top: 8px; }
+    .ach.ok { opacity: 1; border: 1px solid #eab308; }
+    .hint { font-size: 12px; color: var(--hint); }
+    .inline { display: flex; gap: 8px; margin-bottom: 10px; } .inline input { margin-bottom: 0; }
+    .err { background: #fee2e2; color: #991b1b; padding: 10px; border-radius: 10px; font-size: 13px; margin-bottom: 10px; display: none; }
   </style>
 </head>
 <body>
+  <div id="err" class="err"></div>
 
-  <div id="error-banner" class="error-box"></div>
-
-  <!-- ВКЛАДКА 1: ТУРНИРНАЯ ТАБЛИЦА -->
   <div id="tab-leaderboard" class="tab active">
-    <h2>🏆 Турнирная таблица</h2>
-    <select id="filter-game" onchange="renderLeaderboard()">
-      <option value="all">🎲 Все настольные игры</option>
-    </select>
-    <div id="leaderboard-list"><div class="card">Загрузка данных...</div></div>
-    <p class="hint-text" style="text-align:center; margin-top:12px;">Нажмите на игрока, чтобы открыть его ачивки 🏅</p>
+    <h2>&#127942; Турнирная таблица</h2>
+    <select id="filter-game" onchange="renderBoard()"><option value="all">Все настольные игры</option></select>
+    <div id="board-list"><div class="card">Подключение к базе...</div></div>
+    <p class="hint" style="text-align:center;margin-top:10px;">Нажмите на игрока, чтобы открыть его ачивки</p>
   </div>
 
-  <!-- ВКЛАДКА 2: НОВАЯ ПАРТИЯ -->
   <div id="tab-add" class="tab">
-    <h2>➕ Записать партию</h2>
+    <h2>&#10133; Записать партию</h2>
     <div class="card">
-      <label class="hint-text">Выберите игру:</label>
-      <select id="match-game"><option value="">Сначала добавьте игру ниже 👇</option></select>
-      <div class="inline-add">
-        <input type="text" id="new-game-name" placeholder="Или введите новую игру...">
+      <select id="match-game"><option value="">Добавьте игру ниже</option></select>
+      <div class="inline">
+        <input type="text" id="new-game" placeholder="Новая настольная игра...">
         <button type="button" class="small" onclick="addGame()">+ Игра</button>
       </div>
-
-      <label class="hint-text">Дата и время партии:</label>
       <input type="datetime-local" id="match-date">
     </div>
-
     <div class="card">
-      <div style="margin-bottom:8px;">
-        <span class="hint-text">Кто играл и кто победил?</span>
-      </div>
-      <div id="players-checklist"><p class="hint-text">Загрузка списка друзей...</p></div>
-      <div class="inline-add" style="margin-top:10px;">
-        <input type="text" id="new-player-name" placeholder="Добавить друга вручную...">
-        <button type="button" class="small" onclick="addManualPlayer()">+ Игрок</button>
+      <div id="p-check"><p class="hint">Загрузка игроков...</p></div>
+      <div class="inline" style="margin-top:10px;">
+        <input type="text" id="new-player" placeholder="Добавить друга вручную...">
+        <button type="button" class="small" onclick="addPlayer()">+ Игрок</button>
       </div>
     </div>
-
-    <button type="button" class="primary" id="btn-save-match" onclick="saveMatch()">Сохранить партию</button>
+    <button type="button" class="primary" id="save-btn" onclick="saveMatch()">Сохранить партию</button>
   </div>
-
-  <!-- ВКЛАДКА 3: ИСТОРИЯ -->
   <div id="tab-history" class="tab">
-    <h2>📜 История партий</h2>
-    <select id="history-filter-player" onchange="renderHistory()">
-      <option value="all">👤 Все игроки</option>
-    </select>
-    <div id="history-list"><div class="card">Загрузка истории...</div></div>
+    <h2>&#128220; История партий</h2>
+    <select id="hist-player" onchange="renderHist()"><option value="all">Все игроки</option></select>
+    <div id="hist-list"><div class="card">Загрузка...</div></div>
   </div>
 
-  <!-- МОДАЛЬНОЕ ОКНО ПРОФИЛЯ И АЧИВОК -->
-  <div id="player-modal" class="modal" onclick="if(event.target===this) closeModal()">
-    <div class="modal-content">
-      <div style="display:flex; justify-content:space-between; align-items:center;">
-        <h3 id="modal-player-name">Игрок</h3>
-        <button type="button" class="small" onclick="closeModal()">✕</button>
+  <div id="p-modal" class="modal" onclick="if(event.target===this)this.classList.remove('open')">
+    <div class="modal-box">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <h3 id="m-name">Игрок</h3>
+        <button type="button" class="small" onclick="document.getElementById('p-modal').classList.remove('open')">X</button>
       </div>
-      <p id="modal-player-stats" class="hint-text" style="margin: 6px 0 12px;"></p>
-      <h4>🏅 Достижения компании</h4>
-      <div id="modal-achievements" class="ach-grid"></div>
+      <p id="m-stats" class="hint" style="margin:6px 0 10px;"></p>
+      <div id="m-achs"></div>
     </div>
   </div>
 
-  <!-- НИЖНЕЕ МЕНЮ -->
   <div class="nav">
-    <div class="nav-item active" data-target="leaderboard" onclick="switchTab('leaderboard', this)">
-      <span class="nav-icon">🏆</span>Таблица
-    </div>
-    <div class="nav-item" data-target="add" onclick="switchTab('add', this)">
-      <span class="nav-icon">➕</span>Партия
-    </div>
-    <div class="nav-item" data-target="history" onclick="switchTab('history', this)">
-      <span class="nav-icon">📜</span>История
-    </div>
+    <div class="nav-item active" id="nav-leaderboard" onclick="goTab('leaderboard')">&#127942;<br>Таблица</div>
+    <div class="nav-item" id="nav-add" onclick="goTab('add')">&#10133;<br>Партия</div>
+    <div class="nav-item" id="nav-history" onclick="goTab('history')">&#128220;<br>История</div>
   </div>
 
 <script>
-  // ================= ВСТАВЬТЕ ВАШИ КЛЮЧИ СЮДА =================
-  const SUPABASE_URL = 'https://gkhvbonqqhfwagroujhv.supabase.co/rest/v1/';
-  const SUPABASE_KEY = 'sb_publishable_Q5ueMrGl1qnGp-5LoDZ5jg_nQZmDCj2';
-  const BOT_TOKEN = '8998630287:AAGw1IqvifH2lFdY_gQajlgcuYLg6sAsSnc';
-  // ============================================================
+  var SUPABASE_URL = 'ВАШ_PROJECT_URL';
+  var SUPABASE_KEY = 'ВАШ_ANON_KEY';
+  var BOT_TOKEN = 'ВАШ_ТОКЕН_БОТА';
 
-  function switchTab(tabName, el) {
-    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
-    document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
-    const targetTab = document.getElementById('tab-' + tabName);
-    if (targetTab) targetTab.classList.add('active');
-    if (el) el.classList.add('active');
+  function goTab(name) {
+    document.querySelectorAll('.tab').forEach(function(t) { t.classList.remove('active'); });
+    document.querySelectorAll('.nav-item').forEach(function(n) { n.classList.remove('active'); });
+    document.getElementById('tab-' + name).classList.add('active');
+    document.getElementById('nav-' + name).classList.add('active');
   }
 
-  function showError(msg) {
-    const box = document.getElementById('error-banner');
-    box.style.display = 'block';
-    box.textContent = msg;
+  function showErr(msg) {
+    var b = document.getElementById('err');
+    b.style.display = 'block';
+    b.textContent = msg;
   }
 
-  // Прямой быстрый запрос к Supabase REST API без сторонних библиотек
-  async function supaFetch(path, options = {}) {
-    const cleanUrl = SUPABASE_URL.replace(/\/$/, '');
-    const res = await fetch(`${cleanUrl}/rest/v1/${path}`, {
-      ...options,
-      headers: {
-        'apikey': SUPABASE_KEY,
-        'Authorization': `Bearer ${SUPABASE_KEY}`,
-        'Content-Type': 'application/json',
-        'Prefer': 'return=representation',
-        ...(options.headers || {})
+  function getTgInfo() {
+    var p = new URLSearchParams(window.location.hash.slice(1) || window.location.search.slice(1));
+    var user = null;
+    var room = p.get('tgWebAppStartParam') || p.get('startapp') || p.get('chat_id');
+    var raw = p.get('tgWebAppData');
+    if (raw) {
+      var inner = new URLSearchParams(raw);
+      try { user = JSON.parse(inner.get('user')); } catch (e) {}
+      if (!room) room = inner.get('start_param');
+    }
+    return { user: user, chatId: room || 'default_room' };
+  }
+
+  var tg = getTgInfo();
+  var chatId = tg.chatId;
+  var games = [], players = [], matches = [], parts = [], achs = [];
+
+  var ACHS = [
+    { code: 'first_win', icon: '&#129656;', title: 'Первая кровь', desc: 'Одержать первую победу' },
+    { code: 'streak_3', icon: '&#128293;', title: 'Хет-трик', desc: 'Выиграть 3 партии подряд' },
+    { code: 'streak_5', icon: '&#128081;', title: 'Непобедимый', desc: 'Выиграть 5 партий подряд' },
+    { code: 'games_3', icon: '&#127922;', title: 'Универсал', desc: 'Победить в 3 разных играх' },
+    { code: 'games_5', icon: '&#129504;', title: 'Гроссмейстер', desc: 'Победить в 5 разных играх' },
+    { code: 'played_10', icon: '&#127183;', title: 'Душа компании', desc: 'Сыграть 10 партий' },
+    { code: 'night_owl', icon: '&#129417;', title: 'Ночной игрок', desc: 'Партия с 00:00 до 05:00' },
+    { code: 'team_win', icon: '&#129309;', title: 'Командный игрок', desc: 'Победа в команде (2+ победителя)' },
+    { code: 'sniper', icon: '&#127919;', title: 'Снайпер', desc: 'Winrate 60%+ (минимум 5 игр)' }
+  ];
+  async function api(path, method, body) {
+    method = method || 'GET';
+    var url = SUPABASE_URL.replace(/\/$/, '').trim() + '/rest/v1/' + path;
+    var key = SUPABASE_KEY.trim();
+    var res = await fetch(url, {
+      method: method,
+      headers: { 'apikey': key, 'Authorization': 'Bearer ' + key, 'Content-Type': 'application/json', 'Prefer': 'return=representation' },
+      body: body ? JSON.stringify(body) : null
+    });
+    if (!res.ok) throw new Error('HTTP ' + res.status + ': ' + await res.text());
+    var txt = await res.text();
+    return txt ? JSON.parse(txt) : [];
+  }
+
+  async function init() {
+    var now = new Date();
+    now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
+    document.getElementById('match-date').value = now.toISOString().slice(0, 16);
+    if (!SUPABASE_URL.trim().startsWith('http')) return showErr('Вставьте SUPABASE_URL в код!');
+    try {
+      if (tg.user) {
+        var uid = String(tg.user.id);
+        var ex = await api('players?chat_id=eq.' + encodeURIComponent(chatId) + '&tg_user_id=eq.' + uid);
+        if (!ex.length) {
+          var name = [tg.user.first_name, tg.user.last_name].filter(Boolean).join(' ') || tg.user.username || 'Игрок';
+          await api('players', 'POST', [{ chat_id: chatId, tg_user_id: uid, name: name, username: tg.user.username || null }]);
+        }
+      }
+      await reload();
+    } catch (e) { showErr('Ошибка Supabase: ' + e.message); }
+  }
+
+  async function reload() {
+    var q = encodeURIComponent(chatId);
+    var res = await Promise.all([
+      api('games?chat_id=eq.' + q + '&order=name.asc'),
+      api('players?chat_id=eq.' + q + '&order=name.asc'),
+      api('matches?chat_id=eq.' + q + '&order=played_at.desc'),
+      api('match_participants'),
+      api('player_achievements')
+    ]);
+    games = res.at(0) || []; players = res.at(1) || []; matches = res.at(2) || [];
+    var mIds = new Set(matches.map(function(m) { return m.id; }));
+    parts = (res.at(3) || []).filter(function(mp) { return mIds.has(mp.match_id); });
+    var pIds = new Set(players.map(function(p) { return p.id; }));
+    achs = (res.at(4) || []).filter(function(a) { return pIds.has(a.player_id); });
+
+    var fg = document.getElementById('filter-game');
+    fg.innerHTML = '<option value="all">Все настольные игры</option>';
+    games.forEach(function(g) { fg.add(new Option(g.name, g.id)); });
+
+    var mg = document.getElementById('match-game');
+    mg.innerHTML = '';
+    if (games.length) { games.forEach(function(g) { mg.add(new Option(g.name, g.id)); }); }
+    else { mg.add(new Option('Добавьте игру ниже', '')); }
+
+    var hp = document.getElementById('hist-player');
+    hp.innerHTML = '<option value="all">Все игроки</option>';
+    players.forEach(function(p) { hp.add(new Option(p.name, p.id)); });
+
+    renderBoard(); renderCheck(); renderHist();
+  }
+  async function addGame() {
+    var inp = document.getElementById('new-game');
+    if (!inp.value.trim()) return;
+    var d = await api('games', 'POST', [{ chat_id: chatId, name: inp.value.trim() }]);
+    inp.value = ''; await reload();
+    if (d.length) document.getElementById('match-game').value = d.at(0).id;
+  }
+
+  async function addPlayer() {
+    var inp = document.getElementById('new-player');
+    if (!inp.value.trim()) return;
+    await api('players', 'POST', [{ chat_id: chatId, name: inp.value.trim() }]);
+    inp.value = ''; await reload();
+  }
+
+  function renderCheck() {
+    var box = document.getElementById('p-check'); box.innerHTML = '';
+    if (!players.length) { box.innerHTML = '<p class="hint">Добавьте друзей ниже</p>'; return; }
+    players.forEach(function(p) {
+      var row = document.createElement('div'); row.className = 'p-row'; row.dataset.id = p.id;
+      var span = document.createElement('span'); span.textContent = p.name;
+      var btns = document.createElement('div'); btns.style.cssText = 'display:flex;gap:6px;';
+      var b1 = document.createElement('button'); b1.type = 'button'; b1.className = 't-btn bp'; b1.textContent = 'Играл';
+      b1.onclick = function() { b1.classList.toggle('play'); if (!b1.classList.contains('play')) b2.classList.remove('win'); };
+      var b2 = document.createElement('button'); b2.type = 'button'; b2.className = 't-btn bw'; b2.textContent = 'Победа';
+      b2.onclick = function() { b2.classList.toggle('win'); if (b2.classList.contains('win')) b1.classList.add('play'); };
+      btns.appendChild(b1); btns.appendChild(b2); row.appendChild(span); row.appendChild(btns); box.appendChild(row);
+    });
+  }
+
+  async function saveMatch() {
+    var gid = document.getElementById('match-game').value;
+    if (!gid) return alert('Выберите игру!');
+    var sel = [];
+    document.querySelectorAll('.p-row').forEach(function(r) {
+      if (r.querySelector('.bp').classList.contains('play')) {
+        sel.push({ player_id: Number(r.dataset.id), is_winner: r.querySelector('.bw').classList.contains('win') });
       }
     });
-    if (!res.ok) {
-      const errText = await res.text();
-      throw new Error(`HTTP ${res.status}: ${errText}`);
+    if (!sel.length) return alert('Выберите хотя бы одного игрока!');
+    var btn = document.getElementById('save-btn'); btn.disabled = true; btn.textContent = 'Сохранение...';
+    try {
+      var m = await api('matches', 'POST', [{ chat_id: chatId, game_id: Number(gid), played_at: new Date(document.getElementById('match-date').value).toISOString() }]);
+      var mid = m.at(0).id;
+      await api('match_participants', 'POST', sel.map(function(s) { return { match_id: mid, player_id: s.player_id, is_winner: s.is_winner }; }));
+      await reload();
+      var unlocked = await checkAchs();
+      await notifyTg(Number(gid), sel, unlocked);
+      renderCheck(); goTab('leaderboard');
+    } catch (e) { alert('Ошибка: ' + e.message); }
+    finally { btn.disabled = false; btn.textContent = 'Сохранить партию'; }
+  }
+  async function checkAchs() {
+    var res = [], sorted = matches.slice().sort(function(a, b) { return new Date(a.played_at) - new Date(b.played_at); });
+    for (var i = 0; i < players.length; i++) {
+      var p = players.at(i), pp = parts.filter(function(mp) { return mp.player_id === p.id; });
+      if (!pp.length) continue;
+      var pm = sorted.filter(function(m) { return pp.some(function(mp) { return mp.match_id === m.id; }); });
+      var wins = 0, cur = 0, max = 0, night = false, team = false, wg = new Set();
+      for (var j = 0; j < pm.length; j++) {
+        var m = pm.at(j), h = new Date(m.played_at).getHours();
+        if (h >= 0 && h < 5) night = true;
+        var part = pp.find(function(mp) { return mp.match_id === m.id; });
+        if (part && part.is_winner) {
+          wins++; cur++; if (cur > max) max = cur; wg.add(m.game_id);
+          if (parts.filter(function(mp) { return mp.match_id === m.id && mp.is_winner; }).length >= 2) team = true;
+        } else cur = 0;
+      }
+      var codes = [];
+      if (wins >= 1) codes.push('first_win'); if (max >= 3) codes.push('streak_3'); if (max >= 5) codes.push('streak_5');
+      if (wg.size >= 3) codes.push('games_3'); if (wg.size >= 5) codes.push('games_5'); if (pm.length >= 10) codes.push('played_10');
+      if (night) codes.push('night_owl'); if (team) codes.push('team_win'); if (pm.length >= 5 && (wins / pm.length) >= 0.6) codes.push('sniper');
+      for (var k = 0; k < codes.length; k++) {
+        var c = codes.at(k);
+        if (!achs.some(function(a) { return a.player_id === p.id && a.achievement_code === c; })) {
+          try { await api('player_achievements', 'POST', [{ player_id: p.id, achievement_code: c }]); res.push({ player: p, ach: ACHS.find(function(a) { return a.code === c; }) }); } catch (e) {}
+        }
+      }
     }
-    const text = await res.text();
-    return text ? JSON.parse(text) : [];
+    if (res.length) await reload();
+    return res;
   }
 
-  const tg = window.Telegram?.WebApp;
-  if (tg) {
-    tg.ready();
-    tg.expand();
+  async function notifyTg(gid, sel, unlocked) {
+    var tok = BOT_TOKEN.trim();
+    if (!tok || tok.indexOf('ВАШ_') !== -1 || String(chatId).indexOf('-') !== 0) return;
+    var g = games.find(function(x) { return x.id === gid; });
+    var w = sel.filter(function(s) { return s.is_winner; }).map(function(s) { var p = players.find(function(x) { return x.id === s.player_id; }); return (p && p.username) ? '@' + p.username : (p ? p.name : ''); });
+    var all = sel.map(function(s) { var p = players.find(function(x) { return x.id === s.player_id; }); return p ? p.name : ''; }).join(', ');
+    var txt = '<b>Новая партия!</b>\nИгра: ' + (g ? g.name : '') + '\nПобедитель: ' + (w.length ? w.join(', ') : 'Никто') + '\nУчастники: ' + all + '\n';
+    if (unlocked.length) txt += '\n<b>Новые ачивки:</b>\n' + unlocked.map(function(u) { return '• ' + u.player.name + ': ' + u.ach.title; }).join('\n');
+    await fetch('https://telegram.org' + tok + '/sendMessage', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ chat_id: chatId, text: txt, parse_mode: 'HTML' }) }).catch(function() {});
   }
 
-  const urlParams = new URLSearchParams(window.location.search);
-  const chatId = urlParams.get('chat_id') || tg?.initDataUnsafe?.start_param || 'default_room';
+  function renderBoard() {
+    var gf = document.getElementById('filter-game').value;
+    var fm = gf === 'all' ? matches : matches.filter(function(m) { return String(m.game_id) === gf; });
+    var mids = new Set(fm.map(function(m) { return m.id; }));
+    var st = players.map(function(p) {
+      var pp = parts.filter(function(mp) { return mp.player_id === p.id && mids.has(mp.match_id); });
+      var w = pp.filter(function(mp) { return mp.is_winner; }).length;
+      return { id: p.id, name: p.name, played: pp.length, wins: w, wr: pp.length ? Math.round((w / pp.length) * 100) : 0, ac: achs.filter(function(a) { return a.player_id === p.id; }).length };
+    }).sort(function(a, b) { return b.wins - a.wins || b.wr - a.wr; });
+    var box = document.getElementById('board-list');
+    if (!st.length) { box.innerHTML = '<div class="card">Пока нет игроков. Перейдите во вкладку «Партия»!</div>'; return; }
+    box.innerHTML = st.map(function(s, i) { return '<div class="row" onclick="openModal(' + s.id + ')"><div><b>#' + (i + 1) + ' ' + s.name + '</b><div class="hint">Ачивок: ' + s.ac + '/' + ACHS.length + '</div></div><div style="display:flex;gap:6px;"><span class="badge">Побед: ' + s.wins + '</span><span class="badge">Игр: ' + s.played + '</span><span class="badge">' + s.wr + '%</span></div></div>'; }).join('');
+  }
 
-  let games = [];
-  let players = [];
-  let matches = [];
-  let participants = [];
-  let unlockedAchievements = [];
+  function renderHist() {
+    var pf = document.getElementById('hist-player').value;
+    var fm = matches.filter(function(m) { return pf === 'all' || parts.some(function(mp) { return mp.match_id === m.id && String(mp.player_id) === pf; }); });
+    var box = document.getElementById('hist-list');
+    if (!fm.length) { box.innerHTML = '<div class="card">История пуста.</div>'; return; }
+    box.innerHTML = fm.map(function(m) {
+      var g = games.find(function(x) { return x.id === m.game_id; }), mp = parts.filter(function(x) { return x.match_id === m.id; });
+      var d = new Date(m.played_at).toLocaleDateString('ru-RU', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+      var pt = mp.map(function(x) { var pl = players.find(function(p) { return p.id === x.player_id; }); return x.is_winner ? '<b>' + (pl ? pl.name : '') + ' (Победа)</b>' : (pl ? pl.name : ''); }).join(', ');
+      return '<div class="card"><div style="display:flex;justify-content:space-between;"><b>' + (g ? g.name : 'Игра') + '</b><span class="hint">' + d + ' <span style="color:red;cursor:pointer;" onclick="delMatch(' + m.id + ')">[X]</span></span></div><div style="font-size:14px;margin-top:4px;">' + pt + '</div></div>';
+    }).join('');
+  }
 
-  const ACHIEVEMENTS_DEF = [
-    { code: 'first_win', icon: '🩸', title: 'Первая кровь', desc: 'Одержать первую победу' },
-    { code: 'streak_3', icon: '🔥', title: 'В ударе (Хет-трик)', desc: 'Выиграть 3 партии подряд' },
-    { code: 'streak_5', icon: '👑', title: 'Непобедимый', desc: 'Выиграть 5 партий подряд' },
-    { code: 'games_3', icon: '🎲', title: 'Универсал', desc: 'Победить в 3 разных играх' },
-{ code: 'games_5', icon: '🧠', title: 'Гроссмейстер', desc: 'Победить в 5 разных играх' },
-{ code: 'played_10', icon: '🃏', title: 'Душа компании', desc: 'Сыграть 10 партий' },
-{ code: 'night_owl', icon: '🦉', title: 'Ночной игрок', desc: 'Сыграть партию после полуночи (00:00–05:00)' },
-{ code: 'team_win', icon: '🤝', title: 'Командный игрок', desc: 'Победить в команде (2+ победителя)' },
-{ code: 'sniper', icon: '🎯', title: 'Снайпер', desc: 'Winrate 60%+ (минимум 5 игр)' }
-];
-async function init() {
-const now = new Date();
-now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
-document.getElementById('match-date').value = now.toISOString().slice(0, 16);
-if (!SUPABASE_URL.startsWith('http')) {
-showError('Проверьте SUPABASE_URL: он должен начинаться с https://');
-return;
-}
-try {
-await registerCurrentUser();
-await loadAllData();
-} catch (e) {
-showError('Ошибка подключения к Supabase: ' + e.message);
-}
-}
-async function registerCurrentUser() {
-const user = tg?.initDataUnsafe?.user;
-if (!user) return;
-const tgId = String(user.id);
-const fullName = [user.first_name, user.last_name].filter(Boolean).join(' ');
-const existing = await supaFetch(players?chat_id=eq.${encodeURIComponent(chatId)}&tg_user_id=eq.${tgId});
-if (!existing || existing.length === 0) {
-await supaFetch('players', {
-method: 'POST',
-body: JSON.stringify([{
-chat_id: chatId,
-tg_user_id: tgId,
-name: fullName || user.username || 'Игрок',
-username: user.username || null
-}])
-});
-}
-}
-async function loadAllData() {
-const qChat = encodeURIComponent(chatId);
-const [gData, pData, mData, mpData, aData] = await Promise.all([
-supaFetch(games?chat_id=eq.${qChat}&order=name.asc),
-supaFetch(players?chat_id=eq.${qChat}&order=name.asc),
-supaFetch(matches?chat_id=eq.${qChat}&order=played_at.desc),
-supaFetch(match_participants),
-supaFetch(player_achievements)
-]);
-games = gData || [];
-players = pData || [];
-matches = mData || [];
-const matchIds = new Set(matches.map(m => m.id));
-participants = (mpData || []).filter(mp => matchIds.has(mp.match_id));
-const playerIds = new Set(players.map(p => p.id));
-unlockedAchievements = (aData || []).filter(a => playerIds.has(a.player_id));
-populateSelects();
-renderLeaderboard();
-renderPlayersChecklist();
-renderHistory();
-}
-function populateSelects() {
-const filterGame = document.getElementById('filter-game');
-const matchGame = document.getElementById('match-game');
-const histPlayer = document.getElementById('history-filter-player');
-const curFilter = filterGame.value;
-filterGame.innerHTML = '🎲 Все настольные игры' +
-games.map(g => <option value="${g.id}">${g.name}</option>).join('');
-if (curFilter) filterGame.value = curFilter;
-matchGame.innerHTML = games.length
-? games.map(g => <option value="${g.id}">${g.name}</option>).join('')
-: 'Сначала добавьте игру ниже 👇';
-histPlayer.innerHTML = '👤 Все игроки' +
-players.map(p => <option value="${p.id}">${p.name}</option>).join('');
-}
-async function addGame() {
-const input = document.getElementById('new-game-name');
-const name = input.value.trim();
-if (!name) return;
-try {
-const data = await supaFetch('games', {
-method: 'POST',
-body: JSON.stringify([{ chat_id: chatId, name }])
-});
-input.value = '';
-await loadAllData();
-if (data && data.length > 0) {
-document.getElementById('match-game').value = data.id;
-}
-} catch (e) {
-alert('Ошибка добавления игры: ' + e.message);
-}
-}
-async function addManualPlayer() {
-const input = document.getElementById('new-player-name');
-const name = input.value.trim();
-if (!name) return;
-try {
-await supaFetch('players', {
-method: 'POST',
-body: JSON.stringify([{ chat_id: chatId, name }])
-});
-input.value = '';
-await loadAllData();
-} catch (e) {
-alert('Ошибка добавления игрока: ' + e.message);
-}
-}
-function renderPlayersChecklist() {
-const container = document.getElementById('players-checklist');
-if (!players.length) {
-container.innerHTML = 'Пока нет игроков. Добавьте друзей ниже!';
-return;
-}
-container.innerHTML = players.map(p => <div class="player-select-row" data-player-id="${p.id}"> <span>${p.name}</span> <div class="toggles"> <button type="button" class="toggle-btn btn-play" onclick="togglePlay(this)">Играл</button> <button type="button" class="toggle-btn btn-win" onclick="toggleWin(this)">🏆 Победа</button> </div> </div>).join('');
-}
-function togglePlay(btn) {
-btn.classList.toggle('active-play');
-if (!btn.classList.contains('active-play')) {
-btn.parentElement.querySelector('.btn-win').classList.remove('active-win');
-}
-}
-function toggleWin(btn) {
-btn.classList.toggle('active-win');
-if (btn.classList.contains('active-win')) {
-btn.parentElement.querySelector('.btn-play').classList.add('active-play');
-}
-}
-async function saveMatch() {
-const gameId = document.getElementById('match-game').value;
-const playedAt = document.getElementById('match-date').value;
-if (!gameId) return alert('Выберите или добавьте настольную игру!');
-const rows = document.querySelectorAll('.player-select-row');
-const selected = [];
-rows.forEach(r => {
-const isPlay = r.querySelector('.btn-play').classList.contains('active-play');
-const isWin = r.querySelector('.btn-win').classList.contains('active-win');
-if (isPlay) selected.push({ player_id: Number(r.dataset.playerId), is_winner: isWin });
-});
-if (selected.length === 0) return alert('Отметьте хотя бы одного участника партии!');
-const btn = document.getElementById('btn-save-match');
-btn.disabled = true; btn.textContent = 'Сохранение...';
-try {
-const matchData = await supaFetch('matches', {
-method: 'POST',
-body: JSON.stringify([{
-chat_id: chatId,
-game_id: Number(gameId),
-played_at: new Date(playedAt).toISOString()
-}])
-});
-const matchId = matchData.id;
-await supaFetch('match_participants', {
-method: 'POST',
-body: JSON.stringify(selected.map(s => ({ ...s, match_id: matchId })))
-});
-await loadAllData();
-const newlyUnlocked = await checkAndUnlockAchievements();
-await sendTelegramNotification(Number(gameId), selected, newlyUnlocked);
-renderPlayersChecklist();
-switchTab('leaderboard', document.querySelector('.nav-item[data-target="leaderboard"]'));
-} catch (e) {
-alert('Ошибка сохранения: ' + e.message);
-} finally {
-btn.disabled = false; btn.textContent = 'Сохранить партию';
-}
-}
-async function checkAndUnlockAchievements() {
-const newlyUnlocked = [];
-const chronologicalMatches = [...matches].sort((a, b) => new Date(a.played_at) - new Date(b.played_at));
-for (const p of players) {
-const pParts = participants.filter(mp => mp.player_id === p.id);
-if (pParts.length === 0) continue;
-const pMatchIds = new Set(pParts.map(mp => mp.match_id));
-const pMatches = chronologicalMatches.filter(m => pMatchIds.has(m.id));
-let wins = 0;
-let curStreak = 0;
-let maxStreak = 0;
-const wonGames = new Set();
-let nightOwl = false;
-let teamWin = false;
-for (const m of pMatches) {
-const part = pParts.find(mp => mp.match_id === m.id);
-const hour = new Date(m.played_at).getHours();
-if (hour >= 0 && hour < 5) nightOwl = true;
-if (part.is_winner) {
-wins++;
-curStreak++;
-if (curStreak > maxStreak) maxStreak = curStreak;
-wonGames.add(m.game_id);
-const winnersCount = participants.filter(mp => mp.match_id === m.id && mp.is_winner).length;
-if (winnersCount >= 2) teamWin = true;
-} else {
-curStreak = 0;
-}
-}
-const winrate = pMatches.length ? (wins / pMatches.length) * 100 : 0;
-const earnedCodes = [];
-if (wins >= 1) earnedCodes.push('first_win');
-if (maxStreak >= 3) earnedCodes.push('streak_3');
-if (maxStreak >= 5) earnedCodes.push('streak_5');
-if (wonGames.size >= 3) earnedCodes.push('games_3');
-if (wonGames.size >= 5) earnedCodes.push('games_5');
-if (pMatches.length >= 10) earnedCodes.push('played_10');
-if (nightOwl) earnedCodes.push('night_owl');
-if (teamWin) earnedCodes.push('team_win');
-if (pMatches.length >= 5 && winrate >= 60) earnedCodes.push('sniper');
-for (const code of earnedCodes) {
-const already = unlockedAchievements.some(ua => ua.player_id === p.id && ua.achievement_code === code);
-if (!already) {
-try {
-await supaFetch('player_achievements', {
-method: 'POST',
-body: JSON.stringify([{ player_id: p.id, achievement_code: code }])
-});
-const achObj = ACHIEVEMENTS_DEF.find(a => a.code === code);
-newlyUnlocked.push({ player: p, ach: achObj });
-} catch (_) {}
-}
-}
-}
-if (newlyUnlocked.length > 0) await loadAllData();
-return newlyUnlocked;
-}
-async function sendTelegramNotification(gameId, selected, newlyUnlocked) {
-if (!BOT_TOKEN || BOT_TOKEN === 'ВАШ_ТОКЕН_БОТА' || !String(chatId).startsWith('-')) return;
-const game = games.find(g => g.id === gameId);
-const winners = selected.filter(s => s.is_winner).map(s => {
-const p = players.find(pl => pl.id === s.player_id);
-return p?.username ? @${p.username} : p?.name;
-});
-const allNames = selected.map(s => players.find(pl => pl.id === s.player_id)?.name).join(', ');
-let text = 🎲 <b>Новая партия записана!</b>\n;
-text += <b>Игра:</b> ${game?.name || 'Настолка'}\n;
-text += <b>Победитель:</b> ${winners.length ? '🏆 ' + winners.join(', ') : 'Никто не победил'}\n;
-text += <b>Участники:</b> ${allNames}\n;
-if (newlyUnlocked.length > 0) {
-text += \n🏅 <b>Новые ачивки!</b>\n;
-newlyUnlocked.forEach(item => {
-const tag = item.player.username ? @${item.player.username} : item.player.name;
-text += • ${tag} получает <b>«${item.ach.icon} ${item.ach.title}»</b>\n;
-});
-}
-await fetch(https://telegram.org{BOT_TOKEN}/sendMessage, {
-method: 'POST',
-headers: { 'Content-Type': 'application/json' },
-body: JSON.stringify({ chat_id: chatId, text, parse_mode: 'HTML' })
-}).catch(() => {});
-}
-function renderLeaderboard() {
-const gameFilter = document.getElementById('filter-game').value;
-const filteredMatches = gameFilter === 'all' ? matches : matches.filter(m => String(m.game_id) === gameFilter);
-const validMatchIds = new Set(filteredMatches.map(m => m.id));
-const stats = players.map(p => {
-const pParts = participants.filter(mp => mp.player_id === p.id && validMatchIds.has(mp.match_id));
-const played = pParts.length;
-const wins = pParts.filter(mp => mp.is_winner).length;
-const winrate = played > 0 ? Math.round((wins / played) * 100) : 0;
-const achCount = unlockedAchievements.filter(a => a.player_id === p.id).length;
-return { ...p, played, wins, winrate, achCount };
-}).sort((a, b) => b.wins - a.wins || b.winrate - a.winrate || b.played - a.played);
-const list = document.getElementById('leaderboard-list');
-if (!stats.length) {
-list.innerHTML = 'Пока нет игроков. Перейдите во вкладку «Партия» и добавьте первую игру!';
-return;
-}
-list.innerHTML = stats.map((s, idx) => <div class="leader-row" onclick="openPlayerModal(${s.id})"> <div class="leader-left"> <span class="rank rank-${idx + 1}">#${idx + 1}</span> <div> <div style="font-weight:600;">${s.name}</div> <div class="hint-text">🏅 Ачивок: ${s.achCount}/${ACHIEVEMENTS_DEF.length}</div> </div> </div> <div class="stats-badges"> <div class="badge">🏆 ${s.wins}</div> <div class="badge">🎮 ${s.played}</div> <div class="badge">${s.winrate}%</div> </div> </div>).join('');
-}
-function renderHistory() {
-const pFilter = document.getElementById('history-filter-player').value;
-const list = document.getElementById('history-list');
-const filtered = matches.filter(m => {
-if (pFilter === 'all') return true;
-return participants.some(mp => mp.match_id === m.id && String(mp.player_id) === pFilter);
-});
-if (!filtered.length) {
-list.innerHTML = 'История партий пока пуста.';
-return;
-}
-list.innerHTML = filtered.map(m => {
-const game = games.find(g => g.id === m.game_id);
-const mParts = participants.filter(mp => mp.match_id === m.id);
-const dateStr = new Date(m.played_at).toLocaleDateString('ru-RU', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
-const playersText = mParts.map(mp => {
-const pl = players.find(p => p.id === mp.player_id);
-return mp.is_winner ? <b>🏆 ${pl?.name}</b> : pl?.name;
-}).join(', ');
-return <div class="card"> <div style="display:flex; justify-content:space-between; margin-bottom:4px;"> <strong>🎲 ${game?.name || 'Игра'}</strong> <span class="hint-text">${dateStr} <span style="cursor:pointer; color:#ef4444; margin-left:6px;" onclick="deleteMatch(${m.id})">🗑</span></span> </div> <div style="font-size:14px;">${playersText}</div> </div>;
-}).join('');
-}
-async function deleteMatch(matchId) {
-if (!confirm('Удалить эту партию из истории?')) return;
-await supaFetch(matches?id=eq.${matchId}, { method: 'DELETE' });
-await loadAllData();
-}
-function openPlayerModal(playerId) {
-const player = players.find(p => p.id === playerId);
-const pParts = participants.filter(mp => mp.player_id === playerId);
-const wins = pParts.filter(mp => mp.is_winner).length;
-const pAchs = unlockedAchievements.filter(a => a.player_id === playerId);
-document.getElementById('modal-player-name').textContent = player.name;
-document.getElementById('modal-player-stats').textContent = Сыграно партий: ${pParts.length} • Побед: ${wins} • Открыто ачивок: ${pAchs.length} из ${ACHIEVEMENTS_DEF.length};
-document.getElementById('modal-achievements').innerHTML = ACHIEVEMENTS_DEF.map(ach => {
-const unlocked = pAchs.find(a => a.achievement_code === ach.code);
-return <div class="ach-item ${unlocked ? 'unlocked' : ''}"> <div class="ach-icon">${ach.icon}</div> <div> <div style="font-weight:600; font-size:14px;">${ach.title}</div> <div class="hint-text">${ach.desc}</div> </div> </div>;
-}).join('');
-document.getElementById('player-modal').classList.add('open');
-}
-function closeModal() {
-document.getElementById('player-modal').classList.remove('open');
-}
-init();
+  async function delMatch(id) { if (!confirm('Удалить партию?')) return; await api('matches?id=eq.' + id, 'DELETE'); await reload(); }
+  function openModal(pid) {
+    var p = players.find(function(x) { return x.id === pid; }), pa = achs.filter(function(x) { return x.player_id === pid; });
+    document.getElementById('m-name').textContent = p.name; document.getElementById('m-stats').textContent = 'Открыто ачивок: ' + pa.length + ' из ' + ACHS.length;
+    document.getElementById('m-achs').innerHTML = ACHS.map(function(a) { return '<div class="ach ' + (pa.some(function(x) { return x.achievement_code === a.code; }) ? 'ok' : '') + '"><span style="font-size:22px;">' + a.icon + '</span><div><b>' + a.title + '</b><div class="hint">' + a.desc + '</div></div></div>'; }).join('');
+    document.getElementById('p-modal').classList.add('open');
+  }
+  init();
+</script>
+</body>
+</html>

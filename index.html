@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>Настолки компании</title>
   <script src="https://telegram.org"></script>
-  <script src="https://jsdelivr.net"></script>
+  <script src="https://unpkg.com"></script>
   <style>
     :root {
       --bg: var(--tg-theme-bg-color, #ffffff);
@@ -14,10 +14,10 @@
       --hint: var(--tg-theme-hint-color, #71717a);
       --btn: var(--tg-theme-button-color, #2563eb);
       --btn-text: var(--tg-theme-button-text-color, #ffffff);
-      --border: rgba(128, 128, 128, 0.18);
+      --border: rgba(128, 128, 128, 0.2);
     }
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
-    body { background: var(--bg); color: var(--text); padding: 14px 14px 80px; }
+    body { background: var(--bg); color: var(--text); padding: 14px 14px 85px; }
     h2 { font-size: 20px; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; }
     .card { background: var(--sec-bg); border-radius: 14px; padding: 12px; margin-bottom: 10px; }
     select, input {
@@ -29,10 +29,9 @@
       color: var(--btn-text); font-size: 16px; font-weight: 600; cursor: pointer;
     }
     button.small {
-      padding: 6px 10px; border-radius: 8px; border: 1px solid var(--border);
-      background: var(--bg); color: var(--text); font-size: 13px; cursor: pointer;
+      padding: 6px 12px; border-radius: 8px; border: 1px solid var(--border);
+      background: var(--bg); color: var(--text); font-size: 13px; cursor: pointer; white-space: nowrap;
     }
-    /* Таблица лидеров */
     .leader-row {
       display: flex; align-items: center; justify-content: space-between;
       padding: 10px 12px; background: var(--sec-bg); border-radius: 12px; margin-bottom: 8px; cursor: pointer;
@@ -40,9 +39,8 @@
     .leader-left { display: flex; align-items: center; gap: 10px; }
     .rank { font-weight: 700; width: 22px; color: var(--hint); }
     .rank-1 { color: #eab308; } .rank-2 { color: #94a3b8; } .rank-3 { color: #b45309; }
-    .stats-badges { display: flex; gap: 8px; font-size: 13px; text-align: right; }
+    .stats-badges { display: flex; gap: 6px; font-size: 13px; }
     .badge { background: var(--bg); padding: 4px 8px; border-radius: 8px; font-weight: 600; }
-    /* Выбор участников */
     .player-select-row {
       display: flex; align-items: center; justify-content: space-between;
       padding: 10px; background: var(--bg); border-radius: 10px; margin-bottom: 6px;
@@ -54,21 +52,20 @@
     }
     .toggle-btn.active-play { background: #3b82f6; color: #fff; border-color: #3b82f6; }
     .toggle-btn.active-win { background: #eab308; color: #000; border-color: #eab308; }
-    /* Нижняя навигация */
     .nav {
       position: fixed; bottom: 0; left: 0; right: 0; background: var(--sec-bg);
-      display: flex; border-top: 1px solid var(--border); padding: 8px 0; z-index: 10;
+      display: flex; border-top: 1px solid var(--border); padding: 8px 0; z-index: 100;
     }
     .nav-item {
       flex: 1; text-align: center; font-size: 12px; color: var(--hint); cursor: pointer; padding: 4px;
+      user-select: none; -webkit-tap-highlight-color: transparent;
     }
     .nav-item.active { color: var(--btn); font-weight: 700; }
     .nav-icon { font-size: 20px; display: block; margin-bottom: 2px; }
     .tab { display: none; }
     .tab.active { display: block; }
-    /* Ачивки и модалка */
     .modal {
-      display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.6); z-index: 20;
+      display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.6); z-index: 200;
       align-items: center; justify-content: center; padding: 16px;
     }
     .modal.open { display: flex; }
@@ -86,9 +83,12 @@
     .hint-text { font-size: 12px; color: var(--hint); }
     .inline-add { display: flex; gap: 8px; margin-bottom: 10px; }
     .inline-add input { margin-bottom: 0; }
+    .error-box { background: #fee2e2; color: #991b1b; padding: 10px; border-radius: 10px; font-size: 13px; margin-bottom: 10px; display: none; }
   </style>
 </head>
 <body>
+
+  <div id="error-banner" class="error-box"></div>
 
   <!-- ВКЛАДКА 1: ТУРНИРНАЯ ТАБЛИЦА -->
   <div id="tab-leaderboard" class="tab active">
@@ -96,7 +96,7 @@
     <select id="filter-game" onchange="renderLeaderboard()">
       <option value="all">🎲 Все настольные игры</option>
     </select>
-    <div id="leaderboard-list">Загрузка...</div>
+    <div id="leaderboard-list"><div class="card">Загрузка данных...</div></div>
     <p class="hint-text" style="text-align:center; margin-top:12px;">Нажмите на игрока, чтобы открыть его ачивки 🏅</p>
   </div>
 
@@ -105,10 +105,10 @@
     <h2>➕ Записать партию</h2>
     <div class="card">
       <label class="hint-text">Выберите игру:</label>
-      <select id="match-game"></select>
+      <select id="match-game"><option value="">Сначала добавьте игру ниже 👇</option></select>
       <div class="inline-add">
         <input type="text" id="new-game-name" placeholder="Или введите новую игру...">
-        <button class="small" onclick="addGame()">+ Игра</button>
+        <button type="button" class="small" onclick="addGame()">+ Игра</button>
       </div>
 
       <label class="hint-text">Дата и время партии:</label>
@@ -116,17 +116,17 @@
     </div>
 
     <div class="card">
-      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+      <div style="margin-bottom:8px;">
         <span class="hint-text">Кто играл и кто победил?</span>
       </div>
-      <div id="players-checklist"></div>
+      <div id="players-checklist"><p class="hint-text">Загрузка списка друзей...</p></div>
       <div class="inline-add" style="margin-top:10px;">
         <input type="text" id="new-player-name" placeholder="Добавить друга вручную...">
-        <button class="small" onclick="addManualPlayer()">+ Игрок</button>
+        <button type="button" class="small" onclick="addManualPlayer()">+ Игрок</button>
       </div>
     </div>
 
-    <button class="primary" id="btn-save-match" onclick="saveMatch()">Сохранить партию</button>
+    <button type="button" class="primary" id="btn-save-match" onclick="saveMatch()">Сохранить партию</button>
   </div>
 
   <!-- ВКЛАДКА 3: ИСТОРИЯ -->
@@ -135,7 +135,7 @@
     <select id="history-filter-player" onchange="renderHistory()">
       <option value="all">👤 Все игроки</option>
     </select>
-    <div id="history-list"></div>
+    <div id="history-list"><div class="card">Загрузка истории...</div></div>
   </div>
 
   <!-- МОДАЛЬНОЕ ОКНО ПРОФИЛЯ И АЧИВОК -->
@@ -143,7 +143,7 @@
     <div class="modal-content">
       <div style="display:flex; justify-content:space-between; align-items:center;">
         <h3 id="modal-player-name">Игрок</h3>
-        <button class="small" onclick="closeModal()">✕</button>
+        <button type="button" class="small" onclick="closeModal()">✕</button>
       </div>
       <p id="modal-player-stats" class="hint-text" style="margin: 6px 0 12px;"></p>
       <h4>🏅 Достижения компании</h4>
@@ -153,13 +153,13 @@
 
   <!-- НИЖНЕЕ МЕНЮ -->
   <div class="nav">
-    <div class="nav-item active" onclick="switchTab('leaderboard', this)">
+    <div class="nav-item active" data-target="leaderboard" onclick="switchTab('leaderboard', this)">
       <span class="nav-icon">🏆</span>Таблица
     </div>
-    <div class="nav-item" onclick="switchTab('add', this)">
+    <div class="nav-item" data-target="add" onclick="switchTab('add', this)">
       <span class="nav-icon">➕</span>Партия
     </div>
-    <div class="nav-item" onclick="switchTab('history', this)">
+    <div class="nav-item" data-target="history" onclick="switchTab('history', this)">
       <span class="nav-icon">📜</span>История
     </div>
   </div>
@@ -171,14 +171,30 @@
   const BOT_TOKEN = '8998630287:AAGw1IqvifH2lFdY_gQajlgcuYLg6sAsSnc';
   // ============================================================
 
-  const db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
-  const tg = window.Telegram.WebApp;
-  tg.expand();
+  function switchTab(tabName, el) {
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+    const targetTab = document.getElementById('tab-' + tabName);
+    if (targetTab) targetTab.classList.add('active');
+    if (el) el.classList.add('active');
+  }
 
-  // Определяем ID комнаты (чата) из ссылки запуска или используем общую комнату по умолчанию
+  function showError(msg) {
+    const box = document.getElementById('error-banner');
+    box.style.display = 'block';
+    box.textContent = msg;
+  }
+
+  const tg = window.Telegram?.WebApp;
+  if (tg) {
+    tg.ready();
+    tg.expand();
+  }
+
   const urlParams = new URLSearchParams(window.location.search);
-  const chatId = urlParams.get('chat_id') || tg.initDataUnsafe?.start_param || 'default_room';
+  const chatId = urlParams.get('chat_id') || tg?.initDataUnsafe?.start_param || 'default_room';
 
+  let db = null;
   let games = [];
   let players = [];
   let matches = [];
@@ -198,32 +214,38 @@
   ];
 
   async function init() {
-    // Устанавливаем текущую дату в поле ввода
     const now = new Date();
     now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
-    document.getElementById('match-date').value = now.toISOString().slice(0, 16);
-
-    await registerCurrentUser();
-    await loadAllData();
-  }
-
-  // Автоматически добавляем открывшего приложение друга в список игроков
-  async function registerCurrentUser() {
-    const user = tg.initDataUnsafe?.user;
-    if (!user) return;
-    const tgId = String(user.id);
-    const fullName = [user.first_name, user.last_name].filter(Boolean).join(' ');
-    const { data: existing } = await db.from('players').select('*').eq('chat_id', chatId).eq('tg_user_id', tgId);
-    if (!existing || existing.length === 0) {
-      await db.from('players').insert([{
-        chat_id: chatId,
-        tg_user_id: tgId,
-        name: fullName || user.username || 'Игрок',
-        username: user.username || null
+document.getElementById('match-date').value = now.toISOString().slice(0, 16);
+if (!window.supabase) {
+showError('Не удалось загрузить библиотеку Supabase. Проверьте интернет или VPN.');
+return;
+}
+try {
+db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+await registerCurrentUser();
+await loadAllData();
+} catch (e) {
+showError('Ошибка подключения к базе: ' + e.message);
+}
+}
+async function registerCurrentUser() {
+const user = tg?.initDataUnsafe?.user;
+if (!user || !db) return;
+const tgId = String(user.id);
+const fullName = [user.first_name, user.last_name].filter(Boolean).join(' ');
+const { data: existing } = await db.from('players').select('*').eq('chat_id', chatId).eq('tg_user_id', tgId);
+if (!existing || existing.length === 0) {
+await db.from('players').insert([{
+chat_id: chatId,
+tg_user_id: tgId,
+name: fullName || user.username || 'Игрок',
+username: user.username || null
 }]);
 }
 }
 async function loadAllData() {
+if (!db) return;
 const [gRes, pRes, mRes, mpRes, aRes] = await Promise.all([
 db.from('games').select('').eq('chat_id', chatId).order('name'),
 db.from('players').select('').eq('chat_id', chatId).order('name'),
@@ -231,6 +253,10 @@ db.from('matches').select('').eq('chat_id', chatId).order('played_at', { ascendi
 db.from('match_participants').select(''),
 db.from('player_achievements').select('*')
 ]);
+if (gRes.error) {
+showError('Ошибка чтения базы Supabase. Проверьте SUPABASE_URL и SUPABASE_KEY.');
+return;
+}
 games = gRes.data || [];
 players = pRes.data || [];
 matches = mRes.data || [];
@@ -260,17 +286,21 @@ players.map(p => <option value="${p.id}">${p.name}</option>).join('');
 async function addGame() {
 const input = document.getElementById('new-game-name');
 const name = input.value.trim();
-if (!name) return;
-const { data } = await db.from('games').insert([{ chat_id: chatId, name }]).select();
+if (!name || !db) return;
+const { data, error } = await db.from('games').insert([{ chat_id: chatId, name }]).select();
+if (error) return alert('Ошибка добавления игры: ' + error.message);
 input.value = '';
 await loadAllData();
-if (data && data[0]) document.getElementById('match-game').value = data[0].id;
+if (data && data.length > 0) {
+document.getElementById('match-game').value = data.id;
+}
 }
 async function addManualPlayer() {
 const input = document.getElementById('new-player-name');
 const name = input.value.trim();
-if (!name) return;
-await db.from('players').insert([{ chat_id: chatId, name }]);
+if (!name || !db) return;
+const { error } = await db.from('players').insert([{ chat_id: chatId, name }]);
+if (error) return alert('Ошибка добавления игрока: ' + error.message);
 input.value = '';
 await loadAllData();
 }
@@ -313,22 +343,21 @@ chat_id: chatId,
 game_id: Number(gameId),
 played_at: new Date(playedAt).toISOString()
 }]).select();
-if (error || !matchData) {
+if (error || !matchData || matchData.length === 0) {
 btn.disabled = false; btn.textContent = 'Сохранить партию';
-return alert('Ошибка сохранения');
+return alert('Ошибка сохранения партии');
 }
-const matchId = matchData[0].id;
+const matchId = matchData.id;
 await db.from('match_participants').insert(selected.map(s => ({ ...s, match_id: matchId })));
 await loadAllData();
 const newlyUnlocked = await checkAndUnlockAchievements();
 await sendTelegramNotification(Number(gameId), selected, newlyUnlocked);
 btn.disabled = false; btn.textContent = 'Сохранить партию';
 renderPlayersChecklist();
-switchTab('leaderboard', document.querySelector('.nav-item'));
+switchTab('leaderboard', document.querySelector('.nav-item[data-target="leaderboard"]'));
 }
-// Проверка и выдача новых ачивок
 async function checkAndUnlockAchievements() {
-const newlyUnlocked = []; // { player, ach }
+const newlyUnlocked = [];
 const chronologicalMatches = [...matches].sort((a, b) => new Date(a.played_at) - new Date(b.played_at));
 for (const p of players) {
 const pParts = participants.filter(mp => mp.player_id === p.id);
@@ -381,9 +410,8 @@ newlyUnlocked.push({ player: p, ach: achObj });
 if (newlyUnlocked.length > 0) await loadAllData();
 return newlyUnlocked;
 }
-// Отправка уведомления в групповой чат Telegram
 async function sendTelegramNotification(gameId, selected, newlyUnlocked) {
-if (!BOT_TOKEN || BOT_TOKEN === 'ВАШ_ТОКЕН_БОТА' || !chatId.startsWith('-')) return;
+if (!BOT_TOKEN || BOT_TOKEN === 'ВАШ_ТОКЕН_БОТА' || !String(chatId).startsWith('-')) return;
 const game = games.find(g => g.id === gameId);
 const winners = selected.filter(s => s.is_winner).map(s => {
 const p = players.find(pl => pl.id === s.player_id);
@@ -468,11 +496,5 @@ document.getElementById('player-modal').classList.add('open');
 }
 function closeModal() {
 document.getElementById('player-modal').classList.remove('open');
-}
-function switchTab(tabName, el) {
-document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
-document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
-document.getElementById('tab-' + tabName).classList.add('active');
-el.classList.add('active');
 }
 init();

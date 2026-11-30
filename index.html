@@ -5,7 +5,6 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>Настолки компании</title>
   <script src="https://telegram.org"></script>
-  <script src="https://unpkg.com"></script>
   <style>
     :root {
       --bg: var(--tg-theme-bg-color, #ffffff);
@@ -185,6 +184,27 @@
     box.textContent = msg;
   }
 
+  // Прямой быстрый запрос к Supabase REST API без сторонних библиотек
+  async function supaFetch(path, options = {}) {
+    const cleanUrl = SUPABASE_URL.replace(/\/$/, '');
+    const res = await fetch(`${cleanUrl}/rest/v1/${path}`, {
+      ...options,
+      headers: {
+        'apikey': SUPABASE_KEY,
+        'Authorization': `Bearer ${SUPABASE_KEY}`,
+        'Content-Type': 'application/json',
+        'Prefer': 'return=representation',
+        ...(options.headers || {})
+      }
+    });
+    if (!res.ok) {
+      const errText = await res.text();
+      throw new Error(`HTTP ${res.status}: ${errText}`);
+    }
+    const text = await res.text();
+    return text ? JSON.parse(text) : [];
+  }
+
   const tg = window.Telegram?.WebApp;
   if (tg) {
     tg.ready();
@@ -194,7 +214,6 @@
   const urlParams = new URLSearchParams(window.location.search);
   const chatId = urlParams.get('chat_id') || tg?.initDataUnsafe?.start_param || 'default_room';
 
-  let db = null;
   let games = [];
   let players = [];
   let matches = [];
@@ -206,64 +225,61 @@
     { code: 'streak_3', icon: '🔥', title: 'В ударе (Хет-трик)', desc: 'Выиграть 3 партии подряд' },
     { code: 'streak_5', icon: '👑', title: 'Непобедимый', desc: 'Выиграть 5 партий подряд' },
     { code: 'games_3', icon: '🎲', title: 'Универсал', desc: 'Победить в 3 разных играх' },
-    { code: 'games_5', icon: '🧠', title: 'Гроссмейстер', desc: 'Победить в 5 разных играх' },
-    { code: 'played_10', icon: '🃏', title: 'Душа компании', desc: 'Сыграть 10 партий' },
-    { code: 'night_owl', icon: '🦉', title: 'Ночной игрок', desc: 'Сыграть партию после полуночи (00:00–05:00)' },
-    { code: 'team_win', icon: '🤝', title: 'Командный игрок', desc: 'Победить в команде (2+ победителя)' },
-    { code: 'sniper', icon: '🎯', title: 'Снайпер', desc: 'Winrate 60%+ (минимум 5 игр)' }
-  ];
-
-  async function init() {
-    const now = new Date();
-    now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
+{ code: 'games_5', icon: '🧠', title: 'Гроссмейстер', desc: 'Победить в 5 разных играх' },
+{ code: 'played_10', icon: '🃏', title: 'Душа компании', desc: 'Сыграть 10 партий' },
+{ code: 'night_owl', icon: '🦉', title: 'Ночной игрок', desc: 'Сыграть партию после полуночи (00:00–05:00)' },
+{ code: 'team_win', icon: '🤝', title: 'Командный игрок', desc: 'Победить в команде (2+ победителя)' },
+{ code: 'sniper', icon: '🎯', title: 'Снайпер', desc: 'Winrate 60%+ (минимум 5 игр)' }
+];
+async function init() {
+const now = new Date();
+now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
 document.getElementById('match-date').value = now.toISOString().slice(0, 16);
-if (!window.supabase) {
-showError('Не удалось загрузить библиотеку Supabase. Проверьте интернет или VPN.');
+if (!SUPABASE_URL.startsWith('http')) {
+showError('Проверьте SUPABASE_URL: он должен начинаться с https://');
 return;
 }
 try {
-db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 await registerCurrentUser();
 await loadAllData();
 } catch (e) {
-showError('Ошибка подключения к базе: ' + e.message);
+showError('Ошибка подключения к Supabase: ' + e.message);
 }
 }
 async function registerCurrentUser() {
 const user = tg?.initDataUnsafe?.user;
-if (!user || !db) return;
+if (!user) return;
 const tgId = String(user.id);
 const fullName = [user.first_name, user.last_name].filter(Boolean).join(' ');
-const { data: existing } = await db.from('players').select('*').eq('chat_id', chatId).eq('tg_user_id', tgId);
+const existing = await supaFetch(players?chat_id=eq.${encodeURIComponent(chatId)}&tg_user_id=eq.${tgId});
 if (!existing || existing.length === 0) {
-await db.from('players').insert([{
+await supaFetch('players', {
+method: 'POST',
+body: JSON.stringify([{
 chat_id: chatId,
 tg_user_id: tgId,
 name: fullName || user.username || 'Игрок',
 username: user.username || null
-}]);
+}])
+});
 }
 }
 async function loadAllData() {
-if (!db) return;
-const [gRes, pRes, mRes, mpRes, aRes] = await Promise.all([
-db.from('games').select('').eq('chat_id', chatId).order('name'),
-db.from('players').select('').eq('chat_id', chatId).order('name'),
-db.from('matches').select('').eq('chat_id', chatId).order('played_at', { ascending: false }),
-db.from('match_participants').select(''),
-db.from('player_achievements').select('*')
+const qChat = encodeURIComponent(chatId);
+const [gData, pData, mData, mpData, aData] = await Promise.all([
+supaFetch(games?chat_id=eq.${qChat}&order=name.asc),
+supaFetch(players?chat_id=eq.${qChat}&order=name.asc),
+supaFetch(matches?chat_id=eq.${qChat}&order=played_at.desc),
+supaFetch(match_participants),
+supaFetch(player_achievements)
 ]);
-if (gRes.error) {
-showError('Ошибка чтения базы Supabase. Проверьте SUPABASE_URL и SUPABASE_KEY.');
-return;
-}
-games = gRes.data || [];
-players = pRes.data || [];
-matches = mRes.data || [];
+games = gData || [];
+players = pData || [];
+matches = mData || [];
 const matchIds = new Set(matches.map(m => m.id));
-participants = (mpRes.data || []).filter(mp => matchIds.has(mp.match_id));
+participants = (mpData || []).filter(mp => matchIds.has(mp.match_id));
 const playerIds = new Set(players.map(p => p.id));
-unlockedAchievements = (aRes.data || []).filter(a => playerIds.has(a.player_id));
+unlockedAchievements = (aData || []).filter(a => playerIds.has(a.player_id));
 populateSelects();
 renderLeaderboard();
 renderPlayersChecklist();
@@ -286,23 +302,35 @@ players.map(p => <option value="${p.id}">${p.name}</option>).join('');
 async function addGame() {
 const input = document.getElementById('new-game-name');
 const name = input.value.trim();
-if (!name || !db) return;
-const { data, error } = await db.from('games').insert([{ chat_id: chatId, name }]).select();
-if (error) return alert('Ошибка добавления игры: ' + error.message);
+if (!name) return;
+try {
+const data = await supaFetch('games', {
+method: 'POST',
+body: JSON.stringify([{ chat_id: chatId, name }])
+});
 input.value = '';
 await loadAllData();
 if (data && data.length > 0) {
 document.getElementById('match-game').value = data.id;
 }
+} catch (e) {
+alert('Ошибка добавления игры: ' + e.message);
+}
 }
 async function addManualPlayer() {
 const input = document.getElementById('new-player-name');
 const name = input.value.trim();
-if (!name || !db) return;
-const { error } = await db.from('players').insert([{ chat_id: chatId, name }]);
-if (error) return alert('Ошибка добавления игрока: ' + error.message);
+if (!name) return;
+try {
+await supaFetch('players', {
+method: 'POST',
+body: JSON.stringify([{ chat_id: chatId, name }])
+});
 input.value = '';
 await loadAllData();
+} catch (e) {
+alert('Ошибка добавления игрока: ' + e.message);
+}
 }
 function renderPlayersChecklist() {
 const container = document.getElementById('players-checklist');
@@ -338,23 +366,30 @@ if (isPlay) selected.push({ player_id: Number(r.dataset.playerId), is_winner: is
 if (selected.length === 0) return alert('Отметьте хотя бы одного участника партии!');
 const btn = document.getElementById('btn-save-match');
 btn.disabled = true; btn.textContent = 'Сохранение...';
-const { data: matchData, error } = await db.from('matches').insert([{
+try {
+const matchData = await supaFetch('matches', {
+method: 'POST',
+body: JSON.stringify([{
 chat_id: chatId,
 game_id: Number(gameId),
 played_at: new Date(playedAt).toISOString()
-}]).select();
-if (error || !matchData || matchData.length === 0) {
-btn.disabled = false; btn.textContent = 'Сохранить партию';
-return alert('Ошибка сохранения партии');
-}
+}])
+});
 const matchId = matchData.id;
-await db.from('match_participants').insert(selected.map(s => ({ ...s, match_id: matchId })));
+await supaFetch('match_participants', {
+method: 'POST',
+body: JSON.stringify(selected.map(s => ({ ...s, match_id: matchId })))
+});
 await loadAllData();
 const newlyUnlocked = await checkAndUnlockAchievements();
 await sendTelegramNotification(Number(gameId), selected, newlyUnlocked);
-btn.disabled = false; btn.textContent = 'Сохранить партию';
 renderPlayersChecklist();
 switchTab('leaderboard', document.querySelector('.nav-item[data-target="leaderboard"]'));
+} catch (e) {
+alert('Ошибка сохранения: ' + e.message);
+} finally {
+btn.disabled = false; btn.textContent = 'Сохранить партию';
+}
 }
 async function checkAndUnlockAchievements() {
 const newlyUnlocked = [];
@@ -399,11 +434,14 @@ if (pMatches.length >= 5 && winrate >= 60) earnedCodes.push('sniper');
 for (const code of earnedCodes) {
 const already = unlockedAchievements.some(ua => ua.player_id === p.id && ua.achievement_code === code);
 if (!already) {
-const { error } = await db.from('player_achievements').insert([{ player_id: p.id, achievement_code: code }]);
-if (!error) {
+try {
+await supaFetch('player_achievements', {
+method: 'POST',
+body: JSON.stringify([{ player_id: p.id, achievement_code: code }])
+});
 const achObj = ACHIEVEMENTS_DEF.find(a => a.code === code);
 newlyUnlocked.push({ player: p, ach: achObj });
-}
+} catch (_) {}
 }
 }
 }
@@ -478,7 +516,7 @@ return <div class="card"> <div style="display:flex; justify-content:space-betwee
 }
 async function deleteMatch(matchId) {
 if (!confirm('Удалить эту партию из истории?')) return;
-await db.from('matches').delete().eq('id', matchId);
+await supaFetch(matches?id=eq.${matchId}, { method: 'DELETE' });
 await loadAllData();
 }
 function openPlayerModal(playerId) {

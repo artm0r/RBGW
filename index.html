@@ -14,12 +14,16 @@
     select, input { width: 100%; padding: 11px; border-radius: 10px; border: 1px solid var(--brd); background: var(--bg); color: var(--txt); font-size: 15px; margin-bottom: 10px; }
     button.primary { width: 100%; padding: 13px; border: none; border-radius: 12px; background: var(--btn); color: #fff; font-size: 16px; font-weight: 600; cursor: pointer; }
     button.small { padding: 6px 12px; border-radius: 8px; border: 1px solid var(--brd); background: var(--bg); color: var(--txt); font-size: 13px; cursor: pointer; white-space: nowrap; }
-    .row { display: flex; align-items: center; justify-content: space-between; padding: 10px 12px; background: var(--sec); border-radius: 12px; margin-bottom: 8px; cursor: pointer; }
+    .row { display: flex; align-items: center; justify-content: space-between; padding: 10px 12px; background: var(--sec); border-radius: 12px; margin-bottom: 8px; }
     .p-row { display: flex; align-items: center; justify-content: space-between; padding: 10px; background: var(--bg); border-radius: 10px; margin-bottom: 6px; }
     .badge { background: var(--bg); padding: 4px 8px; border-radius: 8px; font-weight: 600; font-size: 13px; }
     .t-btn { padding: 6px 10px; border-radius: 8px; border: 1px solid var(--brd); background: var(--sec); color: var(--hint); font-size: 13px; font-weight: 600; cursor: pointer; }
     .t-btn.play { background: #3b82f6; color: #fff; border-color: #3b82f6; }
     .t-btn.win { background: #eab308; color: #000; border-color: #eab308; }
+    .chip { display: inline-block; padding: 6px 10px; border-radius: 16px; border: 1px solid var(--brd); background: var(--bg); color: var(--txt); font-size: 13px; margin: 0 6px 6px 0; cursor: pointer; }
+    .chip.sel { background: var(--btn); color: #fff; border-color: var(--btn); }
+    .av-opt { display: inline-flex; align-items: center; justify-content: center; width: 38px; height: 38px; font-size: 20px; border-radius: 10px; border: 1px solid var(--brd); background: var(--sec); margin: 0 6px 6px 0; cursor: pointer; }
+    .av-opt.sel { border: 2px solid var(--btn); background: var(--bg); }
     .nav { position: fixed; bottom: 0; left: 0; right: 0; background: var(--sec); display: flex; border-top: 1px solid var(--brd); padding: 8px 0; z-index: 100; }
     .nav-item { flex: 1; text-align: center; font-size: 12px; color: var(--hint); cursor: pointer; padding: 4px; }
     .nav-item.active { color: var(--btn); font-weight: 700; }
@@ -27,7 +31,7 @@
     .modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.6); z-index: 200; align-items: center; justify-content: center; padding: 16px; }
     .modal.open { display: flex; }
     .modal-box { background: var(--bg); width: 100%; max-width: 420px; border-radius: 16px; padding: 16px; max-height: 85vh; overflow-y: auto; }
-    .ach { display: flex; align-items: center; gap: 10px; padding: 10px; border-radius: 10px; background: var(--sec); opacity: 0.45; margin-top: 8px; }
+    .ach { display: flex; align-items: center; gap: 10px; padding: 10px; border-radius: 10px; background: var(--sec); opacity: 0.55; margin-top: 8px; }
     .ach.ok { opacity: 1; border: 1px solid #eab308; }
     .hint { font-size: 12px; color: var(--hint); }
     .inline { display: flex; gap: 8px; margin-bottom: 10px; } .inline input { margin-bottom: 0; }
@@ -37,14 +41,7 @@
 <body>
   <div id="err" class="err"></div>
 
-  <div id="tab-leaderboard" class="tab active">
-    <h2>&#127942; Турнирная таблица</h2>
-    <select id="filter-game" onchange="renderBoard()"><option value="all">Все настольные игры</option></select>
-    <div id="board-list"><div class="card">Подключение к базе...</div></div>
-    <p class="hint" style="text-align:center;margin-top:10px;">Нажмите на игрока, чтобы открыть его ачивки</p>
-  </div>
-
-  <div id="tab-add" class="tab">
+  <div id="tab-add" class="tab active">
     <h2>&#10133; Записать партию</h2>
     <div class="card">
       <select id="match-game"><option value="">Добавьте игру ниже</option></select>
@@ -56,20 +53,40 @@
       <input type="text" id="match-notes" placeholder="Заметка">
     </div>
     <div class="card">
-      <div id="p-check"><p class="hint">Загрузка игроков...</p></div>
-      <div class="inline" style="margin-top:10px;">
-        <input type="text" id="new-player" placeholder="Добавить друга вручную...">
-        <button type="button" class="small" onclick="addPlayer()">+ Игрок</button>
-      </div>
+      <div id="p-check"><p class="hint">Подключение к базе...</p></div>
     </div>
     <button type="button" class="primary" id="save-btn" onclick="saveMatch()">Сохранить партию</button>
+  </div>
+
+  <div id="tab-leaderboard" class="tab">
+    <h2>&#127942; Турнирная таблица</h2>
+    <select id="filter-game" onchange="renderBoard()"><option value="all">Все настольные игры</option></select>
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+        <span class="hint">Фильтр по составу игроков:</span>
+        <button type="button" class="small" onclick="clearPlayerFilter()">Все игроки</button>
+      </div>
+      <div id="board-p-chips"></div>
+    </div>
+    <div id="board-list"></div>
   </div>
 
   <div id="tab-history" class="tab">
     <h2>&#128220; История партий</h2>
     <select id="hist-player" onchange="renderHist()"><option value="all">Все игроки</option></select>
-    <div id="hist-list"><div class="card">Загрузка...</div></div>
+    <div id="hist-list"></div>
   </div>
+  <div id="tab-players" class="tab">
+    <h2>&#128101; Игроки компании</h2>
+    <div class="card">
+      <div class="inline" style="margin-bottom:0;">
+        <input type="text" id="new-player" placeholder="Имя нового друга...">
+        <button type="button" class="small" onclick="addPlayer()">+ Добавить</button>
+      </div>
+    </div>
+    <div id="players-list"></div>
+  </div>
+
   <div id="p-modal" class="modal" onclick="if(event.target===this)this.classList.remove('open')">
     <div class="modal-box">
       <div style="display:flex;justify-content:space-between;align-items:center;">
@@ -81,17 +98,30 @@
     </div>
   </div>
 
+  <div id="edit-modal" class="modal" onclick="if(event.target===this)this.classList.remove('open')">
+    <div class="modal-box">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+        <h3>Редактировать игрока</h3>
+        <button type="button" class="small" onclick="document.getElementById('edit-modal').classList.remove('open')">X</button>
+      </div>
+      <input type="text" id="edit-p-name" placeholder="Имя игрока">
+      <div class="hint" style="margin-bottom:6px;">Выберите аватар:</div>
+      <div id="av-picker" style="margin-bottom:12px;"></div>
+      <button type="button" class="primary" onclick="savePlayerEdit()">Сохранить изменения</button>
+    </div>
+  </div>
+
   <div class="nav">
-    <div class="nav-item active" id="nav-leaderboard" onclick="goTab('leaderboard')">&#127942;<br>Таблица</div>
-    <div class="nav-item" id="nav-add" onclick="goTab('add')">&#10133;<br>Партия</div>
+    <div class="nav-item active" id="nav-add" onclick="goTab('add')">&#10133;<br>Партия</div>
+    <div class="nav-item" id="nav-leaderboard" onclick="goTab('leaderboard')">&#127942;<br>Таблица</div>
     <div class="nav-item" id="nav-history" onclick="goTab('history')">&#128220;<br>История</div>
+    <div class="nav-item" id="nav-players" onclick="goTab('players')">&#128101;<br>Игроки</div>
   </div>
 
 <script>
   var SUPABASE_URL = 'https://gkhvbonqqhfwagroujhv.supabase.co';
   var SUPABASE_KEY = 'sb_publishable_Q5ueMrGl1qnGp-5LoDZ5jg_nQZmDCj2';
   var BOT_TOKEN = '8998630287:AAGw1IqvifH2lFdY_gQajlgcuYLg6sAsSnc';
-
   function goTab(name) {
     document.querySelectorAll('.tab').forEach(function(t) { t.classList.remove('active'); });
     document.querySelectorAll('.nav-item').forEach(function(n) { n.classList.remove('active'); });
@@ -99,9 +129,7 @@
     document.getElementById('nav-' + name).classList.add('active');
   }
 
-  function showErr(msg) {
-    var b = document.getElementById('err'); b.style.display = 'block'; b.textContent = msg;
-  }
+  function showErr(msg) { var b = document.getElementById('err'); b.style.display = 'block'; b.textContent = msg; }
 
   function getTgInfo() {
     var p = new URLSearchParams(window.location.hash.slice(1) || window.location.search.slice(1));
@@ -114,8 +142,12 @@
     }
     return { user: user, chatId: room || 'default_room' };
   }
+
   var tg = getTgInfo(), chatId = tg.chatId;
   var games = [], players = [], matches = [], parts = [], achs = [];
+  var selectedBoardPlayers = new Set();
+  var editingPlayerId = null, editingAvatar = '🎲';
+  var AVATARS = ['🎲', '🦊', '🐺', '🐻', '🐯', '🦁', '🐸', '🦉', '🐉', '🧙‍♂️', '👑', '🤖', '👻', '🔥', '🎯', '🃏'];
 
   var ACHS = [
     { code: 'first_win', icon: '&#129656;', title: 'Первая кровь', desc: 'Одержать первую победу' },
@@ -128,7 +160,6 @@
     { code: 'team_win', icon: '&#129309;', title: 'Командный игрок', desc: 'Победа в команде (2+ победителя)' },
     { code: 'sniper', icon: '&#127919;', title: 'Снайпер', desc: 'Winrate 60%+ (минимум 5 игр)' }
   ];
-
   async function api(path, method, body) {
     method = method || 'GET';
     var url = SUPABASE_URL.replace(/\/$/, '').trim() + '/rest/v1/' + path;
@@ -147,19 +178,19 @@
     var now = new Date();
     now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
     document.getElementById('match-date').value = now.toISOString().slice(0, 16);
-    if (!SUPABASE_URL.trim().startsWith('http')) return showErr('Вставьте SUPABASE_URL в код!');
     try {
       if (tg.user) {
         var uid = String(tg.user.id);
         var ex = await api('players?chat_id=eq.' + encodeURIComponent(chatId) + '&tg_user_id=eq.' + uid);
         if (!ex.length) {
           var name = [tg.user.first_name, tg.user.last_name].filter(Boolean).join(' ') || tg.user.username || 'Игрок';
-          await api('players', 'POST', [{ chat_id: chatId, tg_user_id: uid, name: name, username: tg.user.username || null }]);
+          await api('players', 'POST', [{ chat_id: chatId, tg_user_id: uid, name: name, username: tg.user.username || null, avatar: '🎲' }]);
         }
       }
       await reload();
     } catch (e) { showErr('Ошибка Supabase: ' + e.message); }
   }
+
   async function reload() {
     var q = encodeURIComponent(chatId);
     var res = await Promise.all([
@@ -179,8 +210,7 @@
     fg.innerHTML = '<option value="all">Все настольные игры</option>';
     games.forEach(function(g) { fg.add(new Option(g.name, g.id)); });
 
-    var mg = document.getElementById('match-game');
-    mg.innerHTML = '';
+    var mg = document.getElementById('match-game'); mg.innerHTML = '';
     if (games.length) { games.forEach(function(g) { mg.add(new Option(g.name, g.id)); }); }
     else { mg.add(new Option('Добавьте игру ниже', '')); }
 
@@ -188,9 +218,8 @@
     hp.innerHTML = '<option value="all">Все игроки</option>';
     players.forEach(function(p) { hp.add(new Option(p.name, p.id)); });
 
-    renderBoard(); renderCheck(); renderHist();
+    renderBoardChips(); renderBoard(); renderCheck(); renderHist(); renderPlayersTab();
   }
-
   async function addGame() {
     var inp = document.getElementById('new-game');
     if (!inp.value.trim()) return;
@@ -202,15 +231,16 @@
   async function addPlayer() {
     var inp = document.getElementById('new-player');
     if (!inp.value.trim()) return;
-    await api('players', 'POST', [{ chat_id: chatId, name: inp.value.trim() }]);
+    await api('players', 'POST', [{ chat_id: chatId, name: inp.value.trim(), avatar: '🎲' }]);
     inp.value = ''; await reload();
   }
+
   function renderCheck() {
     var box = document.getElementById('p-check'); box.innerHTML = '';
-    if (!players.length) { box.innerHTML = '<p class="hint">Добавьте друзей ниже</p>'; return; }
+    if (!players.length) { box.innerHTML = '<p class="hint">Добавьте игроков во вкладке «Игроки»</p>'; return; }
     players.forEach(function(p) {
       var row = document.createElement('div'); row.className = 'p-row'; row.dataset.id = p.id;
-      var span = document.createElement('span'); span.textContent = p.name;
+      var span = document.createElement('span'); span.textContent = (p.avatar || '🎲') + ' ' + p.name;
       var btns = document.createElement('div'); btns.style.cssText = 'display:flex;gap:6px;';
       var b1 = document.createElement('button'); b1.type = 'button'; b1.className = 't-btn bp'; b1.textContent = 'Играл';
       b1.onclick = function() { b1.classList.toggle('play'); if (!b1.classList.contains('play')) b2.classList.remove('win'); };
@@ -277,7 +307,7 @@
 
   async function notifyTg(gid, sel, unlocked, notesVal) {
     var tok = BOT_TOKEN.trim();
-    if (!tok || tok.indexOf('ВАШ_') !== -1 || String(chatId).indexOf('-') !== 0) return;
+    if (!tok || String(chatId).indexOf('-') !== 0) return;
     var g = games.find(function(x) { return x.id === gid; });
     var w = sel.filter(function(s) { return s.is_winner; }).map(function(s) { var p = players.find(function(x) { return x.id === s.player_id; }); return (p && p.username) ? '@' + p.username : (p ? p.name : ''); });
     var all = sel.map(function(s) { var p = players.find(function(x) { return x.id === s.player_id; }); return p ? p.name : ''; }).join(', ');
@@ -286,20 +316,46 @@
     if (unlocked.length) txt += '\n<b>Новые ачивки:</b>\n' + unlocked.map(function(u) { return '• ' + u.player.name + ': ' + u.ach.title; }).join('\n');
     await fetch('https://telegram.org' + tok + '/sendMessage', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ chat_id: chatId, text: txt, parse_mode: 'HTML' }) }).catch(function() {});
   }
+  function renderBoardChips() {
+    var box = document.getElementById('board-p-chips'); box.innerHTML = '';
+    players.forEach(function(p) {
+      var sp = document.createElement('span');
+      sp.className = 'chip' + (selectedBoardPlayers.has(p.id) ? ' sel' : '');
+      sp.textContent = (p.avatar || '🎲') + ' ' + p.name;
+      sp.onclick = function() {
+        if (selectedBoardPlayers.has(p.id)) selectedBoardPlayers.delete(p.id);
+        else selectedBoardPlayers.add(p.id);
+        renderBoardChips(); renderBoard();
+      };
+      box.appendChild(sp);
+    });
+  }
+
+  function clearPlayerFilter() { selectedBoardPlayers.clear(); renderBoardChips(); renderBoard(); }
+
   function renderBoard() {
     var gf = document.getElementById('filter-game').value;
     var fm = gf === 'all' ? matches : matches.filter(function(m) { return String(m.game_id) === gf; });
+    var selArr = Array.from(selectedBoardPlayers);
+    if (selArr.length > 0) {
+      fm = fm.filter(function(m) {
+        var mPlayers = new Set(parts.filter(function(mp) { return mp.match_id === m.id; }).map(function(mp) { return mp.player_id; }));
+        return selArr.every(function(pid) { return mPlayers.has(pid); });
+      });
+    }
     var mids = new Set(fm.map(function(m) { return m.id; }));
-    var st = players.map(function(p) {
+    var targetPlayers = selArr.length > 0 ? players.filter(function(p) { return selectedBoardPlayers.has(p.id); }) : players;
+    var st = targetPlayers.map(function(p) {
       var pp = parts.filter(function(mp) { return mp.player_id === p.id && mids.has(mp.match_id); });
       var w = pp.filter(function(mp) { return mp.is_winner; }).length;
-      return { id: p.id, name: p.name, played: pp.length, wins: w, wr: pp.length ? Math.round((w / pp.length) * 100) : 0, ac: achs.filter(function(a) { return a.player_id === p.id; }).length };
+      return { id: p.id, name: p.name, avatar: p.avatar || '🎲', played: pp.length, wins: w, wr: pp.length ? Math.round((w / pp.length) * 100) : 0 };
     }).sort(function(a, b) { return b.wins - a.wins || b.wr - a.wr; });
     var box = document.getElementById('board-list');
-    if (!st.length) { box.innerHTML = '<div class="card">Пока нет игроков. Перейдите во вкладку «Партия»!</div>'; return; }
-    box.innerHTML = st.map(function(s, i) { return '<div class="row" onclick="openModal(' + s.id + ')"><div><b>#' + (i + 1) + ' ' + s.name + '</b><div class="hint">Ачивок: ' + s.ac + '/' + ACHS.length + '</div></div><div style="display:flex;gap:6px;"><span class="badge">Побед: ' + s.wins + '</span><span class="badge">Игр: ' + s.played + '</span><span class="badge">' + s.wr + '%</span></div></div>'; }).join('');
+    if (!st.length) { box.innerHTML = '<div class="card">Нет данных для выбранного состава.</div>'; return; }
+    box.innerHTML = st.map(function(s, i) {
+      return '<div class="row"><div><b>#' + (i + 1) + ' ' + s.avatar + ' ' + s.name + '</b></div><div style="display:flex;gap:6px;"><span class="badge">Побед: ' + s.wins + '</span><span class="badge">Игр: ' + s.played + '</span><span class="badge">' + s.wr + '%</span></div></div>';
+    }).join('');
   }
-
   function renderHist() {
     var pf = document.getElementById('hist-player').value;
     var fm = matches.filter(function(m) { return pf === 'all' || parts.some(function(mp) { return mp.match_id === m.id && String(mp.player_id) === pf; }); });
@@ -315,12 +371,64 @@
   }
 
   async function delMatch(id) { if (!confirm('Удалить партию?')) return; await api('matches?id=eq.' + id, 'DELETE'); await reload(); }
+
+  function renderPlayersTab() {
+    var box = document.getElementById('players-list');
+    if (!players.length) { box.innerHTML = '<div class="card">Игроков пока нет.</div>'; return; }
+    box.innerHTML = players.map(function(p) {
+      var ac = achs.filter(function(a) { return a.player_id === p.id; }).length;
+      return '<div class="row" style="cursor:pointer;" onclick="openModal(' + p.id + ')">' +
+        '<div><b>' + (p.avatar || '🎲') + ' ' + p.name + '</b><div class="hint">Ачивок: ' + ac + '/' + ACHS.length + '</div></div>' +
+        '<div style="display:flex;gap:6px;" onclick="event.stopPropagation()">' +
+          '<button type="button" class="small" onclick="openEdit(' + p.id + ')">&#9999;&#65039;</button>' +
+          '<button type="button" class="small" style="color:red;" onclick="delPlayer(' + p.id + ')">&#128465;</button>' +
+        '</div></div>';
+    }).join('');
+  }
+
+  function openEdit(pid) {
+    var p = players.find(function(x) { return x.id === pid; });
+    editingPlayerId = pid; editingAvatar = p.avatar || '🎲';
+    document.getElementById('edit-p-name').value = p.name;
+    var pk = document.getElementById('av-picker'); pk.innerHTML = '';
+    AVATARS.forEach(function(av) {
+      var sp = document.createElement('span');
+      sp.className = 'av-opt' + (av === editingAvatar ? ' sel' : '');
+      sp.textContent = av;
+      sp.onclick = function() { editingAvatar = av; pk.querySelectorAll('.av-opt').forEach(function(x) { x.classList.remove('sel'); }); sp.classList.add('sel'); };
+      pk.appendChild(sp);
+    });
+    document.getElementById('edit-modal').classList.add('open');
+  }
+
+  async function savePlayerEdit() {
+    var nm = document.getElementById('edit-p-name').value.trim();
+    if (!nm || !editingPlayerId) return;
+    await api('players?id=eq.' + editingPlayerId, 'PATCH', { name: nm, avatar: editingAvatar });
+    document.getElementById('edit-modal').classList.remove('open');
+    await reload();
+  }
+
+  async function delPlayer(pid) {
+    if (!confirm('Удалить игрока и все его записи?')) return;
+    await api('players?id=eq.' + pid, 'DELETE');
+    await reload();
+  }
+
   function openModal(pid) {
     var p = players.find(function(x) { return x.id === pid; }), pa = achs.filter(function(x) { return x.player_id === pid; });
-    document.getElementById('m-name').textContent = p.name; document.getElementById('m-stats').textContent = 'Открыто ачивок: ' + pa.length + ' из ' + ACHS.length;
-    document.getElementById('m-achs').innerHTML = ACHS.map(function(a) { return '<div class="ach ' + (pa.some(function(x) { return x.achievement_code === a.code; }) ? 'ok' : '') + '"><span style="font-size:22px;">' + a.icon + '</span><div><b>' + a.title + '</b><div class="hint">' + a.desc + '</div></div></div>'; }).join('');
+    document.getElementById('m-name').textContent = (p.avatar || '🎲') + ' ' + p.name;
+    document.getElementById('m-stats').textContent = 'Открыто достижений: ' + pa.length + ' из ' + ACHS.length;
+    document.getElementById('m-achs').innerHTML = ACHS.map(function(a) {
+      var ok = pa.some(function(x) { return x.achievement_code === a.code; });
+      if (ok) {
+        return '<div class="ach ok"><span style="font-size:22px;">' + a.icon + '</span><div><b>' + a.title + '</b><div class="hint">' + a.desc + '</div></div></div>';
+      }
+      return '<div class="ach"><span style="font-size:22px;">&#128274;</span><div><b>Секретное достижение</b><div class="hint">Информация скрыта до получения</div></div></div>';
+    }).join('');
     document.getElementById('p-modal').classList.add('open');
   }
+
   init();
 </script>
 </body>

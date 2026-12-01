@@ -363,7 +363,7 @@
     var clean = String(cid || '').trim();
     var box = document.getElementById('invite-result');
     if (clean.indexOf('-') !== 0 || clean.length < 5) { box.style.display = 'none'; return; }
-    document.getElementById('generated-link').value = 'https://t.me' + clean;
+    document.getElementById('generated-link').value = 'https://t.me' + '/rabogawibot' + '/myapp?startapp=' + clean;
     box.style.display = 'block';
   }
 

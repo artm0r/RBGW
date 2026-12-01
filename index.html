@@ -4,6 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>Настолки компании</title>
+  <script src="https://telegram.org"></script>
   <style>
     :root { --bg: #ffffff; --sec: #f4f4f5; --txt: #18181b; --hint: #71717a; --btn: #2563eb; --brd: rgba(128,128,128,0.2); }
     @media (prefers-color-scheme: dark) { :root { --bg: #18181b; --sec: #27272a; --txt: #f4f4f5; --hint: #a1a1aa; --btn: #3b82f6; } }
@@ -169,15 +170,19 @@
   function showErr(msg) { var b = document.getElementById('err'); b.style.display = 'block'; b.textContent = msg; }
 
   function getTgInfo() {
+    var sdk = window.Telegram && window.Telegram.WebApp;
+    if (sdk && sdk.ready) sdk.ready();
+    var u = sdk && sdk.initDataUnsafe ? sdk.initDataUnsafe.user : null;
+    var room = sdk && sdk.initDataUnsafe ? sdk.initDataUnsafe.start_param : null;
     var p = new URLSearchParams(window.location.hash.slice(1) || window.location.search.slice(1));
-    var user = null, room = p.get('tgWebAppStartParam') || p.get('startapp') || p.get('chat_id');
+    if (!room) room = p.get('tgWebAppStartParam') || p.get('startapp') || p.get('chat_id');
     var raw = p.get('tgWebAppData');
     if (raw) {
       var inner = new URLSearchParams(raw);
-      try { user = JSON.parse(inner.get('user')); } catch (e) {}
+      if (!u) { try { u = JSON.parse(inner.get('user')); } catch (e) {} }
       if (!room) room = inner.get('start_param');
     }
-    return { user: user, chatId: room || 'default_room' };
+    return { user: u, chatId: room || 'default_room' };
   }
 
   var tg = getTgInfo(), chatId = tg.chatId;
@@ -188,18 +193,18 @@
   var ROMAN = ['', 'I', 'II', 'III', 'IV', 'V'];
 
   var ACHS = [
-    { code: 'soul', icon: '&#127183;', title: 'Душа компании', desc: 'Сыграно партий: ', tiers: [5, 50, 100, 500, 1000] },
     { code: 'first_win', icon: '&#129656;', title: 'Первая кровь', desc: 'Одержать самую первую победу' },
-    { code: 'gm', icon: '&#129504;', title: 'Гроссмейстер', desc: 'Побед в разных играх: ', tiers: [5, 10, 25, 50, 100] },
-    { code: 'team_win', icon: '&#129309;', title: 'Командный игрок', desc: 'Победить в команде (2+ победителя)' },
-    { code: 'sniper', icon: '&#127919;', title: 'Снайпер', desc: 'Winrate 60%+ (минимум 5 игр)' },
-    { code: 'invincible', icon: '&#128081;', title: 'Непобедимый', desc: 'Макс. серия побед подряд: ', tiers: [3, 5, 7, 9, 12] },
-    { code: 'black_streak', icon: '&#129521;', title: 'Чёрная полоса', desc: 'Макс. серия поражений подряд: ', tiers: [5, 10, 15, 20, 25] },
-    { code: 'comeback', icon: '&#129413;', title: 'Камбэк', desc: 'Победить сразу после серии из 3+ поражений' },
-    { code: 'monopolist', icon: '&#127913;', title: 'Монополист', desc: 'Одержать 10 побед в одной настольной игре' },
     { code: 'duelist', icon: '&#9876;&#65039;', title: 'Дуэлянт', desc: 'Победить в дуэли 1 на 1 (ровно 2 игрока)' },
     { code: 'king_hill', icon: '&#9968;&#65039;', title: 'Царь горы', desc: 'Победить в компании от 5 человек' },
-    { code: 'marathon', icon: '&#127939;', title: 'Марафонец', desc: 'Сыграть 3 и более партии за один день' }
+    { code: 'team_win', icon: '&#129309;', title: 'Командный игрок', desc: 'Победить в команде (2+ победителя)' },
+    { code: 'soul', icon: '&#127183;', title: 'Душа компании', desc: 'Сыграно партий: ', tiers: new Array(5, 50, 100, 500, 1000) },
+    { code: 'gm', icon: '&#129504;', title: 'Гроссмейстер', desc: 'Всего побед в любых играх: ', tiers: new Array(5, 10, 25, 50, 100) },
+    { code: 'invincible', icon: '&#128081;', title: 'Непобедимый', desc: 'Макс. серия побед подряд: ', tiers: new Array(3, 5, 7, 9, 12) },
+    { code: 'black_streak', icon: '&#129521;', title: 'Чёрная полоса', desc: 'Макс. серия поражений подряд: ', tiers: new Array(5, 10, 15, 20, 25) },
+    { code: 'comeback', icon: '&#129413;', title: 'Камбэк', desc: 'Победить сразу после серии из 3+ поражений' },
+    { code: 'monopolist', icon: '&#127913;', title: 'Монополист', desc: 'Одержать 10 побед в одной настольной игре' },
+    { code: 'marathon', icon: '&#127939;', title: 'Марафонец', desc: 'Сыграть 3 и более партии за один день' },
+    { code: 'sniper', icon: '&#127919;', title: 'Снайпер', desc: 'Winrate 60%+ (минимум 5 игр)' }
   ];
   async function api(path, method, body) {
     method = method || 'GET';
@@ -326,7 +331,7 @@
     var pm = sorted.filter(function(m) { return pp.some(function(mp) { return mp.match_id === m.id; }); });
     var wins = 0, wCur = 0, wMax = 0, lCur = 0, lMax = 0;
     var comeback = false, teamWin = false, duelWin = false, kingWin = false, marathon = false;
-    var wg = new Set(), gameWins = {}, monoGameId = null, dayCounts = {};
+    var gameWins = {}, monoGameId = null, dayCounts = {};
     for (var j = 0; j < pm.length; j++) {
       var m = pm.at(j), mpAll = parts.filter(function(x) { return x.match_id === m.id; });
       var dayKey = new Date(m.played_at).toISOString().slice(0, 10);
@@ -336,7 +341,6 @@
       if (me && me.is_winner) {
         if (lCur >= 3) comeback = true;
         wins++; wCur++; if (wCur > wMax) wMax = wCur; lCur = 0;
-        wg.add(m.game_id);
         gameWins[m.game_id] = (gameWins[m.game_id] || 0) + 1;
         if (gameWins[m.game_id] >= 10 && !monoGameId) monoGameId = m.game_id;
         if (mpAll.filter(function(x) { return x.is_winner; }).length >= 2) teamWin = true;
@@ -346,7 +350,7 @@
     }
     var monoGame = monoGameId ? games.find(function(g) { return g.id === monoGameId; }) : null;
     return {
-      soul: pm.length, first_win: wins >= 1 ? 1 : 0, gm: wg.size,
+      soul: pm.length, first_win: wins >= 1 ? 1 : 0, gm: wins,
       team_win: teamWin ? 1 : 0, sniper: (pm.length >= 5 && (wins / pm.length) >= 0.6) ? 1 : 0,
       invincible: wMax, black_streak: lMax, comeback: comeback ? 1 : 0,
       monopolist: monoGame ? 1 : 0, monoName: monoGame ? monoGame.name : '',
@@ -370,12 +374,12 @@
           try {
             await api('player_achievements', 'POST', [{ player_id: p.id, achievement_code: a.code, meta: metaVal }]);
             var tName = a.tiers ? a.title + ' ' + ROMAN.at(lvl) : (a.code === 'monopolist' ? a.title + ' (' + st.monoName + ')' : a.title);
-            res.push({ player: p, title: tName });
+            res.push({ player: p, icon: a.icon, title: tName });
           } catch (e) {}
         } else if (a.tiers && lvl > prevLvl) {
           try {
             await api('player_achievements?id=eq.' + ex.id, 'PATCH', { meta: String(lvl) });
-            res.push({ player: p, title: a.title + ' ' + ROMAN.at(lvl) });
+            res.push({ player: p, icon: a.icon, title: a.title + ' ' + ROMAN.at(lvl) });
           } catch (e) {}
         }
       }
@@ -390,10 +394,15 @@
     var g = games.find(function(x) { return x.id === gid; });
     var w = sel.filter(function(s) { return s.is_winner; }).map(function(s) { var p = players.find(function(x) { return x.id === s.player_id; }); return (p && p.username) ? '@' + p.username : (p ? p.name : ''); });
     var all = sel.map(function(s) { var p = players.find(function(x) { return x.id === s.player_id; }); return p ? p.name : ''; }).join(', ');
-    var txt = '<b>Новая партия!</b>\nИгра: ' + (g ? g.name : '') + '\nПобедитель: ' + (w.length ? w.join(', ') : 'Никто') + '\nУчастники: ' + all + '\n';
+    var wLabel = w.length > 1 ? 'Победители: ' : 'Победитель: ';
+    var txt = '<b>🎲 Новая партия!</b>\nИгра: <b>' + (g ? g.name : '') + '</b>\n' + wLabel + (w.length ? w.join(', ') : 'Никто') + '\nУчастники: ' + all + '\n';
     if (notesVal) txt += 'Заметка: <i>' + notesVal + '</i>\n';
-    if (unlocked.length) txt += '\n<b>Новые достижения:</b>\n' + unlocked.map(function(u) { return '• ' + u.player.name + ': ' + u.title; }).join('\n');
-    await fetch('https://telegram.org' + tok + '/sendMessage', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ chat_id: chatId, text: txt, parse_mode: 'HTML' }) }).catch(function() {});
+    if (unlocked.length) txt += '\n<b>🏆 Новые достижения:</b>\n' + unlocked.map(function(u) { return '• ' + u.player.name + ': <b>' + u.title + '</b>'; }).join('\n');
+    try {
+      var res = await fetch('https://telegram.org' + tok + '/sendMessage', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ chat_id: chatId, text: txt, parse_mode: 'HTML' }) });
+      var data = await res.json();
+      if (!data.ok) showErr('Чат Telegram (' + chatId + '): ' + data.description);
+    } catch (e) { showErr('Ошибка отправки в Telegram: ' + e.message); }
   }
   function renderBoardChips() {
     var box = document.getElementById('board-p-chips'); box.innerHTML = '';

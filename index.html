@@ -53,6 +53,7 @@
         <button type="button" class="small" onclick="addGame()">+ Игра</button>
       </div>
       <input type="datetime-local" id="match-date">
+      <input type="text" id="match-notes" placeholder="Заметка">
     </div>
     <div class="card">
       <div id="p-check"><p class="hint">Загрузка игроков...</p></div>
@@ -236,12 +237,15 @@
     if (!sel.length) return alert('Выберите хотя бы одного игрока!');
     var btn = document.getElementById('save-btn'); btn.disabled = true; btn.textContent = 'Сохранение...';
     try {
-      var m = await api('matches', 'POST', [{ chat_id: chatId, game_id: Number(gid), played_at: new Date(document.getElementById('match-date').value).toISOString() }]);
+    var notesVal = document.getElementById('match-notes').value.trim();
+    try {
+      var m = await api('matches', 'POST', [{ chat_id: chatId, game_id: Number(gid), played_at: new Date(document.getElementById('match-date').value).toISOString(), notes: notesVal || null }]);
       var mid = m.at(0).id;
       await api('match_participants', 'POST', sel.map(function(s) { return { match_id: mid, player_id: s.player_id, is_winner: s.is_winner }; }));
       await reload();
       var unlocked = await checkAchs();
-      await notifyTg(Number(gid), sel, unlocked);
+      await notifyTg(Number(gid), sel, unlocked, notesVal);
+      document.getElementById('match-notes').value = '';
       renderCheck(); goTab('leaderboard');
     } catch (e) { alert('Ошибка: ' + e.message); }
     finally { btn.disabled = false; btn.textContent = 'Сохранить партию'; }
@@ -277,13 +281,14 @@
     return res;
   }
 
-  async function notifyTg(gid, sel, unlocked) {
+  async function notifyTg(gid, sel, unlocked, notesVal) {
     var tok = BOT_TOKEN.trim();
     if (!tok || tok.indexOf('ВАШ_') !== -1 || String(chatId).indexOf('-') !== 0) return;
     var g = games.find(function(x) { return x.id === gid; });
     var w = sel.filter(function(s) { return s.is_winner; }).map(function(s) { var p = players.find(function(x) { return x.id === s.player_id; }); return (p && p.username) ? '@' + p.username : (p ? p.name : ''); });
     var all = sel.map(function(s) { var p = players.find(function(x) { return x.id === s.player_id; }); return p ? p.name : ''; }).join(', ');
     var txt = '<b>Новая партия!</b>\nИгра: ' + (g ? g.name : '') + '\nПобедитель: ' + (w.length ? w.join(', ') : 'Никто') + '\nУчастники: ' + all + '\n';
+    if (notesVal) txt += 'Заметка: <i>' + notesVal + '</i>\n';
     if (unlocked.length) txt += '\n<b>Новые ачивки:</b>\n' + unlocked.map(function(u) { return '• ' + u.player.name + ': ' + u.ach.title; }).join('\n');
     await fetch('https://telegram.org' + tok + '/sendMessage', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ chat_id: chatId, text: txt, parse_mode: 'HTML' }) }).catch(function() {});
   }
@@ -311,7 +316,8 @@
       var g = games.find(function(x) { return x.id === m.game_id; }), mp = parts.filter(function(x) { return x.match_id === m.id; });
       var d = new Date(m.played_at).toLocaleDateString('ru-RU', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
       var pt = mp.map(function(x) { var pl = players.find(function(p) { return p.id === x.player_id; }); return x.is_winner ? '<b>' + (pl ? pl.name : '') + ' (Победа)</b>' : (pl ? pl.name : ''); }).join(', ');
-      return '<div class="card"><div style="display:flex;justify-content:space-between;"><b>' + (g ? g.name : 'Игра') + '</b><span class="hint">' + d + ' <span style="color:red;cursor:pointer;" onclick="delMatch(' + m.id + ')">[X]</span></span></div><div style="font-size:14px;margin-top:4px;">' + pt + '</div></div>';
+      var nt = m.notes ? '<div class="hint" style="margin-top:6px;font-style:italic;">&#128221; ' + m.notes + '</div>' : '';
+      return '<div class="card"><div style="display:flex;justify-content:space-between;"><b>' + (g ? g.name : 'Игра') + '</b><span class="hint">' + d + ' <span style="color:red;cursor:pointer;" onclick="delMatch(' + m.id + ')">[X]</span></span></div><div style="font-size:14px;margin-top:4px;">' + pt + '</div>' + nt + '</div>';
     }).join('');
   }
 

@@ -508,7 +508,7 @@
   }
   function calcKey(ch) {
     var inp = document.getElementById('calc-expr'), v = inp.value;
-    if ((ch === '+' || ch === '-') && (!v || v.slice(-1) === '+' || v.slice(-1) === '-')) return;
+    if ((ch === '+' || ch === '-') && ((!v && ch === '+') || v.slice(-1) === '+' || v.slice(-1) === '-')) return;
     inp.value = v + ch;
   }
   function calcBack() { var inp = document.getElementById('calc-expr'); inp.value = inp.value.slice(0, -1); }

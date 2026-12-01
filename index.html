@@ -36,6 +36,8 @@
     .ach.ok { opacity: 1; border: 1px solid #eab308; }
     .ach-prog { font-size: 11px; color: var(--btn); margin-top: 3px; font-weight: 600; }
     .ach-max { font-size: 11px; color: #eab308; margin-top: 3px; font-weight: 700; }
+    .roulette { text-align: center; padding: 20px 10px; font-size: 26px; font-weight: 700; background: var(--sec); border-radius: 14px; margin: 10px 0; transition: transform 0.15s; }
+    .roulette.done { border: 2px solid #eab308; transform: scale(1.03); }
     .hint { font-size: 12px; color: var(--hint); }
     .inline { display: flex; gap: 8px; margin-bottom: 10px; } .inline input { margin-bottom: 0; }
     .err { background: #fee2e2; color: #991b1b; padding: 10px; border-radius: 10px; font-size: 13px; margin-bottom: 10px; display: none; }
@@ -47,7 +49,10 @@
   <div id="tab-add" class="tab active">
     <h2>&#10133; Записать партию</h2>
     <div class="card">
-      <select id="match-game"><option value="">Добавьте игру ниже</option></select>
+      <div class="inline">
+        <select id="match-game" style="margin-bottom:0;"><option value="">Добавьте игру ниже</option></select>
+        <button type="button" class="small" onclick="openGamesModal()">&#9881;&#65039;</button>
+      </div>
       <div class="inline">
         <input type="text" id="new-game" placeholder="Новая настольная игра...">
         <button type="button" class="small" onclick="addGame()">+ Игра</button>
@@ -56,6 +61,10 @@
       <input type="text" id="match-notes" placeholder="Заметка">
     </div>
     <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+        <span class="hint">Участники партии:</span>
+        <button type="button" class="small" onclick="pickFirstPlayer()">&#127922; Кто первый?</button>
+      </div>
       <div id="p-check"><p class="hint">Подключение к базе...</p></div>
     </div>
     <button type="button" class="primary" id="save-btn" onclick="saveMatch()">Сохранить партию</button>
@@ -73,7 +82,6 @@
     </div>
     <div id="board-list"></div>
   </div>
-
   <div id="tab-history" class="tab">
     <h2>&#128220; История партий</h2>
     <select id="hist-game" onchange="renderHist()"><option value="all">Все настольные игры</option></select>
@@ -89,6 +97,7 @@
     </div>
     <div id="hist-list"></div>
   </div>
+
   <div id="tab-players" class="tab">
     <h2>&#128101; Игроки компании</h2>
     <div class="card">
@@ -106,11 +115,11 @@
         <h3 id="m-name">Игрок</h3>
         <button type="button" class="small" onclick="document.getElementById('p-modal').classList.remove('open')">X</button>
       </div>
-      <p id="m-stats" class="hint" style="margin:6px 0 10px;"></p>
+      <div id="m-summary" class="card" style="margin:10px 0;"></div>
+      <p id="m-stats" class="hint" style="margin-bottom:6px;"></p>
       <div id="m-achs"></div>
     </div>
   </div>
-
   <div id="edit-modal" class="modal" onclick="if(event.target===this)this.classList.remove('open')">
     <div class="modal-box">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
@@ -121,6 +130,28 @@
       <div class="hint" style="margin-bottom:6px;">Выберите аватар:</div>
       <div id="av-picker" style="margin-bottom:12px;"></div>
       <button type="button" class="primary" onclick="savePlayerEdit()">Сохранить изменения</button>
+    </div>
+  </div>
+
+  <div id="games-modal" class="modal" onclick="if(event.target===this)this.classList.remove('open')">
+    <div class="modal-box">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+        <h3>&#127922; Настольные игры</h3>
+        <button type="button" class="small" onclick="document.getElementById('games-modal').classList.remove('open')">X</button>
+      </div>
+      <div id="games-manage-list"></div>
+    </div>
+  </div>
+
+  <div id="first-modal" class="modal" onclick="if(event.target===this)this.classList.remove('open')">
+    <div class="modal-box">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+        <h3>&#127922; Кто ходит первым?</h3>
+        <button type="button" class="small" onclick="document.getElementById('first-modal').classList.remove('open')">X</button>
+      </div>
+      <div id="first-box" class="roulette">...</div>
+      <p id="first-sub" class="hint" style="text-align:center;margin-bottom:10px;">Крутим барабан...</p>
+      <button type="button" class="primary" id="first-retry" onclick="pickFirstPlayer()">Крутить ещё раз</button>
     </div>
   </div>
   <div id="view-match-modal" class="modal" onclick="if(event.target===this)this.classList.remove('open')">
@@ -188,7 +219,7 @@
   var tg = getTgInfo(), chatId = tg.chatId;
   var games = [], players = [], matches = [], parts = [], achs = [];
   var selectedBoardPlayers = new Set();
-  var editingPlayerId = null, editingAvatar = '🎲', editingMatchId = null;
+  var editingPlayerId = null, editingAvatar = '🎲', editingMatchId = null, spinTimer = null;
   var AVATARS = ['🎲', '🦊', '🐺', '🐻', '🐯', '🦁', '🐸', '🦉', '🐉', '🧙‍♂️', '👑', '🤖', '👻', '🔥', '🎯', '🃏'];
   var ROMAN = ['', 'I', 'II', 'III', 'IV', 'V'];
 
@@ -234,7 +265,7 @@
         }
       }
       await reload();
-      await checkAchs();
+      await checkAchs(true);
     } catch (e) { showErr('Ошибка Supabase: ' + e.message); }
   }
 
@@ -277,6 +308,64 @@
     if (d.length) document.getElementById('match-game').value = d.at(0).id;
   }
 
+  function openGamesModal() {
+    var box = document.getElementById('games-manage-list');
+    if (!games.length) { box.innerHTML = '<div class="hint">Список настольных игр пуст.</div>'; }
+    else {
+      box.innerHTML = games.map(function(g) {
+        var cnt = matches.filter(function(m) { return m.game_id === g.id; }).length;
+        return '<div class="row"><div><b>' + g.name + '</b><div class="hint">Партий: ' + cnt + '</div></div>' +
+          '<div style="display:flex;gap:6px;"><button type="button" class="small" onclick="renameGame(' + g.id + ')">&#9999;&#65039;</button>' +
+          '<button type="button" class="small" style="color:red;" onclick="deleteGame(' + g.id + ')">&#128465;</button></div></div>';
+      }).join('');
+    }
+    document.getElementById('games-modal').classList.add('open');
+  }
+
+  async function renameGame(gid) {
+    var g = games.find(function(x) { return x.id === gid; });
+    var nm = prompt('Новое название игры:', g ? g.name : '');
+    if (!nm || !nm.trim() || nm.trim() === g.name) return;
+    await api('games?id=eq.' + gid, 'PATCH', { name: nm.trim() });
+    await reload(); openGamesModal();
+  }
+
+  async function deleteGame(gid) {
+    var g = games.find(function(x) { return x.id === gid; });
+    var cnt = matches.filter(function(m) { return m.game_id === gid; }).length;
+    if (!confirm('Удалить игру «' + (g ? g.name : '') + '» и все связанные с ней партии (' + cnt + ')?')) return;
+    await api('matches?game_id=eq.' + gid, 'DELETE');
+    await api('games?id=eq.' + gid, 'DELETE');
+    await reload(); await checkAchs(true); openGamesModal();
+  }
+
+  function pickFirstPlayer() {
+    var pool = [];
+    document.querySelectorAll('#p-check .p-row').forEach(function(r) {
+      if (r.querySelector('.bp').classList.contains('play')) {
+        var p = players.find(function(x) { return x.id === Number(r.dataset.id); });
+        if (p) pool.push(p);
+      }
+    });
+    if (pool.length < 2) return alert('Отметьте кнопкой «Играл» минимум 2 участников партии!');
+    if (spinTimer) clearInterval(spinTimer);
+    var box = document.getElementById('first-box'), sub = document.getElementById('first-sub');
+    var btn = document.getElementById('first-retry');
+    box.classList.remove('done'); sub.textContent = 'Выбираем первого игрока...'; btn.disabled = true;
+    document.getElementById('first-modal').classList.add('open');
+    var ticks = 0, total = 18;
+    spinTimer = setInterval(function() {
+      var rnd = pool.at(Math.floor(Math.random() * pool.length));
+      box.textContent = (rnd.avatar || '🎲') + ' ' + rnd.name;
+      ticks++;
+      if (ticks >= total) {
+        clearInterval(spinTimer); spinTimer = null;
+        box.classList.add('done');
+        sub.textContent = '🎉 Первым ходит этот игрок!';
+        btn.disabled = false;
+      }
+    }, 85);
+  }
   async function addPlayer() {
     var inp = document.getElementById('new-player');
     if (!inp.value.trim()) return;
@@ -318,7 +407,7 @@
       var mid = m.at(0).id;
       await api('match_participants', 'POST', sel.map(function(s) { return { match_id: mid, player_id: s.player_id, is_winner: s.is_winner }; }));
       await reload();
-      var unlocked = await checkAchs();
+      var unlocked = await checkAchs(false);
       await notifyTg(Number(gid), sel, unlocked, notesVal);
       document.getElementById('match-notes').value = '';
       renderCheck(); goTab('leaderboard');
@@ -331,12 +420,13 @@
     var pm = sorted.filter(function(m) { return pp.some(function(mp) { return mp.match_id === m.id; }); });
     var wins = 0, wCur = 0, wMax = 0, lCur = 0, lMax = 0;
     var comeback = false, teamWin = false, duelWin = false, kingWin = false, marathon = false;
-    var gameWins = {}, monoGameId = null, dayCounts = {};
+    var gameWins = {}, gamePlays = {}, monoGameId = null, dayCounts = {};
     for (var j = 0; j < pm.length; j++) {
       var m = pm.at(j), mpAll = parts.filter(function(x) { return x.match_id === m.id; });
       var dayKey = new Date(m.played_at).toISOString().slice(0, 10);
       dayCounts[dayKey] = (dayCounts[dayKey] || 0) + 1;
       if (dayCounts[dayKey] >= 3) marathon = true;
+      gamePlays[m.game_id] = (gamePlays[m.game_id] || 0) + 1;
       var me = pp.find(function(x) { return x.match_id === m.id; });
       if (me && me.is_winner) {
         if (lCur >= 3) comeback = true;
@@ -349,7 +439,19 @@
       } else { lCur++; if (lCur > lMax) lMax = lCur; wCur = 0; }
     }
     var monoGame = monoGameId ? games.find(function(g) { return g.id === monoGameId; }) : null;
+    var favId = null, favCnt = 0, crownId = null, crownWr = -1;
+    Object.keys(gamePlays).forEach(function(gidStr) {
+      var gid = Number(gidStr), pCnt = gamePlays[gid], wCnt = gameWins[gid] || 0;
+      if (pCnt > favCnt) { favCnt = pCnt; favId = gid; }
+      var wr = Math.round((wCnt / pCnt) * 100);
+      if (wCnt > 0 && (wr > crownWr || (wr === crownWr && pCnt > (gamePlays[crownId] || 0)))) { crownWr = wr; crownId = gid; }
+    });
+    var favGame = favId ? games.find(function(g) { return g.id === favId; }) : null;
+    var crownGame = crownId ? games.find(function(g) { return g.id === crownId; }) : null;
     return {
+      played: pm.length, wins: wins, wr: pm.length ? Math.round((wins / pm.length) * 100) : 0,
+      favText: favGame ? (favGame.name + ' (' + favCnt + ' игр)') : '—',
+      crownText: crownGame ? (crownGame.name + ' (' + crownWr + '%)') : '—',
       soul: pm.length, first_win: wins >= 1 ? 1 : 0, gm: wins,
       team_win: teamWin ? 1 : 0, sniper: (pm.length >= 5 && (wins / pm.length) >= 0.6) ? 1 : 0,
       invincible: wMax, black_streak: lMax, comeback: comeback ? 1 : 0,
@@ -357,8 +459,8 @@
       duelist: duelWin ? 1 : 0, king_hill: kingWin ? 1 : 0, marathon: marathon ? 1 : 0
     };
   }
-  async function checkAchs() {
-    var res = [];
+  async function checkAchs(silent) {
+    var res = [], changed = false;
     for (var i = 0; i < players.length; i++) {
       var p = players.at(i), st = calcStats(p.id);
       for (var k = 0; k < ACHS.length; k++) {
@@ -366,25 +468,28 @@
         if (a.tiers) {
           for (var t = 0; t < a.tiers.length; t++) { if (val >= a.tiers.at(t)) lvl = t + 1; }
         } else { lvl = val >= 1 ? 1 : 0; }
-        if (lvl === 0) continue;
         var ex = achs.find(function(x) { return x.player_id === p.id && x.achievement_code === a.code; });
         var prevLvl = ex ? Number(ex.meta || 1) : 0;
         var metaVal = a.code === 'monopolist' ? st.monoName : String(lvl);
-        if (!ex) {
+        if (lvl === 0) {
+          if (ex) { try { await api('player_achievements?id=eq.' + ex.id, 'DELETE'); changed = true; } catch (e) {} }
+        } else if (!ex) {
           try {
             await api('player_achievements', 'POST', [{ player_id: p.id, achievement_code: a.code, meta: metaVal }]);
+            changed = true;
             var tName = a.tiers ? a.title + ' ' + ROMAN.at(lvl) : (a.code === 'monopolist' ? a.title + ' (' + st.monoName + ')' : a.title);
-            res.push({ player: p, icon: a.icon, title: tName });
+            if (!silent) res.push({ player: p, title: tName });
           } catch (e) {}
-        } else if (a.tiers && lvl > prevLvl) {
+        } else if (a.tiers && lvl !== prevLvl) {
           try {
             await api('player_achievements?id=eq.' + ex.id, 'PATCH', { meta: String(lvl) });
-            res.push({ player: p, icon: a.icon, title: a.title + ' ' + ROMAN.at(lvl) });
+            changed = true;
+            if (!silent && lvl > prevLvl) res.push({ player: p, title: a.title + ' ' + ROMAN.at(lvl) });
           } catch (e) {}
         }
       }
     }
-    if (res.length) await reload();
+    if (changed) await reload();
     return res;
   }
 
@@ -399,7 +504,8 @@
     if (notesVal) txt += 'Заметка: <i>' + notesVal + '</i>\n';
     if (unlocked.length) txt += '\n<b>🏆 Новые достижения:</b>\n' + unlocked.map(function(u) { return '• ' + u.player.name + ': <b>' + u.title + '</b>'; }).join('\n');
     try {
-      var res = await fetch('https://api.telegram.org/bot' + tok + '/sendMessage', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ chat_id: chatId, text: txt, parse_mode: 'HTML' }) });
+      var u = 'https://' + 'api.telegram.org/bot' + tok + '/sendMessage';
+      var res = await fetch(u, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ chat_id: chatId, text: txt, parse_mode: 'HTML' }) });
       var data = await res.json();
       if (!data.ok) showErr('Чат Telegram (' + chatId + '): ' + data.description);
     } catch (e) { showErr('Ошибка отправки в Telegram: ' + e.message); }
@@ -444,16 +550,12 @@
       return '<div class="row"><div><b>#' + (i + 1) + ' ' + s.avatar + ' ' + s.name + '</b></div><div style="display:flex;gap:6px;"><span class="badge">Побед: ' + s.wins + '</span><span class="badge">Игр: ' + s.played + '</span><span class="badge">' + s.wr + '%</span></div></div>';
     }).join('');
   }
-  function clearHistFilter() { document.getElementById('hist-from').value = ''; document.getElementById('hist-to').value = ''; renderHist(); }
 
-  function sortWinnersFirst(mp) {
-    return mp.slice().sort(function(a, b) { return (b.is_winner ? 1 : 0) - (a.is_winner ? 1 : 0); });
-  }
+  function clearHistFilter() { document.getElementById('hist-from').value = ''; document.getElementById('hist-to').value = ''; renderHist(); }
+  function sortWinnersFirst(mp) { return mp.slice().sort(function(a, b) { return (b.is_winner ? 1 : 0) - (a.is_winner ? 1 : 0); }); }
 
   function renderHist() {
-    var gf = document.getElementById('hist-game').value;
-    var dFrom = document.getElementById('hist-from').value;
-    var dTo = document.getElementById('hist-to').value;
+    var gf = document.getElementById('hist-game').value, dFrom = document.getElementById('hist-from').value, dTo = document.getElementById('hist-to').value;
     var fm = matches.filter(function(m) {
       if (gf !== 'all' && String(m.game_id) !== gf) return false;
       var mDay = new Date(m.played_at).toISOString().slice(0, 10);
@@ -464,22 +566,11 @@
     var box = document.getElementById('hist-list');
     if (!fm.length) { box.innerHTML = '<div class="card">Партий не найдено.</div>'; return; }
     box.innerHTML = fm.map(function(m) {
-      var g = games.find(function(x) { return x.id === m.game_id; });
-      var mp = sortWinnersFirst(parts.filter(function(x) { return x.match_id === m.id; }));
+      var g = games.find(function(x) { return x.id === m.game_id; }), mp = sortWinnersFirst(parts.filter(function(x) { return x.match_id === m.id; }));
       var d = new Date(m.played_at).toLocaleDateString('ru-RU', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
-      var pt = mp.map(function(x) {
-        var pl = players.find(function(p) { return p.id === x.player_id; });
-        var nm = pl ? pl.name : '';
-        return x.is_winner ? '<b>&#127942; ' + nm + '</b>' : nm;
-      }).join(', ');
+      var pt = mp.map(function(x) { var pl = players.find(function(p) { return p.id === x.player_id; }); var nm = pl ? pl.name : ''; return x.is_winner ? '<b>&#127942; ' + nm + '</b>' : nm; }).join(', ');
       var nt = m.notes ? '<div class="hint" style="margin-top:6px;font-style:italic;">&#128221; ' + m.notes + '</div>' : '';
-      return '<div class="card" style="cursor:pointer;" onclick="openViewMatch(' + m.id + ')">' +
-        '<div style="display:flex;justify-content:space-between;align-items:center;"><b>' + (g ? g.name : 'Игра') + '</b>' +
-        '<div style="display:flex;gap:6px;align-items:center;" onclick="event.stopPropagation()">' +
-          '<span class="hint">' + d + '</span>' +
-          '<button type="button" class="small" onclick="openEditMatch(' + m.id + ')">&#9999;&#65039;</button>' +
-          '<button type="button" class="small" style="color:red;" onclick="delMatch(' + m.id + ')">&#128465;</button>' +
-        '</div></div><div style="font-size:14px;margin-top:4px;">' + pt + '</div>' + nt + '</div>';
+      return '<div class="card" style="cursor:pointer;" onclick="openViewMatch(' + m.id + ')"><div style="display:flex;justify-content:space-between;align-items:center;"><b>' + (g ? g.name : 'Игра') + '</b><div style="display:flex;gap:6px;align-items:center;" onclick="event.stopPropagation()"><span class="hint">' + d + '</span><button type="button" class="small" onclick="openEditMatch(' + m.id + ')">&#9999;&#65039;</button><button type="button" class="small" style="color:red;" onclick="delMatch(' + m.id + ')">&#128465;</button></div></div><div style="font-size:14px;margin-top:4px;">' + pt + '</div>' + nt + '</div>';
     }).join('');
   }
   function openViewMatch(mid) {
@@ -523,11 +614,11 @@
       await api('match_participants?match_id=eq.' + editingMatchId, 'DELETE');
       await api('match_participants', 'POST', sel.map(function(s) { return { match_id: editingMatchId, player_id: s.player_id, is_winner: s.is_winner }; }));
       document.getElementById('edit-match-modal').classList.remove('open');
-      await reload(); await checkAchs();
+      await reload(); await checkAchs(true);
     } catch (e) { alert('Ошибка: ' + e.message); } finally { btn.disabled = false; }
   }
 
-  async function delMatch(id) { if (!confirm('Удалить партию?')) return; await api('matches?id=eq.' + id, 'DELETE'); await reload(); }
+  async function delMatch(id) { if (!confirm('Удалить партию?')) return; await api('matches?id=eq.' + id, 'DELETE'); await reload(); await checkAchs(true); }
 
   function renderPlayersTab() {
     var box = document.getElementById('players-list'), list = activePlayers();
@@ -562,6 +653,10 @@
     var p = players.find(function(x) { return x.id === pid; }), pa = achs.filter(function(x) { return x.player_id === pid; });
     var st = calcStats(pid);
     document.getElementById('m-name').textContent = (p.avatar || '🎲') + ' ' + p.name;
+    document.getElementById('m-summary').innerHTML =
+      '<div style="display:flex;gap:6px;margin-bottom:8px;"><span class="badge">Игр: ' + st.played + '</span><span class="badge">Побед: ' + st.wins + '</span><span class="badge">Winrate: ' + st.wr + '%</span></div>' +
+      '<div style="font-size:13px;margin-bottom:4px;">&#127922; Любимая игра: <b>' + st.favText + '</b></div>' +
+      '<div style="font-size:13px;">&#128081; Коронная игра: <b>' + st.crownText + '</b></div>';
     document.getElementById('m-stats').textContent = 'Открыто достижений: ' + pa.length + ' из ' + ACHS.length;
     document.getElementById('m-achs').innerHTML = ACHS.map(function(a) {
       var ex = pa.find(function(x) { return x.achievement_code === a.code; });

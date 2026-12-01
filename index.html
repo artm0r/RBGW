@@ -399,7 +399,7 @@
     if (notesVal) txt += 'Заметка: <i>' + notesVal + '</i>\n';
     if (unlocked.length) txt += '\n<b>🏆 Новые достижения:</b>\n' + unlocked.map(function(u) { return '• ' + u.player.name + ': <b>' + u.title + '</b>'; }).join('\n');
     try {
-      var res = await fetch('https://telegram.org' + tok + '/sendMessage', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ chat_id: chatId, text: txt, parse_mode: 'HTML' }) });
+      var res = await fetch('https://api.telegram.org/bot' + tok + '/sendMessage', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ chat_id: chatId, text: txt, parse_mode: 'HTML' }) });
       var data = await res.json();
       if (!data.ok) showErr('Чат Telegram (' + chatId + '): ' + data.description);
     } catch (e) { showErr('Ошибка отправки в Telegram: ' + e.message); }

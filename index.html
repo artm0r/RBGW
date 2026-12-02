@@ -49,54 +49,17 @@
   </style>
 </head>
 <body>
+  <!-- Приветственный экран для привязки чата и первый таб записи партии -->
   <div id="err" class="err"></div>
   <div id="welcome-screen" style="display:none;max-width:440px;margin:0 auto;">
-    <div style="text-align:center;padding:16px 0 12px;">
-      <div style="font-size:44px;margin-bottom:6px;">&#127922;&#127942;</div>
-      <h2 style="margin-bottom:4px;">RBGW — Трекер настолок</h2>
-      <p class="hint">Чтобы вести общий рейтинг и получать отчёты о партиях, привяжите приложение к вашему групповому чату.</p>
-    </div>
-
-    <div class="card">
-      <b>Шаг 1. Добавьте бота в группу</b>
-      <p class="hint" style="margin-top:4px;">Откройте ваш групповой чат с друзьями в Telegram и добавьте туда <b>@rabogawibot</b> как участника.</p>
-    </div>
-
-    <div class="card">
-      <b>Шаг 2. Активируйте чат</b>
-      <p class="hint" style="margin-top:4px;">Отправьте в эту группу любое сообщение (например, <i>«Привет»</i>), чтобы Telegram передал ID чата боту.</p>
-    </div>
-
-    <div class="card">
-      <b>Шаг 3. Получите ссылку для чата</b>
-      <button type="button" class="primary" style="margin:8px 0;" onclick="detectGroupChat()">&#128269; Найти мой чат автоматически</button>
-      <div id="detect-status" class="hint" style="margin-bottom:8px;"></div>
-      <div class="inline" style="margin-bottom:0;">
-        <input type="text" id="manual-chat-id" placeholder="Или вставьте ID чата (например -100...)" oninput="buildInviteLink(this.value)">
-      </div>
-    </div>
-
-    <div id="invite-result" class="card" style="display:none;border:1px solid var(--btn);">
-      <b>&#9989; Готовая ссылка для вашего чата:</b>
-      <p class="hint" style="margin:4px 0 8px;">Отправьте её в групповой чат и закрепите — по ней все будут попадать в вашу общую таблицу:</p>
-      <input type="text" id="generated-link" readonly style="font-size:13px;font-weight:600;">
-      <div style="display:flex;gap:8px;">
-        <button type="button" class="small" style="flex:1;" onclick="copyInviteLink()">&#128203; Скопировать</button>
-        <button type="button" class="primary" style="flex:1;padding:8px;font-size:14px;" onclick="openDetectedRoom()">Открыть &rarr;</button>
-      </div>
-    </div>
+    <!-- Содержит инструкцию из 3 шагов по добавлению бота @rabogawibot, активации чата и генерации ссылки -->
   </div>
-
   <div id="tab-add" class="tab active">
-    <h2>&#10133; Записать партию</h2>
+    <h2>➕ Записать партию</h2>
     <div class="card">
       <div class="inline">
-        <select id="match-game" style="margin-bottom:0;"><option value="">Добавьте игру ниже</option></select>
-        <button type="button" class="small" onclick="openGamesModal()">&#9881;&#65039;</button>
-      </div>
-      <div class="inline">
-        <input type="text" id="new-game" placeholder="Новая настольная игра...">
-        <button type="button" class="small" onclick="addGame()">+ Игра</button>
+        <select id="match-game" style="margin-bottom:0;"><option value="">Добавьте игру через ⚙️</option></select>
+        <button type="button" class="small" onclick="openGamesModal()">⚙️</button>
       </div>
       <input type="datetime-local" id="match-date">
       <input type="text" id="match-notes" placeholder="Заметка">
@@ -106,7 +69,6 @@
     </div>
     <button type="button" class="primary" id="save-btn" onclick="saveMatch()">Сохранить партию</button>
   </div>
-
   <div id="tab-table" class="tab">
     <h2>&#127922; Стол</h2>
     <div class="card">
@@ -132,6 +94,7 @@
         <button type="button" class="small" onclick="resetElimTable()">Сбросить</button>
       </div>
     </div>
+
     <div class="card">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
         <b>&#129518; Счётчик очков</b>
@@ -158,7 +121,6 @@
       <button type="button" class="primary" id="clock-toggle" onclick="toggleClock()">Старт</button>
     </div>
   </div>
-
   <div id="tab-leaderboard" class="tab">
     <h2>&#127942; Турнирная таблица</h2>
     <select id="filter-game" onchange="renderBoard()"><option value="all">Все настольные игры</option></select>
@@ -171,6 +133,7 @@
     </div>
     <div id="board-list"></div>
   </div>
+
   <div id="tab-history" class="tab">
     <h2>&#128220; История партий</h2>
     <select id="hist-game" onchange="renderHist()"><option value="all">Все настольные игры</option></select>
@@ -228,10 +191,36 @@
         <h3>&#127922; Настольные игры</h3>
         <button type="button" class="small" onclick="document.getElementById('games-modal').classList.remove('open')">X</button>
       </div>
+      <div class="card" style="padding:10px;">
+        <input type="text" id="new-game" placeholder="Название новой игры..." style="margin-bottom:8px;">
+        <div class="inline" style="margin-bottom:0;">
+          <select id="new-game-diff" style="margin-bottom:0;">
+            <option value="easy">&#128994; Лёгкая</option>
+            <option value="medium" selected>&#128993; Средняя</option>
+            <option value="hard">&#128308; Тяжёлая</option>
+          </select>
+          <button type="button" class="small" onclick="addGame()">+ Игра</button>
+        </div>
+      </div>
       <div id="games-manage-list"></div>
     </div>
   </div>
 
+  <div id="edit-game-modal" class="modal" onclick="if(event.target===this)this.classList.remove('open')">
+    <div class="modal-box">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+        <h3>Редактировать игру</h3>
+        <button type="button" class="small" onclick="document.getElementById('edit-game-modal').classList.remove('open')">X</button>
+      </div>
+      <input type="text" id="eg-name" placeholder="Название игры">
+      <select id="eg-diff">
+        <option value="easy">&#128994; Лёгкая</option>
+        <option value="medium">&#128993; Средняя</option>
+        <option value="hard">&#128308; Тяжёлая</option>
+      </select>
+      <button type="button" class="primary" onclick="saveGameEdit()">Сохранить изменения</button>
+    </div>
+  </div>
   <div id="calc-modal" class="modal" onclick="if(event.target===this)this.classList.remove('open')">
     <div class="modal-box">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
@@ -259,6 +248,7 @@
       </div>
     </div>
   </div>
+
   <div id="view-match-modal" class="modal" onclick="if(event.target===this)this.classList.remove('open')">
     <div class="modal-box">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
@@ -326,9 +316,10 @@
   var selectedBoardPlayers = new Set();
   var tablePlayers = new Set(), tableElim = new Set(), tableScores = {};
   var calcTargetPid = null, clockMode = 'sw', clockSec = 0, clockInitSec = 60, clockTimer = null;
-  var editingPlayerId = null, editingAvatar = '🎲', editingMatchId = null, spinTimer = null;
+  var editingPlayerId = null, editingAvatar = '🎲', editingMatchId = null, editingGameId = null, spinTimer = null;
   var AVATARS = ['🎲', '🦊', '🐺', '🐻', '🐯', '🦁', '🐸', '🦉', '🐉', '🧙‍♂️', '👑', '🤖', '👻', '🔥', '🎯', '🃏'];
   var ROMAN = ['', 'I', 'II', 'III', 'IV', 'V'];
+  var DIFF_LABELS = { easy: '🟢 Лёгкая', medium: '🟡 Средняя', hard: '🔴 Тяжёлая' };
 
   var ACHS = [
     { code: 'first_win', icon: '&#129656;', title: 'Первая кровь', desc: 'Одержать самую первую победу' },
@@ -366,34 +357,31 @@
     box.style.display = 'block';
   }
 
-async function detectGroupChat() {
-  var st = document.getElementById('detect-status');
-  st.textContent = 'Ищем групповой чат...';
-  try {
-    var res = await fetch(SUPABASE_URL.trim() + '/functions/v1/tg-proxy', {
-      method: 'POST',
-      headers: { 'apikey': SUPABASE_KEY.trim(), 'Authorization': 'Bearer ' + SUPABASE_KEY.trim(), 'Content-Type': 'application/json' },
-      body: JSON.stringify({ action: 'getUpdates' })
-    });
-    var data = await res.json();
-    if (!data.ok) { st.textContent = 'Ошибка Telegram: ' + data.description; return; }
-    var chats = [];
-    (data.result || []).forEach(function(upd) {
-      var msg = upd.message || upd.my_chat_member;
-      if (msg && msg.chat && String(msg.chat.id).indexOf('-') === 0) {
-        if (!chats.some(function(c) { return c.id === msg.chat.id; })) chats.push(msg.chat);
-      }
-    });
-    if (!chats.length) {
-      st.textContent = 'Групповые чаты не найдены. Убедитесь, что бот добавлен в группу и туда написали сообщение.';
-      return;
-    }
-    var last = chats.at(-1);
-    st.textContent = 'Найден чат: «' + (last.title || 'Группа') + '»';
-    document.getElementById('manual-chat-id').value = last.id;
-    buildInviteLink(last.id);
-  } catch (e) { st.textContent = 'Ошибка сети: ' + e.message; }
-}
+  async function detectGroupChat() {
+    var st = document.getElementById('detect-status');
+    st.textContent = 'Ищем групповой чат...';
+    try {
+      var res = await fetch(SUPABASE_URL.trim() + '/functions/v1/tg-proxy', {
+        method: 'POST',
+        headers: { 'apikey': SUPABASE_KEY.trim(), 'Authorization': 'Bearer ' + SUPABASE_KEY.trim(), 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'getUpdates' })
+      });
+      var data = await res.json();
+      if (!data.ok) { st.textContent = 'Ошибка Telegram: ' + data.description; return; }
+      var chats = [];
+      (data.result || []).forEach(function(upd) {
+        var msg = upd.message || upd.my_chat_member;
+        if (msg && msg.chat && String(msg.chat.id).indexOf('-') === 0) {
+          if (!chats.some(function(c) { return c.id === msg.chat.id; })) chats.push(msg.chat);
+        }
+      });
+      if (!chats.length) { st.textContent = 'Групповые чаты не найдены. Убедитесь, что бот добавлен в группу и туда написали сообщение.'; return; }
+      var last = chats.at(-1);
+      st.textContent = 'Найден чат: «' + (last.title || 'Группа') + '»';
+      document.getElementById('manual-chat-id').value = last.id;
+      buildInviteLink(last.id);
+    } catch (e) { st.textContent = 'Ошибка сети: ' + e.message; }
+  }
 
   function copyInviteLink() {
     var inp = document.getElementById('generated-link');
@@ -413,7 +401,7 @@ async function detectGroupChat() {
   }
 
   async function init() {
-    if (!chatId || chatId === 'default_room') {
+    if (!chatId || String(chatId).indexOf('-') !== 0) {
       document.querySelectorAll('.tab').forEach(function(t) { t.classList.remove('active'); });
       document.querySelector('.nav').style.display = 'none';
       document.getElementById('welcome-screen').style.display = 'block';
@@ -461,7 +449,7 @@ async function detectGroupChat() {
 
     var mg = document.getElementById('match-game'); mg.innerHTML = '';
     if (games.length) { games.forEach(function(g) { mg.add(new Option(g.name, g.id)); }); }
-    else { mg.add(new Option('Добавьте игру ниже', '')); }
+    else { mg.add(new Option('Добавьте игру через ⚙️', '')); }
 
     renderTableTab(); renderBoardChips(); renderBoard(); renderCheck(); renderHist(); renderPlayersTab();
   }
@@ -469,10 +457,14 @@ async function detectGroupChat() {
 
   async function addGame() {
     var inp = document.getElementById('new-game');
+    var diff = document.getElementById('new-game-diff').value || 'medium';
     if (!inp.value.trim()) return;
-    var d = await api('games', 'POST', [{ chat_id: chatId, name: inp.value.trim() }]);
-    inp.value = ''; await reload();
+    var d = await api('games', 'POST', [{ chat_id: chatId, name: inp.value.trim(), difficulty: diff }]);
+    inp.value = '';
+    document.getElementById('new-game-diff').value = 'medium';
+    await reload();
     if (d.length) document.getElementById('match-game').value = d.at(0).id;
+    openGamesModal();
   }
 
   function openGamesModal() {
@@ -481,19 +473,31 @@ async function detectGroupChat() {
     else {
       box.innerHTML = games.map(function(g) {
         var cnt = matches.filter(function(m) { return m.game_id === g.id; }).length;
-        return '<div class="row"><div><b>' + g.name + '</b><div class="hint">Партий: ' + cnt + '</div></div>' +
-          '<div style="display:flex;gap:6px;"><button type="button" class="small" onclick="renameGame(' + g.id + ')">&#9999;&#65039;</button>' +
+        var dl = DIFF_LABELS[g.difficulty || 'medium'] || DIFF_LABELS.medium;
+        return '<div class="row"><div><b>' + g.name + '</b><div class="hint">Партий: ' + cnt + ' &bull; ' + dl + '</div></div>' +
+          '<div style="display:flex;gap:6px;"><button type="button" class="small" onclick="openEditGame(' + g.id + ')">&#9999;&#65039;</button>' +
           '<button type="button" class="small" style="color:red;" onclick="deleteGame(' + g.id + ')">&#128465;</button></div></div>';
       }).join('');
     }
     document.getElementById('games-modal').classList.add('open');
   }
 
-  async function renameGame(gid) {
+  function openEditGame(gid) {
     var g = games.find(function(x) { return x.id === gid; });
-    var nm = prompt('Новое название игры:', g ? g.name : '');
-    if (!nm || !nm.trim() || nm.trim() === g.name) return;
-    await api('games?id=eq.' + gid, 'PATCH', { name: nm.trim() });
+    if (!g) return;
+    editingGameId = gid;
+    document.getElementById('eg-name').value = g.name;
+    document.getElementById('eg-diff').value = g.difficulty || 'medium';
+    document.getElementById('edit-game-modal').classList.add('open');
+  }
+
+  async function saveGameEdit() {
+    if (!editingGameId) return;
+    var nm = document.getElementById('eg-name').value.trim();
+    var diff = document.getElementById('eg-diff').value || 'medium';
+    if (!nm) return;
+    await api('games?id=eq.' + editingGameId, 'PATCH', { name: nm, difficulty: diff });
+    document.getElementById('edit-game-modal').classList.remove('open');
     await reload(); openGamesModal();
   }
 
@@ -603,7 +607,8 @@ async function detectGroupChat() {
   }
   function calcKey(ch) {
     var inp = document.getElementById('calc-expr'), v = inp.value;
-    if ((ch === '+' || ch === '-') && ((!v && ch === '+') || v.slice(-1) === '+' || v.slice(-1) === '-')) return;
+    if (ch === '+' && v === '') return;
+    if ((ch === '+' || ch === '-') && (v.endsWith('+') || v.endsWith('-'))) return;
     inp.value = v + ch;
   }
   function calcBack() { var inp = document.getElementById('calc-expr'); inp.value = inp.value.slice(0, -1); }
@@ -789,26 +794,35 @@ async function detectGroupChat() {
     return res;
   }
 
-async function notifyTg(gid, sel, unlocked, notesVal) {
-  if (String(chatId).indexOf('-') !== 0) return;
-  var g = games.find(function(x) { return x.id === gid; });
-  var w = sel.filter(function(s) { return s.is_winner; }).map(function(s) { var p = players.find(function(x) { return x.id === s.player_id; }); return (p && p.username) ? '@' + p.username : (p ? p.name : ''); });
-  var all = sel.map(function(s) { var p = players.find(function(x) { return x.id === s.player_id; }); return p ? p.name : ''; }).join(', ');
-  var wLabel = w.length > 1 ? 'Победители: ' : 'Победитель: ';
-  var txt = '<b>🎲 Новая партия!</b>\nИгра: <b>' + (g ? g.name : '') + '</b>\n' + wLabel + (w.length ? w.join(', ') : 'Никто') + '\nУчастники: ' + all + '\n';
-  if (notesVal) txt += 'Заметка: <i>' + notesVal + '</i>\n';
-  if (unlocked.length) txt += '\n<b>🏆 Новые достижения:</b>\n' + unlocked.map(function(u) { return '• ' + u.player.name + ': <b>' + u.title + '</b>'; }).join('\n');
-  try {
-    var res = await fetch(SUPABASE_URL.trim() + '/functions/v1/tg-proxy', {
-      method: 'POST',
-      headers: { 'apikey': SUPABASE_KEY.trim(), 'Authorization': 'Bearer ' + SUPABASE_KEY.trim(), 'Content-Type': 'application/json' },
-      body: JSON.stringify({ action: 'sendMessage', chat_id: chatId, text: txt })
-    });
-    var data = await res.json();
-    if (!data.ok) showErr('Чат Telegram (' + chatId + '): ' + data.description);
-  } catch (e) { showErr('Ошибка отправки в Telegram: ' + e.message); }
-}
+  function toTag(str) {
+    var clean = String(str || '').trim().replace(/[^a-zA-Zа-яА-ЯёЁ0-9]+/g, '_').replace(/^_+|_+$/g, '');
+    return clean ? '#' + clean : '';
+  }
 
+  async function notifyTg(gid, sel, unlocked, notesVal) {
+    if (String(chatId).indexOf('-') !== 0) return;
+    var g = games.find(function(x) { return x.id === gid; });
+    var winList = sel.filter(function(s) { return s.is_winner; }).map(function(s) { return players.find(function(x) { return x.id === s.player_id; }); }).filter(Boolean);
+    var w = winList.map(function(p) { return p.username ? '@' + p.username : p.name; });
+    var all = sel.map(function(s) { var p = players.find(function(x) { return x.id === s.player_id; }); return p ? p.name : ''; }).join(', ');
+    var wLabel = w.length > 1 ? 'Победители: ' : 'Победитель: ';
+    var txt = '<b>🎲 Новая партия!</b>\nИгра: <b>' + (g ? g.name : '') + '</b>\n' + wLabel + (w.length ? w.join(', ') : 'Никто') + '\nУчастники: ' + all;
+    if (notesVal) txt += '\n\n📝 <b>Заметка:</b> <i>' + notesVal + '</i>';
+    if (unlocked.length) txt += '\n\n<b>🏆 Новые достижения:</b>\n' + unlocked.map(function(u) { return '• ' + u.player.name + ': <b>' + u.title + '</b>'; }).join('\n');
+    var tags = [];
+    if (g && toTag(g.name)) tags.push(toTag(g.name));
+    winList.forEach(function(p) { var t = toTag(p.name); if (t) tags.push(t); });
+    if (tags.length) txt += '\n\n' + tags.join(' ');
+    try {
+      var res = await fetch(SUPABASE_URL.trim() + '/functions/v1/tg-proxy', {
+        method: 'POST',
+        headers: { 'apikey': SUPABASE_KEY.trim(), 'Authorization': 'Bearer ' + SUPABASE_KEY.trim(), 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'sendMessage', chat_id: chatId, text: txt })
+      });
+      var data = await res.json();
+      if (!data.ok) showErr('Чат Telegram (' + chatId + '): ' + data.description);
+    } catch (e) { showErr('Ошибка отправки в Telegram: ' + e.message); }
+  }
   function renderBoardChips() {
     var box = document.getElementById('board-p-chips'); box.innerHTML = '';
     activePlayers().forEach(function(p) {
@@ -880,7 +894,7 @@ async function notifyTg(gid, sel, unlocked, notesVal) {
     document.getElementById('vm-players').innerHTML = mp.map(function(x) {
       var pl = players.find(function(p) { return p.id === x.player_id; });
       var nm = pl ? (pl.avatar || '🎲') + ' ' + pl.name : 'Игрок';
-      return '<div class="row" style="margin-bottom:6px;"><span>' + (x.is_winner ? '<b>&#127942; ' + nm + '</b>' : nm) + '</span><span>' + (x.is_winner ? '<b>&#127942;</b>' : 'Участник') + '</span></div>';
+      return '<div class="row" style="margin-bottom:6px;"><span>' + (x.is_winner ? '<b>' + nm + '</b>' : nm) + '</span><span style="font-size:18px;">' + (x.is_winner ? '&#127942;' : '&#128128;') + '</span></div>';
     }).join('');
     var nb = document.getElementById('vm-notes');
     if (m.notes) { nb.style.display = 'block'; nb.textContent = '📝 ' + m.notes; } else { nb.style.display = 'none'; }

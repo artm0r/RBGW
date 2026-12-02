@@ -51,9 +51,43 @@
 <body>
   <!-- Приветственный экран для привязки чата и первый таб записи партии -->
   <div id="err" class="err"></div>
-  <div id="welcome-screen" style="display:none;max-width:440px;margin:0 auto;">
-    <!-- Содержит инструкцию из 3 шагов по добавлению бота @rabogawibot, активации чата и генерации ссылки -->
+<div id="welcome-screen" style="display:none;max-width:440px;margin:0 auto;">
+  <div style="text-align:center;padding:16px 0 12px;">
+    <div style="font-size:44px;margin-bottom:6px;">&#127922;&#127942;</div>
+    <h2 style="margin-bottom:4px;">RBGW — Трекер настолок</h2>
+    <p class="hint">Чтобы вести общий рейтинг и получать отчёты о партиях, привяжите приложение к вашему групповому чату.</p>
   </div>
+
+  <div class="card">
+    <b>Шаг 1. Добавьте бота в группу</b>
+    <p class="hint" style="margin-top:4px;">Откройте ваш групповой чат с друзьями в Telegram и добавьте туда <b>@rabogawibot</b> как участника.</p>
+  </div>
+
+  <div class="card">
+    <b>Шаг 2. Активируйте чат</b>
+    <p class="hint" style="margin-top:4px;">Отправьте в эту группу любое сообщение (например, <i>«Привет»</i>), чтобы Telegram передал ID чата боту.</p>
+  </div>
+
+  <div class="card">
+    <b>Шаг 3. Получите ссылку для чата</b>
+    <button type="button" class="primary" style="margin:8px 0;" onclick="detectGroupChat()">&#128269; Найти мой чат автоматически</button>
+    <div id="detect-status" class="hint" style="margin-bottom:8px;"></div>
+    <div class="inline" style="margin-bottom:0;">
+      <input type="text" id="manual-chat-id" placeholder="Или вставьте ID чата (например -100...)" oninput="buildInviteLink(this.value)">
+    </div>
+  </div>
+
+  <div id="invite-result" class="card" style="display:none;border:1px solid var(--btn);">
+    <b>&#9989; Готовая ссылка для вашего чата:</b>
+    <p class="hint" style="margin:4px 0 8px;">Отправьте её в групповой чат и закрепите — по ней все будут попадать в вашу общую таблицу:</p>
+    <input type="text" id="generated-link" readonly style="font-size:13px;font-weight:600;">
+    <div style="display:flex;gap:8px;">
+      <button type="button" class="small" style="flex:1;" onclick="copyInviteLink()">&#128203; Скопировать</button>
+      <button type="button" class="primary" style="flex:1;padding:8px;font-size:14px;" onclick="openDetectedRoom()">Открыть &rarr;</button>
+    </div>
+  </div>
+</div>
+
   <div id="tab-add" class="tab active">
     <h2>➕ Записать партию</h2>
     <div class="card">

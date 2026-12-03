@@ -108,6 +108,7 @@
     <b>Шаг 3. Получите ссылку для чата</b>
     <button type="button" class="primary" style="margin:8px 0;" onclick="detectGroupChat()">&#128269; Найти мой чат автоматически</button>
     <div id="detect-status" class="hint" style="margin-bottom:8px;"></div>
+    <div id="detected-chats-list" style="margin-bottom:8px;"></div>
     <div class="inline" style="margin-bottom:0;">
       <input type="text" id="manual-chat-id" placeholder="Или вставьте ID чата (например -100...)" oninput="buildInviteLink(this.value)">
     </div>
@@ -478,7 +479,9 @@
 
   async function detectGroupChat() {
     var st = document.getElementById('detect-status');
-    st.textContent = 'Ищем групповой чат...';
+    var listBox = document.getElementById('detected-chats-list');
+    st.textContent = 'Ищем ваши групповые чаты...';
+    if (listBox) listBox.innerHTML = '';
     try {
       var res = await fetch(SUPABASE_URL.trim() + '/functions/v1/tg-proxy', {
         method: 'POST',
@@ -494,12 +497,27 @@
           if (!chats.some(function(c) { return c.id === msg.chat.id; })) chats.push(msg.chat);
         }
       });
-      if (!chats.length) { st.textContent = 'Групповые чаты не найдены. Убедитесь, что бот добавлен в группу и туда написали сообщение.'; return; }
-      var last = chats.at(-1);
-      st.textContent = 'Найден чат: «' + (last.title || 'Группа') + '»';
-      document.getElementById('manual-chat-id').value = last.id;
-      buildInviteLink(last.id);
+      if (!chats.length) { st.textContent = 'Ваши групповые чаты не найдены. Убедитесь, что бот добавлен в группу и туда написали сообщение.'; return; }
+      if (chats.length === 1) {
+        var single = chats.at(0);
+        st.textContent = 'Найден чат: «' + (single.title || 'Группа') + '»';
+        document.getElementById('manual-chat-id').value = single.id;
+        buildInviteLink(single.id);
+      } else {
+        st.textContent = 'Найдено ваших чатов: ' + chats.length + '. Выберите нужный:';
+        if (listBox) {
+          listBox.innerHTML = chats.map(function(c) {
+            return '<button type="button" class="small" style="display:block;width:100%;text-align:left;margin-bottom:6px;" onclick="selectDetectedChat(\'' + c.id + '\', \'' + esc(c.title || 'Группа').replace(/'/g, '') + '\')">&#128172; ' + esc(c.title || 'Группа') + '</button>';
+          }).join('');
+        }
+      }
     } catch (e) { st.textContent = 'Ошибка сети: ' + e.message; }
+  }
+
+  function selectDetectedChat(cid, title) {
+    document.getElementById('detect-status').textContent = 'Выбран чат: «' + title + '»';
+    document.getElementById('manual-chat-id').value = cid;
+    buildInviteLink(cid);
   }
 
   function copyInviteLink() {

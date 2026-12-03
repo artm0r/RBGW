@@ -369,6 +369,18 @@
 
   function showErr(msg) { var b = document.getElementById('err'); b.style.display = 'block'; b.textContent = msg; }
 
+  function esc(s) {
+    return String(s == null ? '' : s)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+  function getInitData() {
+    var sdk = window.Telegram && window.Telegram.WebApp;
+    return (sdk && sdk.initData) ? sdk.initData : '';
+  }
+
   function getTgInfo() {
     var sdk = window.Telegram && window.Telegram.WebApp;
     if (sdk && sdk.ready) sdk.ready();
@@ -444,7 +456,7 @@
       var res = await fetch(SUPABASE_URL.trim() + '/functions/v1/tg-proxy', {
         method: 'POST',
         headers: { 'apikey': SUPABASE_KEY.trim(), 'Authorization': 'Bearer ' + SUPABASE_KEY.trim(), 'Content-Type': 'application/json' },
-        body: JSON.stringify({ action: 'getUpdates' })
+        body: JSON.stringify({ action: 'getUpdates', initData: getInitData() })
       });
       var data = await res.json();
       if (!data.ok) { st.textContent = 'Ошибка Telegram: ' + data.description; return; }
@@ -486,7 +498,7 @@
       var res = await fetch(SUPABASE_URL.trim() + '/functions/v1/tg-proxy', {
         method: 'POST',
         headers: { 'apikey': SUPABASE_KEY.trim(), 'Authorization': 'Bearer ' + SUPABASE_KEY.trim(), 'Content-Type': 'application/json' },
-        body: JSON.stringify({ action: 'getChatMember', chat_id: chatId, user_id: tg.user.id })
+        body: JSON.stringify({ action: 'getChatMember', chat_id: chatId, initData: getInitData() })
       });
       var data = await res.json();
       if (data.ok && data.result && data.result.status === 'creator') {
@@ -575,7 +587,7 @@
         var cnt = matches.filter(function(m) { return m.game_id === g.id; }).length;
         var dl = DIFF_LABELS[g.difficulty || 'medium'] || DIFF_LABELS.medium;
         var btns = staff ? ('<div style="display:flex;gap:6px;"><button type="button" class="small" onclick="openEditGame(' + g.id + ')">&#9999;&#65039;</button><button type="button" class="small" style="color:red;" onclick="deleteGame(' + g.id + ')">&#128465;</button></div>') : '';
-        return '<div class="row"><div><b>' + g.name + '</b><div class="hint">Партий: ' + cnt + ' &bull; ' + dl + '</div></div>' + btns + '</div>';
+        return '<div class="row"><div><b>' + esc(g.name) + '</b><div class="hint">Партий: ' + cnt + ' &bull; ' + dl + '</div></div>' + btns + '</div>';
       }).join('');
     }
     document.getElementById('games-modal').classList.add('open');
@@ -905,12 +917,12 @@
     if (String(chatId).indexOf('-') !== 0) return;
     var g = games.find(function(x) { return x.id === gid; });
     var winList = sel.filter(function(s) { return s.is_winner; }).map(function(s) { return players.find(function(x) { return x.id === s.player_id; }); }).filter(Boolean);
-    var w = winList.map(function(p) { return p.username ? '@' + p.username : p.name; });
-    var all = sel.map(function(s) { var p = players.find(function(x) { return x.id === s.player_id; }); return p ? p.name : ''; }).join(', ');
+    var w = winList.map(function(p) { return p.username ? '@' + esc(p.username) : esc(p.name); });
+    var all = sel.map(function(s) { var p = players.find(function(x) { return x.id === s.player_id; }); return p ? esc(p.name) : ''; }).join(', ');
     var wLabel = w.length > 1 ? 'Победители: ' : 'Победитель: ';
-    var txt = '<b>🎲 Новая партия!</b>\nИгра: <b>' + (g ? g.name : '') + '</b>\n' + wLabel + (w.length ? w.join(', ') : 'Никто') + '\nУчастники: ' + all;
-    if (notesVal) txt += '\n\n📝 <b>Заметка:</b> <i>' + notesVal + '</i>';
-    if (unlocked.length) txt += '\n\n<b>🏆 Новые достижения:</b>\n' + unlocked.map(function(u) { return '• ' + u.player.name + ': <b>' + u.title + '</b>'; }).join('\n');
+    var txt = '<b>🎲 Новая партия!</b>\nИгра: <b>' + (g ? esc(g.name) : '') + '</b>\n' + wLabel + (w.length ? w.join(', ') : 'Никто') + '\nУчастники: ' + all;
+    if (notesVal) txt += '\n\n📝 <b>Заметка:</b> <i>' + esc(notesVal) + '</i>';
+    if (unlocked.length) txt += '\n\n<b>🏆 Новые достижения:</b>\n' + unlocked.map(function(u) { return '• ' + esc(u.player.name) + ': <b>' + esc(u.title) + '</b>'; }).join('\n');
     var tags = [];
     if (g && toTag(g.name)) tags.push(toTag(g.name));
     winList.forEach(function(p) { var t = toTag(p.name); if (t) tags.push(t); });
@@ -919,12 +931,13 @@
       var res = await fetch(SUPABASE_URL.trim() + '/functions/v1/tg-proxy', {
         method: 'POST',
         headers: { 'apikey': SUPABASE_KEY.trim(), 'Authorization': 'Bearer ' + SUPABASE_KEY.trim(), 'Content-Type': 'application/json' },
-        body: JSON.stringify({ action: 'sendMessage', chat_id: chatId, text: txt })
+        body: JSON.stringify({ action: 'sendMessage', chat_id: chatId, text: txt, initData: getInitData() })
       });
       var data = await res.json();
       if (!data.ok) showErr('Чат Telegram (' + chatId + '): ' + data.description);
     } catch (e) { showErr('Ошибка отправки в Telegram: ' + e.message); }
   }
+
   function renderBoardChips() {
     var box = document.getElementById('board-p-chips'); box.innerHTML = '';
     activePlayers().forEach(function(p) {
@@ -962,7 +975,7 @@
     var box = document.getElementById('board-list');
     if (!st.length) { box.innerHTML = '<div class="card">Нет данных для выбранного состава.</div>'; return; }
     box.innerHTML = st.map(function(s, i) {
-      return '<div class="row"><div><b>#' + (i + 1) + ' ' + s.avatar + ' ' + s.name + '</b></div><div style="display:flex;gap:6px;"><span class="badge">Побед: ' + s.wins + '</span><span class="badge">Игр: ' + s.played + '</span><span class="badge">' + s.wr + '%</span></div></div>';
+      return '<div class="row"><div><b>#' + (i + 1) + ' ' + esc(s.avatar) + ' ' + esc(s.name) + '</b></div><div style="display:flex;gap:6px;"><span class="badge">Побед: ' + s.wins + '</span><span class="badge">Игр: ' + s.played + '</span><span class="badge">' + s.wr + '%</span></div></div>';
     }).join('');
   }
 
@@ -984,12 +997,13 @@
     box.innerHTML = fm.map(function(m) {
       var g = games.find(function(x) { return x.id === m.game_id; }), mp = sortWinnersFirst(parts.filter(function(x) { return x.match_id === m.id; }));
       var d = new Date(m.played_at).toLocaleDateString('ru-RU', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
-      var pt = mp.map(function(x) { var pl = players.find(function(p) { return p.id === x.player_id; }); var nm = pl ? pl.name : ''; return x.is_winner ? '<b>&#127942; ' + nm + '</b>' : nm; }).join(', ');
-      var nt = m.notes ? '<div class="hint" style="margin-top:6px;font-style:italic;">&#128221; ' + m.notes + '</div>' : '';
+      var pt = mp.map(function(x) { var pl = players.find(function(p) { return p.id === x.player_id; }); var nm = pl ? esc(pl.name) : ''; return x.is_winner ? '<b>&#127942; ' + nm + '</b>' : nm; }).join(', ');
+      var nt = m.notes ? '<div class="hint" style="margin-top:6px;font-style:italic;">&#128221; ' + esc(m.notes) + '</div>' : '';
       var btns = staff ? ('<button type="button" class="small" onclick="openEditMatch(' + m.id + ')">&#9999;&#65039;</button><button type="button" class="small" style="color:red;" onclick="delMatch(' + m.id + ')">&#128465;</button>') : '';
-      return '<div class="card" style="cursor:pointer;" onclick="openViewMatch(' + m.id + ')"><div style="display:flex;justify-content:space-between;align-items:center;"><b>' + (g ? g.name : 'Игра') + '</b><div style="display:flex;gap:6px;align-items:center;" onclick="event.stopPropagation()"><span class="hint">' + d + '</span>' + btns + '</div></div><div style="font-size:14px;margin-top:4px;">' + pt + '</div>' + nt + '</div>';
+      return '<div class="card" style="cursor:pointer;" onclick="openViewMatch(' + m.id + ')"><div style="display:flex;justify-content:space-between;align-items:center;"><b>' + (g ? esc(g.name) : 'Игра') + '</b><div style="display:flex;gap:6px;align-items:center;" onclick="event.stopPropagation()"><span class="hint">' + d + '</span>' + btns + '</div></div><div style="font-size:14px;margin-top:4px;">' + pt + '</div>' + nt + '</div>';
     }).join('');
   }
+
   function openViewMatch(mid) {
     var m = matches.find(function(x) { return x.id === mid; }), g = games.find(function(x) { return x.id === m.game_id; });
     var mp = sortWinnersFirst(parts.filter(function(x) { return x.match_id === mid; }));
@@ -997,7 +1011,7 @@
     document.getElementById('vm-date').textContent = new Date(m.played_at).toLocaleString('ru-RU', { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' });
     document.getElementById('vm-players').innerHTML = mp.map(function(x) {
       var pl = players.find(function(p) { return p.id === x.player_id; });
-      var nm = pl ? (pl.avatar || '🎲') + ' ' + pl.name : 'Игрок';
+      var nm = pl ? esc((pl.avatar || '🎲') + ' ' + pl.name) : 'Игрок';
       return '<div class="row" style="margin-bottom:6px;"><span>' + (x.is_winner ? '<b>' + nm + '</b>' : nm) + '</span><span style="font-size:18px;">' + (x.is_winner ? '&#127942;' : '&#128128;') + '</span></div>';
     }).join('');
     var nb = document.getElementById('vm-notes');
@@ -1049,7 +1063,7 @@
       var canDel = staff && p.role !== 'owner' && !isMe;
       var bEdit = canEdit ? '<button type="button" class="small" onclick="openEdit(' + p.id + ')">&#9999;&#65039;</button>' : '';
       var bDel = canDel ? '<button type="button" class="small" style="color:red;" onclick="delPlayer(' + p.id + ')">&#128465;</button>' : '';
-      return '<div class="row" style="cursor:pointer;" onclick="openModal(' + p.id + ')"><div><b>' + (p.avatar || '🎲') + ' ' + p.name + roleBadge(p.role) + '</b><div class="hint">Достижений: ' + ac + '/' + ACHS.length + '</div></div><div style="display:flex;gap:6px;" onclick="event.stopPropagation()">' + bEdit + bDel + '</div></div>';
+      return '<div class="row" style="cursor:pointer;" onclick="openModal(' + p.id + ')"><div><b>' + esc((p.avatar || '🎲') + ' ' + p.name) + roleBadge(p.role) + '</b><div class="hint">Достижений: ' + ac + '/' + ACHS.length + '</div></div><div style="display:flex;gap:6px;" onclick="event.stopPropagation()">' + bEdit + bDel + '</div></div>';
     }).join('');
   }
 
@@ -1099,14 +1113,14 @@
     document.getElementById('m-name').textContent = (p.avatar || '🎲') + ' ' + p.name + roleBadge(p.role);
     document.getElementById('m-summary').innerHTML =
       '<div style="display:flex;gap:6px;margin-bottom:8px;"><span class="badge">Игр: ' + st.played + '</span><span class="badge">Побед: ' + st.wins + '</span><span class="badge">Winrate: ' + st.wr + '%</span></div>' +
-      '<div style="font-size:13px;margin-bottom:4px;">&#127922; Любимая игра: <b>' + st.favText + '</b></div>' +
-      '<div style="font-size:13px;">&#128081; Коронная игра: <b>' + st.crownText + '</b></div>';
+      '<div style="font-size:13px;margin-bottom:4px;">&#127922; Любимая игра: <b>' + esc(st.favText) + '</b></div>' +
+      '<div style="font-size:13px;">&#128081; Коронная игра: <b>' + esc(st.crownText) + '</b></div>';
     document.getElementById('m-stats').textContent = 'Открыто достижений: ' + pa.length + ' из ' + ACHS.length;
     document.getElementById('m-achs').innerHTML = ACHS.map(function(a) {
       var ex = pa.find(function(x) { return x.achievement_code === a.code; });
       if (!ex) return '<div class="ach"><span style="font-size:22px;">&#128274;</span><div><b>Секретное достижение</b><div class="hint">Информация скрыта до получения</div></div></div>';
       var lvl = Number(ex.meta || 1), val = st[a.code] || 0;
-      var title = a.tiers ? (a.title + ' ' + ROMAN.at(lvl)) : (a.code === 'monopolist' ? (a.title + ' (' + ex.meta + ')') : a.title);
+      var title = a.tiers ? (a.title + ' ' + ROMAN.at(lvl)) : (a.code === 'monopolist' ? (a.title + ' (' + esc(ex.meta) + ')') : a.title);
       var desc = a.tiers ? (a.desc + a.tiers.at(lvl - 1)) : a.desc;
       var prog = '';
       if (a.tiers) {

@@ -538,7 +538,7 @@
     var res = await fetch(SUPABASE_URL.trim() + '/functions/v1/tg-proxy', {
       method: 'POST',
       headers: { 'apikey': SUPABASE_KEY.trim(), 'Authorization': 'Bearer ' + SUPABASE_KEY.trim(), 'Content-Type': 'application/json' },
-      body: JSON.stringify({ action: 'join', chat_id: chatId, initData: getInitData(), guest_password: guestPass || '' })
+      body: JSON.stringify({ action: 'auth', chat_id: chatId, initData: getInitData(), guest_password: guestPass || '' })
     });
     return await res.json();
   }
@@ -551,7 +551,8 @@
     btn.disabled = true; errEl.style.display = 'none';
     try {
       var data = await joinRoom(pass);
-      if (data.ok) {
+      if (data.joined) {
+        if (data.jwt) userJwt = data.jwt;
         document.getElementById('guest-gate').style.display = 'none';
         document.querySelector('.nav').style.display = 'flex';
         goTab('add');
@@ -566,9 +567,8 @@
 
   async function finishInit() {
     await reload();
-    await syncOwnerStatus();
     await loadRoomPassword();
-    await checkAchs(true);
+    checkAchs(true);
   }
 
   async function loadRoomPassword() {
@@ -609,20 +609,16 @@
     try {
       var rawInit = getInitData();
       if (rawInit) {
-        var authRes = await fetch(SUPABASE_URL.trim() + '/functions/v1/tg-proxy', {
-          method: 'POST',
-          headers: { 'apikey': SUPABASE_KEY.trim(), 'Authorization': 'Bearer ' + SUPABASE_KEY.trim(), 'Content-Type': 'application/json' },
-          body: JSON.stringify({ action: 'auth', initData: rawInit })
-        });
-        var authData = await authRes.json();
+        var authData = await joinRoom('');
         if (authData.ok && authData.jwt) userJwt = authData.jwt;
-
-        var jData = await joinRoom('');
-        if (!jData.ok && jData.need_password) {
+        if (authData.need_password) {
           document.querySelectorAll('.tab').forEach(function(t) { t.classList.remove('active'); });
           document.querySelector('.nav').style.display = 'none';
           document.getElementById('guest-gate').style.display = 'block';
-          if (!jData.has_password) {
+          if (authData.has_password) {
+            document.getElementById('guest-gate-msg').textContent = 'Вы не состоите в групповом чате этой комнаты. Введите гостевой код, чтобы присоединиться.';
+            document.getElementById('guest-pass-box').style.display = 'block';
+          } else {
             document.getElementById('guest-gate-msg').textContent = 'Вход в эту комнату разрешён только участникам её чата в Telegram.';
             document.getElementById('guest-pass-box').style.display = 'none';
           }

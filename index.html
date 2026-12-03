@@ -124,6 +124,19 @@
   </div>
 </div>
 
+  <div id="guest-gate" style="display:none;max-width:420px;margin:20px auto;">
+    <div style="text-align:center;padding:12px 0;">
+      <div style="font-size:44px;margin-bottom:6px;">&#128274;</div>
+      <h2 style="margin-bottom:6px;">Закрытая комната</h2>
+      <p class="hint" id="guest-gate-msg">Вы не состоите в групповом чате этой комнаты. Введите гостевой код, чтобы присоединиться.</p>
+    </div>
+    <div class="card" id="guest-pass-box">
+      <input type="text" id="guest-pass-input" placeholder="Введите гостевой код...">
+      <button type="button" class="primary" id="guest-join-btn" onclick="submitGuestPassword()">Войти в комнату &rarr;</button>
+      <div id="guest-gate-err" class="hint" style="color:#ef4444;margin-top:8px;display:none;"></div>
+    </div>
+  </div>
+
   <div id="tab-add" class="tab active">
     <h2>➕ Записать партию</h2>
     <div class="card">
@@ -222,6 +235,14 @@
 
   <div id="tab-players" class="tab">
     <h2>&#128101; Игроки компании</h2>
+    <div class="card" id="owner-pass-box" style="display:none;">
+      <div style="font-size:13px;font-weight:600;margin-bottom:6px;">&#128273; Гостевой код (для друзей вне чата)</div>
+      <div class="inline" style="margin-bottom:4px;">
+        <input type="text" id="room-guest-pass" placeholder="Не задан (вход только для чата)">
+        <button type="button" class="small" onclick="saveRoomPassword()">Сохранить</button>
+      </div>
+      <div class="hint" id="room-pass-status">Если поле пустое — войти могут только участники группы.</div>
+    </div>
     <div class="card" id="add-player-box" style="display:none;">
       <div class="inline" style="margin-bottom:0;">
         <input type="text" id="new-player" placeholder="Имя нового друга...">
@@ -513,6 +534,68 @@
     } catch (e) {}
   }
 
+  async function joinRoom(guestPass) {
+    var res = await fetch(SUPABASE_URL.trim() + '/functions/v1/tg-proxy', {
+      method: 'POST',
+      headers: { 'apikey': SUPABASE_KEY.trim(), 'Authorization': 'Bearer ' + SUPABASE_KEY.trim(), 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action: 'join', chat_id: chatId, initData: getInitData(), guest_password: guestPass || '' })
+    });
+    return await res.json();
+  }
+
+  async function submitGuestPassword() {
+    var btn = document.getElementById('guest-join-btn');
+    var errEl = document.getElementById('guest-gate-err');
+    var pass = document.getElementById('guest-pass-input').value.trim();
+    if (!pass) { errEl.style.display = 'block'; errEl.textContent = 'Введите код'; return; }
+    btn.disabled = true; errEl.style.display = 'none';
+    try {
+      var data = await joinRoom(pass);
+      if (data.ok) {
+        document.getElementById('guest-gate').style.display = 'none';
+        document.querySelector('.nav').style.display = 'flex';
+        goTab('add');
+        await finishInit();
+      } else {
+        errEl.style.display = 'block';
+        errEl.textContent = data.description || 'Неверный гостевой код';
+      }
+    } catch (e) { errEl.style.display = 'block'; errEl.textContent = e.message; }
+    finally { btn.disabled = false; }
+  }
+
+  async function finishInit() {
+    await reload();
+    await syncOwnerStatus();
+    await loadRoomPassword();
+    await checkAchs(true);
+  }
+
+  async function loadRoomPassword() {
+    var box = document.getElementById('owner-pass-box');
+    if (!isOwner()) { box.style.display = 'none'; return; }
+    box.style.display = 'block';
+    try {
+      var rows = await api('room_settings?chat_id=eq.' + encodeURIComponent(chatId));
+      document.getElementById('room-guest-pass').value = (rows.length && rows.at(0).guest_password) ? rows.at(0).guest_password : '';
+    } catch (e) {}
+  }
+
+  async function saveRoomPassword() {
+    if (!isOwner()) return;
+    var val = document.getElementById('room-guest-pass').value.trim();
+    var st = document.getElementById('room-pass-status');
+    try {
+      var rows = await api('room_settings?chat_id=eq.' + encodeURIComponent(chatId));
+      if (rows.length) {
+        await api('room_settings?chat_id=eq.' + encodeURIComponent(chatId), 'PATCH', { guest_password: val || null });
+      } else {
+        await api('room_settings', 'POST', [{ chat_id: chatId, guest_password: val || null }]);
+      }
+      st.textContent = val ? ('✅ Код сохранён: «' + val + '»') : '✅ Код очищен (вход только для участников группы)';
+    } catch (e) { alert('Ошибка сохранения кода: ' + e.message); }
+  }
+
   async function init() {
     if (!chatId || String(chatId).indexOf('-') !== 0) {
       document.querySelectorAll('.tab').forEach(function(t) { t.classList.remove('active'); });
@@ -533,18 +616,20 @@
         });
         var authData = await authRes.json();
         if (authData.ok && authData.jwt) userJwt = authData.jwt;
-      }
-      if (tg.user) {
-        var uid = String(tg.user.id);
-        var ex = await api('players?chat_id=eq.' + encodeURIComponent(chatId) + '&tg_user_id=eq.' + uid);
-        if (!ex.length) {
-          var name = [tg.user.first_name, tg.user.last_name].filter(Boolean).join(' ') || tg.user.username || 'Игрок';
-          await api('players', 'POST', [{ chat_id: chatId, tg_user_id: uid, name: name, username: tg.user.username || null, avatar: '🎲', role: 'user', is_archived: false }]);
+
+        var jData = await joinRoom('');
+        if (!jData.ok && jData.need_password) {
+          document.querySelectorAll('.tab').forEach(function(t) { t.classList.remove('active'); });
+          document.querySelector('.nav').style.display = 'none';
+          document.getElementById('guest-gate').style.display = 'block';
+          if (!jData.has_password) {
+            document.getElementById('guest-gate-msg').textContent = 'Вход в эту комнату разрешён только участникам её чата в Telegram.';
+            document.getElementById('guest-pass-box').style.display = 'none';
+          }
+          return;
         }
       }
-      await reload();
-      await syncOwnerStatus();
-      await checkAchs(true);
+      await finishInit();
     } catch (e) { showErr('Ошибка Supabase: ' + e.message); }
   }
 

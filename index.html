@@ -400,7 +400,7 @@
     return { user: u, chatId: room || 'default_room' };
   }
 
-  var tg = getTgInfo(), chatId = tg.chatId;
+  var tg = getTgInfo(), chatId = tg.chatId; var userJwt = '';
   var games = [], players = [], matches = [], parts = [], achs = [];
   var selectedBoardPlayers = new Set();
   var tablePlayers = new Set(), tableElim = new Set(), tableScores = {};
@@ -430,13 +430,16 @@
     { code: 'marathon', icon: '&#127939;', title: 'Марафонец', desc: 'Сыграть 3 и более партии за один день' },
     { code: 'sniper', icon: '&#127919;', title: 'Снайпер', desc: 'Winrate 60%+ (минимум 5 игр)' }
   ];
+  var userJwt = '';
+
   async function api(path, method, body) {
     method = method || 'GET';
     var url = SUPABASE_URL.replace(/\/$/, '').trim() + '/rest/v1/' + path;
     var key = SUPABASE_KEY.trim();
+    var auth = userJwt || key;
     var res = await fetch(url, {
       method: method,
-      headers: { 'apikey': key, 'Authorization': 'Bearer ' + key, 'Content-Type': 'application/json', 'Prefer': 'return=representation' },
+      headers: { 'apikey': key, 'Authorization': 'Bearer ' + auth, 'Content-Type': 'application/json', 'Prefer': 'return=representation' },
       body: body ? JSON.stringify(body) : null
     });
     if (!res.ok) throw new Error('HTTP ' + res.status + ': ' + await res.text());
@@ -505,11 +508,7 @@
       });
       var data = await res.json();
       if (data.ok && data.result && data.result.status === 'creator') {
-        var me = mePlayer();
-        if (me && me.role !== 'owner') {
-          await api('players?id=eq.' + me.id, 'PATCH', { role: 'owner' });
-          await reload();
-        }
+        await reload();
       }
     } catch (e) {}
   }
@@ -525,6 +524,16 @@
     now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
     document.getElementById('match-date').value = now.toISOString().slice(0, 16);
     try {
+      var rawInit = getInitData();
+      if (rawInit) {
+        var authRes = await fetch(SUPABASE_URL.trim() + '/functions/v1/tg-proxy', {
+          method: 'POST',
+          headers: { 'apikey': SUPABASE_KEY.trim(), 'Authorization': 'Bearer ' + SUPABASE_KEY.trim(), 'Content-Type': 'application/json' },
+          body: JSON.stringify({ action: 'auth', initData: rawInit })
+        });
+        var authData = await authRes.json();
+        if (authData.ok && authData.jwt) userJwt = authData.jwt;
+      }
       if (tg.user) {
         var uid = String(tg.user.id);
         var ex = await api('players?chat_id=eq.' + encodeURIComponent(chatId) + '&tg_user_id=eq.' + uid);

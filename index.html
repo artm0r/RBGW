@@ -591,22 +591,28 @@
     document.getElementById('match-date').value = now.toISOString().slice(0, 16);
     try {
       var rawInit = getInitData();
-      if (rawInit) {
-        var authData = await joinRoom('');
-        if (authData.ok && authData.jwt) userJwt = authData.jwt;
-        if (authData.need_password) {
-          document.querySelectorAll('.tab').forEach(function(t) { t.classList.remove('active'); });
-          document.querySelector('.nav').style.display = 'none';
-          document.getElementById('guest-gate').style.display = 'block';
-          if (authData.has_password) {
-            document.getElementById('guest-gate-msg').textContent = 'Вы не состоите в групповом чате этой комнаты. Введите гостевой код, чтобы присоединиться.';
-            document.getElementById('guest-pass-box').style.display = 'block';
-          } else {
-            document.getElementById('guest-gate-msg').textContent = authData.description || 'Вход в эту комнату разрешён только участникам её чата в Telegram.';
-            document.getElementById('guest-pass-box').style.display = 'none';
-          }
-          return;
+      if (!rawInit) {
+        document.querySelectorAll('.tab').forEach(function(t) { t.classList.remove('active'); });
+        document.querySelector('.nav').style.display = 'none';
+        document.getElementById('guest-gate').style.display = 'block';
+        document.getElementById('guest-gate-msg').textContent = 'Откройте это приложение внутри Telegram, чтобы войти в комнату.';
+        document.getElementById('guest-pass-box').style.display = 'none';
+        return;
+      }
+      var authData = await joinRoom('');
+      if (authData.ok && authData.jwt) userJwt = authData.jwt;
+      if (authData.need_password) {
+        document.querySelectorAll('.tab').forEach(function(t) { t.classList.remove('active'); });
+        document.querySelector('.nav').style.display = 'none';
+        document.getElementById('guest-gate').style.display = 'block';
+        if (authData.has_password) {
+          document.getElementById('guest-gate-msg').textContent = 'Вы не состоите в групповом чате этой комнаты. Введите гостевой код, чтобы присоединиться.';
+          document.getElementById('guest-pass-box').style.display = 'block';
+        } else {
+          document.getElementById('guest-gate-msg').textContent = authData.description || 'Вход в эту комнату разрешён только участникам её чата в Telegram.';
+          document.getElementById('guest-pass-box').style.display = 'none';
         }
+        return;
       }
       await finishInit();
     } catch (e) { showErr('Ошибка Supabase: ' + e.message); }

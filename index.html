@@ -375,6 +375,8 @@
       .replace(/</g, '&lt;')
       .replace(/>/g, '&gt;')
       .replace(/"/g, '&quot;');
+  }
+
   function getInitData() {
     var sdk = window.Telegram && window.Telegram.WebApp;
     if (sdk && sdk.initData) return sdk.initData;

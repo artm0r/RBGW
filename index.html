@@ -619,7 +619,7 @@
             document.getElementById('guest-gate-msg').textContent = 'Вы не состоите в групповом чате этой комнаты. Введите гостевой код, чтобы присоединиться.';
             document.getElementById('guest-pass-box').style.display = 'block';
           } else {
-            document.getElementById('guest-gate-msg').textContent = 'Вход в эту комнату разрешён только участникам её чата в Telegram.';
+            document.getElementById('guest-gate-msg').textContent = authData.description || 'Вход в эту комнату разрешён только участникам её чата в Telegram.';
             document.getElementById('guest-pass-box').style.display = 'none';
           }
           return;

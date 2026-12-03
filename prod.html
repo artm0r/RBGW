@@ -451,7 +451,7 @@
       var res = await fetch(SUPABASE_URL.trim() + '/functions/v1/tg-proxy', {
         method: 'POST',
         headers: { 'apikey': SUPABASE_KEY.trim(), 'Authorization': 'Bearer ' + SUPABASE_KEY.trim(), 'Content-Type': 'application/json' },
-        body: JSON.stringify({ action: 'getUpdates', initData: getInitData() })
+        body: JSON.stringify({ action: 'getUpdates', initData: getInitData(), env: 'prod' })
       });
       var data = await res.json();
       if (!data.ok) { st.textContent = 'Ошибка Telegram: ' + data.description; return; }
@@ -508,7 +508,7 @@
       var res = await fetch(SUPABASE_URL.trim() + '/functions/v1/tg-proxy', {
         method: 'POST',
         headers: { 'apikey': SUPABASE_KEY.trim(), 'Authorization': 'Bearer ' + SUPABASE_KEY.trim(), 'Content-Type': 'application/json' },
-        body: JSON.stringify({ action: 'getChatMember', chat_id: chatId, initData: getInitData() })
+        body: JSON.stringify({ action: 'getChatMember', chat_id: chatId, initData: getInitData(), env: 'prod' })
       });
       var data = await res.json();
       if (data.ok && data.result && data.result.status === 'creator') {
@@ -521,7 +521,7 @@
     var res = await fetch(SUPABASE_URL.trim() + '/functions/v1/tg-proxy', {
       method: 'POST',
       headers: { 'apikey': SUPABASE_KEY.trim(), 'Authorization': 'Bearer ' + SUPABASE_KEY.trim(), 'Content-Type': 'application/json' },
-      body: JSON.stringify({ action: 'auth', chat_id: chatId, initData: getInitData(), guest_password: guestPass || '' })
+      body: JSON.stringify({ action: 'auth', chat_id: chatId, initData: getInitData(), guest_password: guestPass || '', env: 'prod' })
     });
     return await res.json();
   }
@@ -1013,7 +1013,7 @@
       var res = await fetch(SUPABASE_URL.trim() + '/functions/v1/tg-proxy', {
         method: 'POST',
         headers: { 'apikey': SUPABASE_KEY.trim(), 'Authorization': 'Bearer ' + SUPABASE_KEY.trim(), 'Content-Type': 'application/json' },
-        body: JSON.stringify({ action: 'sendMessage', chat_id: chatId, text: txt, initData: getInitData() })
+        body: JSON.stringify({ action: 'sendMessage', chat_id: chatId, text: txt, initData: getInitData(), env: 'prod' })
       });
       var data = await res.json();
       if (!data.ok) showErr('Чат Telegram (' + chatId + '): ' + data.description);

@@ -971,7 +971,8 @@
     
     var me = mePlayer();
     var isMe = me && me.id === p.id;
-    if (!isMe && (!isStaff() || p.role === 'owner')) return;
+    var canEdit = isOwner() || isMe || (isStaff() && p.role === 'user');
+    if (!canEdit) return;
     
     editingPlayerId = pid;
     editingAvatar = p.avatar || '🎲';
@@ -981,7 +982,6 @@
     var roleBox = document.getElementById('role-toggle-box');
     var roleChk = document.getElementById('edit-p-admin');
     
-    // Показываем галочку ТОЛЬКО если мы владелец И редактируем НЕ владельца
     if (isOwner() && p.role !== 'owner') { 
       roleBox.style.display = 'flex'; 
       roleChk.checked = p.role === 'admin'; 
@@ -998,11 +998,8 @@
     
     var me = mePlayer();
     var isMe = me && me.id === p.id;
-    
-    // Защита на уровне логики
-    if (isOwner() && p.role === 'owner') return;
-    if (isStaff() && !isOwner() && (p.role !== 'user' || isMe)) return;
-    if (!isStaff()) return;
+    var canDelete = (isOwner() && p.role !== 'owner') || (isStaff() && !isOwner() && p.role === 'user' && !isMe);
+    if (!canDelete) return;
 
     if (!confirm('Отправить игрока «' + p.name + '» в архив?')) return;
     await api('players?id=eq.' + pid, 'PATCH', { is_archived: true });
@@ -1396,8 +1393,8 @@
       });
 
       var isMe = me && me.id === p.id;
-      var canEdit = isMe || (staff && (p.role !== 'owner' || isOwner()));
-      var canDelete = staff && p.role !== 'owner' && !isMe;
+      var canEdit = isOwner() || isMe || (staff && p.role === 'user');
+      var canDelete = (isOwner() && p.role !== 'owner') || (staff && !isOwner() && p.role === 'user' && !isMe);
 
       var editBtn = canEdit ? '<button type="button" class="small" onclick="openEditModal(' + p.id + ')">&#9999;&#65039;</button>' : '';
       var delBtn = canDelete ? '<button type="button" class="small" style="color:red;" onclick="deletePlayer(' + p.id + ')">&#128465;</button>' : '';

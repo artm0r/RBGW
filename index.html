@@ -968,17 +968,19 @@
   function openEditModal(pid) {
     var p = players.find(function(x) { return x.id === pid; });
     if (!p) return;
+    
     var me = mePlayer();
     var isMe = me && me.id === p.id;
     if (!isMe && (!isStaff() || p.role === 'owner')) return;
-    var p = players.find(function(x) { return x.id === pid; });
-    if (!p) return;
+    
     editingPlayerId = pid;
     editingAvatar = p.avatar || '🎲';
     document.getElementById('edit-p-name').value = p.name;
     renderAvPicker();
+    
     var roleBox = document.getElementById('role-toggle-box');
     var roleChk = document.getElementById('edit-p-admin');
+    
     // Показываем галочку ТОЛЬКО если мы владелец И редактируем НЕ владельца
     if (isOwner() && p.role !== 'owner') { 
       roleBox.style.display = 'flex'; 
@@ -986,6 +988,7 @@
     } else { 
       roleBox.style.display = 'none'; 
     }
+    
     document.getElementById('edit-modal').classList.add('open');
   }
 
@@ -1498,7 +1501,16 @@
     document.getElementById('m-season-list').innerHTML = sHtml;
 
     // Обновляем счетчик на вкладке и открываем
-    document.getElementById('tab-btn-season').innerHTML = 'Сезонные (' + seasonAchs.length + ')';
+    var seasonTabBtn = document.getElementById('tab-btn-season');
+    seasonTabBtn.innerHTML = 'Сезонные (' + seasonAchs.length + ')';
+    
+    // Если есть сезонные награды — делаем вкладку фиолетовой
+    if (seasonAchs.length > 0) {
+      seasonTabBtn.classList.add('has-season');
+    } else {
+      seasonTabBtn.classList.remove('has-season');
+    }
+    
     switchPlayerTab('regular');
     document.getElementById('p-modal').classList.add('open');
   }

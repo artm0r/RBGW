@@ -1041,7 +1041,7 @@
       var unlocked = await checkAchs(false);
       await notifyTg(Number(gid), sel, unlocked, notesVal);
       document.getElementById('match-notes').value = '';
-      renderCheck(); goTab('leaderboard');
+      renderCheck();
     } catch (e) { alert('Ошибка: ' + e.message); }
     finally { btn.disabled = false; btn.textContent = 'Сохранить партию'; }
   }
@@ -1368,46 +1368,6 @@
         '<div style="display:flex;gap:6px;">' + editBtn + delBtn + '</div>' +
       '</div>';
     }).join('');
-  }
-
-  function openEdit(pid) {
-    var p = players.find(function(x) { return x.id === pid; }), me = mePlayer();
-    var isMe = me && me.id === p.id;
-    if (!isMe && (!isStaff() || p.role === 'owner')) return;
-    editingPlayerId = pid; editingAvatar = p.avatar || '🎲';
-    document.getElementById('edit-p-name').value = p.name;
-    var pk = document.getElementById('av-picker'); pk.innerHTML = '';
-    AVATARS.forEach(function(av) {
-      var sp = document.createElement('span'); sp.className = 'av-opt' + (av === editingAvatar ? ' sel' : ''); sp.textContent = av;
-      sp.onclick = function() { editingAvatar = av; pk.querySelectorAll('.av-opt').forEach(function(x) { x.classList.remove('sel'); }); sp.classList.add('sel'); };
-      pk.appendChild(sp);
-    });
-    var rBox = document.getElementById('role-toggle-box');
-    if (isOwner() && p.role !== 'owner') {
-      rBox.style.display = 'flex';
-      document.getElementById('edit-p-admin').checked = (p.role === 'admin');
-    } else {
-      rBox.style.display = 'none';
-    }
-    document.getElementById('edit-modal').classList.add('open');
-  }
-
-  async function savePlayerEdit() {
-    var nm = document.getElementById('edit-p-name').value.trim(); if (!nm || !editingPlayerId) return;
-    var p = players.find(function(x) { return x.id === editingPlayerId; });
-    var patch = { name: nm, avatar: editingAvatar };
-    if (isOwner() && p && p.role !== 'owner') {
-      patch.role = document.getElementById('edit-p-admin').checked ? 'admin' : 'user';
-    }
-    await api('players?id=eq.' + editingPlayerId, 'PATCH', patch);
-    document.getElementById('edit-modal').classList.remove('open'); await reload();
-  }
-
-  async function delPlayer(pid) {
-    var p = players.find(function(x) { return x.id === pid; });
-    if (!isStaff() || !p || p.role === 'owner') return;
-    if (!confirm('Удалить игрока из активного списка? (В истории партий он сохранится)')) return;
-    await api('players?id=eq.' + pid, 'PATCH', { is_archived: true }); await reload();
   }
 
   function openModal(pid) {

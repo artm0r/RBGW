@@ -46,7 +46,14 @@
     .hint { font-size: 12px; color: var(--hint); }
     .inline { display: flex; gap: 8px; margin-bottom: 10px; } .inline input { margin-bottom: 0; }
     .err { background: #fee2e2; color: #991b1b; padding: 10px; border-radius: 10px; font-size: 13px; margin-bottom: 10px; display: none; }
+    .tab-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+    .tab-head h2 { margin-bottom: 0; }
+    .filter-btn.active { border-color: var(--btn); color: var(--btn); font-weight: 600; }
+    .filter-drawer { display: none; background: var(--sec); border-radius: 14px; padding: 12px; margin-bottom: 10px; }
+    .filter-drawer.open { display: block; }
+    .filter-block { margin-bottom: 10px; }
   </style>
+
 </head>
 
 <body>
@@ -171,30 +178,53 @@
     </div>
   </div>
   <div id="tab-leaderboard" class="tab">
-    <h2>&#127942; Турнирная таблица</h2>
-    <select id="filter-game" onchange="renderBoard()"><option value="all">Все настольные игры</option></select>
-    <div class="card">
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
-        <span class="hint">Строгий состав игроков:</span>
-        <button type="button" class="small" onclick="clearPlayerFilter()">Сброс</button>
+    <div class="tab-head">
+      <h2>&#127942; Турнирная таблица</h2>
+      <button type="button" class="small filter-btn" id="board-filter-btn" onclick="toggleFilterDrawer('board')">&#127899;&#65039; Фильтры</button>
+    </div>
+    <div id="board-filter-drawer" class="filter-drawer">
+      <select id="filter-diff" onchange="onFilterDiffChange('board')">
+        <option value="all">Любая сложность</option>
+        <option value="easy">&#128994; Лёгкая</option>
+        <option value="medium">&#128993; Средняя</option>
+        <option value="hard">&#128308; Тяжёлая</option>
+      </select>
+      <select id="filter-game" onchange="renderBoard()"><option value="all">Все настольные игры</option></select>
+      <div class="filter-block">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+          <span class="hint">Строгий состав игроков:</span>
+        </div>
+        <div id="board-p-chips"></div>
       </div>
-      <div id="board-p-chips"></div>
+      <button type="button" class="small" style="width:100%;" onclick="clearBoardFilters()">Сбросить все фильтры</button>
     </div>
     <div id="board-list"></div>
   </div>
 
   <div id="tab-history" class="tab">
-    <h2>&#128220; История партий</h2>
-    <select id="hist-game" onchange="renderHist()"><option value="all">Все настольные игры</option></select>
-    <div class="card">
+    <div class="tab-head">
+      <h2>&#128220; История партий</h2>
+      <button type="button" class="small filter-btn" id="hist-filter-btn" onclick="toggleFilterDrawer('hist')">&#127899;&#65039; Фильтры</button>
+    </div>
+    <div id="hist-filter-drawer" class="filter-drawer">
+      <select id="hist-diff" onchange="onFilterDiffChange('hist')">
+        <option value="all">Любая сложность</option>
+        <option value="easy">&#128994; Лёгкая</option>
+        <option value="medium">&#128993; Средняя</option>
+        <option value="hard">&#128308; Тяжёлая</option>
+      </select>
+      <select id="hist-game" onchange="renderHist()"><option value="all">Все настольные игры</option></select>
+      <div class="filter-block">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+          <span class="hint">Строгий состав игроков:</span>
+        </div>
+        <div id="hist-p-chips"></div>
+      </div>
       <div class="inline" style="margin-bottom:6px;">
-        <input type="date" id="hist-from" onchange="renderHist()" style="margin-bottom:0;">
-        <input type="date" id="hist-to" onchange="renderHist()" style="margin-bottom:0;">
+        <input id="hist-from" type="date" onchange="renderHist()" style="margin-bottom:0;">
+        <input id="hist-to" type="date" onchange="renderHist()" style="margin-bottom:0;">
       </div>
-      <div style="display:flex;justify-content:space-between;align-items:center;">
-        <span class="hint">Фильтр по датам (С / По)</span>
-        <button type="button" class="small" onclick="clearHistFilter()">Сбросить даты</button>
-      </div>
+      <button type="button" class="small" style="width:100%;" onclick="clearHistFilters()">Сбросить все фильтры</button>
     </div>
     <div id="hist-list"></div>
   </div>
@@ -389,7 +419,10 @@
 
   var tg = getTgInfo(), chatId = tg.chatId; var userJwt = '';
   var games = [], players = [], matches = [], parts = [], achs = [];
-  var selectedBoardPlayers = new Set();
+  var selectedBoardPlayers = new Set(), selectedHistPlayers = new Set();
+  var DIFF_ICONS = { easy: '🟢', medium: '🟡', hard: '🔴' };
+  function diffIcon(d) { return DIFF_ICONS[d || 'medium'] || '🟡'; }
+  function gameLabel(g) { return diffIcon(g.difficulty) + ' ' + g.name; }
   var tablePlayers = new Set(), tableElim = new Set(), tableScores = {};
   var calcTargetPid = null, clockMode = 'sw', clockSec = 0, clockInitSec = 60, clockTimer = null;
   var editingPlayerId = null, editingAvatar = '🎲', editingMatchId = null, editingGameId = null, spinTimer = null;
@@ -415,7 +448,11 @@
     { code: 'comeback', icon: '&#129413;', title: 'Камбэк', desc: 'Победить сразу после серии из 3+ поражений' },
     { code: 'monopolist', icon: '&#127913;', title: 'Монополист', desc: 'Одержать 10 побед в одной настольной игре' },
     { code: 'marathon', icon: '&#127939;', title: 'Марафонец', desc: 'Сыграть 3 и более партии за один день' },
-    { code: 'sniper', icon: '&#127919;', title: 'Снайпер', desc: 'Winrate 60%+ (минимум 5 игр)' }
+    { code: 'sniper', icon: '&#127919;', title: 'Снайпер', desc: 'Winrate 60%+ (минимум 5 игр)' },
+    { code: 'win_easy', icon: '&#129395;', title: 'Душа вечеринки', desc: 'Побед в лёгких играх 🟢: ', tiers: new Array(3, 7, 15, 30, 50) },
+    { code: 'win_medium', icon: '&#129517;', title: 'Тактик клуба', desc: 'Побед в средних играх 🟡: ', tiers: new Array(3, 7, 15, 30, 50) },
+    { code: 'win_hard', icon: '&#129504;', title: 'Сверхразум', desc: 'Побед в тяжёлых играх 🔴: ', tiers: new Array(3, 7, 15, 30, 50) },
+    { code: 'all_diffs', icon: '&#127917;', title: 'Универсал', desc: 'Победить хотя бы по 1 разу в играх всех 3 сложностей (🟢, 🟡, 🔴)' }
   ];
   var userJwt = '';
 
@@ -633,19 +670,14 @@
     var pIds = new Set(players.map(function(p) { return p.id; }));
     achs = (res.at(4) || []).filter(function(a) { return pIds.has(a.player_id); });
 
-    var fg = document.getElementById('filter-game');
-    fg.innerHTML = '<option value="all">Все настольные игры</option>';
-    games.forEach(function(g) { fg.add(new Option(g.name, g.id)); });
-
-    var hg = document.getElementById('hist-game');
-    hg.innerHTML = '<option value="all">Все настольные игры</option>';
-    games.forEach(function(g) { hg.add(new Option(g.name, g.id)); });
+    fillFilterGames('board');
+    fillFilterGames('hist');
 
     var mg = document.getElementById('match-game'); mg.innerHTML = '';
-    if (games.length) { games.forEach(function(g) { mg.add(new Option(g.name, g.id)); }); }
+    if (games.length) { games.forEach(function(g) { mg.add(new Option(gameLabel(g), g.id)); }); }
     else { mg.add(new Option('Добавьте игру через ⚙️', '')); }
 
-    renderTableTab(); renderBoardChips(); renderBoard(); renderCheck(); renderHist(); renderPlayersTab();
+    renderTableTab(); renderBoardChips(); renderHistChips(); renderBoard(); renderCheck(); renderHist(); renderPlayersTab();
   }
   function activePlayers() { return players.filter(function(p) { return !p.is_archived; }); }
 
@@ -917,6 +949,7 @@
     var wins = 0, wCur = 0, wMax = 0, lCur = 0, lMax = 0;
     var comeback = false, teamWin = false, duelWin = false, kingWin = false, marathon = false;
     var gameWins = {}, gamePlays = {}, monoGameId = null, dayCounts = {};
+    var diffWins = { easy: 0, medium: 0, hard: 0 };
     for (var j = 0; j < pm.length; j++) {
       var m = pm.at(j), mpAll = parts.filter(function(x) { return x.match_id === m.id; });
       var dayKey = new Date(m.played_at).toISOString().slice(0, 10);
@@ -927,6 +960,8 @@
       if (me && me.is_winner) {
         if (lCur >= 3) comeback = true;
         wins++; wCur++; if (wCur > wMax) wMax = wCur; lCur = 0;
+        var mGame = games.find(function(g) { return g.id === m.game_id; });
+        var df = (mGame && mGame.difficulty) ? mGame.difficulty : 'medium'; diffWins[df] = (diffWins[df] || 0) + 1;
         gameWins[m.game_id] = (gameWins[m.game_id] || 0) + 1;
         if (gameWins[m.game_id] >= 10 && !monoGameId) monoGameId = m.game_id;
         if (mpAll.filter(function(x) { return x.is_winner; }).length >= 2) teamWin = true;
@@ -952,7 +987,9 @@
       team_win: teamWin ? 1 : 0, sniper: (pm.length >= 5 && (wins / pm.length) >= 0.6) ? 1 : 0,
       invincible: wMax, black_streak: lMax, comeback: comeback ? 1 : 0,
       monopolist: monoGame ? 1 : 0, monoName: monoGame ? monoGame.name : '',
-      duelist: duelWin ? 1 : 0, king_hill: kingWin ? 1 : 0, marathon: marathon ? 1 : 0
+      duelist: duelWin ? 1 : 0, king_hill: kingWin ? 1 : 0, marathon: marathon ? 1 : 0,
+      win_easy: diffWins.easy, win_medium: diffWins.medium, win_hard: diffWins.hard,
+      all_diffs: (diffWins.easy >= 1 && diffWins.medium >= 1 && diffWins.hard >= 1) ? 1 : 0
     };
   }
 
@@ -1002,7 +1039,8 @@
     var w = winList.map(function(p) { return p.username ? '@' + esc(p.username) : esc(p.name); });
     var all = sel.map(function(s) { var p = players.find(function(x) { return x.id === s.player_id; }); return p ? esc(p.name) : ''; }).join(', ');
     var wLabel = w.length > 1 ? 'Победители: ' : 'Победитель: ';
-    var txt = '<b>🎲 Новая партия!</b>\nИгра: <b>' + (g ? esc(g.name) : '') + '</b>\n' + wLabel + (w.length ? w.join(', ') : 'Никто') + '\nУчастники: ' + all;
+    var gTitle = g ? (esc(g.name) + ' ' + diffIcon(g.difficulty)) : '';
+    var txt = '<b>🎲 Новая партия!</b>\nИгра: <b>' + gTitle + '</b>\n' + wLabel + (w.length ? w.join(', ') : 'Никто') + '\nУчастники: ' + all;
     if (notesVal) txt += '\n\n📝 <b>Заметка:</b> <i>' + esc(notesVal) + '</i>';
     if (unlocked.length) txt += '\n\n<b>🏆 Новые достижения:</b>\n' + unlocked.map(function(u) { return '• ' + esc(u.player.name) + ': <b>' + esc(u.title) + '</b>'; }).join('\n');
     var tags = [];
@@ -1020,33 +1058,75 @@
     } catch (e) { showErr('Ошибка отправки в Telegram: ' + e.message); }
   }
 
-  function renderBoardChips() {
-    var box = document.getElementById('board-p-chips'); box.innerHTML = '';
+  function toggleFilterDrawer(scope) {
+    document.getElementById(scope + '-filter-drawer').classList.toggle('open');
+  }
+
+  function fillFilterGames(scope) {
+    var diffEl = document.getElementById(scope === 'board' ? 'filter-diff' : 'hist-diff');
+    var gameEl = document.getElementById(scope === 'board' ? 'filter-game' : 'hist-game');
+    var diff = diffEl ? diffEl.value : 'all';
+    var prev = gameEl.value;
+    gameEl.innerHTML = '<option value="all">Все настольные игры</option>';
+    games.filter(function(g) { return diff === 'all' || (g.difficulty || 'medium') === diff; })
+      .forEach(function(g) { gameEl.add(new Option(gameLabel(g), g.id)); });
+    if ([].slice.call(gameEl.options).some(function(o) { return o.value === prev; })) gameEl.value = prev;
+  }
+
+  function onFilterDiffChange(scope) {
+    fillFilterGames(scope);
+    if (scope === 'board') renderBoard(); else renderHist();
+  }
+
+  function updateFilterBtn(scope, count) {
+    var btn = document.getElementById(scope + '-filter-btn');
+    btn.classList.toggle('active', count > 0);
+    btn.innerHTML = '&#127899;&#65039; Фильтры' + (count > 0 ? ' (' + count + ')' : '');
+  }
+
+  function renderChipSet(boxId, setObj, onToggle) {
+    var box = document.getElementById(boxId); box.innerHTML = '';
     activePlayers().forEach(function(p) {
       var sp = document.createElement('span');
-      sp.className = 'chip' + (selectedBoardPlayers.has(p.id) ? ' sel' : '');
+      sp.className = 'chip' + (setObj.has(p.id) ? ' sel' : '');
       sp.textContent = (p.avatar || '🎲') + ' ' + p.name;
       sp.onclick = function() {
-        if (selectedBoardPlayers.has(p.id)) selectedBoardPlayers.delete(p.id);
-        else selectedBoardPlayers.add(p.id);
-        renderBoardChips(); renderBoard();
+        if (setObj.has(p.id)) setObj.delete(p.id); else setObj.add(p.id);
+        onToggle();
       };
       box.appendChild(sp);
     });
   }
 
-  function clearPlayerFilter() { selectedBoardPlayers.clear(); renderBoardChips(); renderBoard(); }
+  function renderBoardChips() { renderChipSet('board-p-chips', selectedBoardPlayers, function() { renderBoardChips(); renderBoard(); }); }
+  function renderHistChips() { renderChipSet('hist-p-chips', selectedHistPlayers, function() { renderHistChips(); renderHist(); }); }
+  function clearBoardFilters() {
+    document.getElementById('filter-diff').value = 'all';
+    fillFilterGames('board');
+    document.getElementById('filter-game').value = 'all';
+    selectedBoardPlayers.clear(); renderBoardChips(); renderBoard();
+  }
+
+  function matchStrictPlayers(mId, selArr) {
+    if (!selArr.length) return true;
+    var mPlayers = parts.filter(function(mp) { return mp.match_id === mId; }).map(function(mp) { return mp.player_id; });
+    return mPlayers.length === selArr.length && selArr.every(function(pid) { return mPlayers.indexOf(pid) !== -1; });
+  }
+
+  function matchDiffFilter(gId, df) {
+    if (df === 'all') return true;
+    var g = games.find(function(x) { return x.id === gId; });
+    return ((g && g.difficulty) ? g.difficulty : 'medium') === df;
+  }
 
   function renderBoard() {
+    var df = document.getElementById('filter-diff').value;
     var gf = document.getElementById('filter-game').value;
-    var fm = gf === 'all' ? matches : matches.filter(function(m) { return String(m.game_id) === gf; });
     var selArr = Array.from(selectedBoardPlayers);
-    if (selArr.length > 0) {
-      fm = fm.filter(function(m) {
-        var mPlayers = parts.filter(function(mp) { return mp.match_id === m.id; }).map(function(mp) { return mp.player_id; });
-        return mPlayers.length === selArr.length && selArr.every(function(pid) { return mPlayers.indexOf(pid) !== -1; });
-      });
-    }
+    updateFilterBtn('board', (df !== 'all' ? 1 : 0) + (gf !== 'all' ? 1 : 0) + (selArr.length ? 1 : 0));
+    var fm = matches.filter(function(m) {
+      return matchDiffFilter(m.game_id, df) && (gf === 'all' || String(m.game_id) === gf) && matchStrictPlayers(m.id, selArr);
+    });
     var mids = new Set(fm.map(function(m) { return m.id; }));
     var targetPlayers = selArr.length > 0 ? activePlayers().filter(function(p) { return selectedBoardPlayers.has(p.id); }) : activePlayers();
     var st = targetPlayers.map(function(p) {
@@ -1055,20 +1135,32 @@
       return { id: p.id, name: p.name, avatar: p.avatar || '🎲', played: pp.length, wins: w, wr: pp.length ? Math.round((w / pp.length) * 100) : 0 };
     }).sort(function(a, b) { return b.wins - a.wins || b.wr - a.wr; });
     var box = document.getElementById('board-list');
-    if (!st.length) { box.innerHTML = '<div class="card">Нет данных для выбранного состава.</div>'; return; }
+    if (!st.length) { box.innerHTML = '<div class="card">Нет данных для выбранных фильтров.</div>'; return; }
     box.innerHTML = st.map(function(s, i) {
       return '<div class="row"><div><b>#' + (i + 1) + ' ' + esc(s.avatar) + ' ' + esc(s.name) + '</b></div><div style="display:flex;gap:6px;"><span class="badge">Побед: ' + s.wins + '</span><span class="badge">Игр: ' + s.played + '</span><span class="badge">' + s.wr + '%</span></div></div>';
     }).join('');
   }
 
-  function clearHistFilter() { document.getElementById('hist-from').value = ''; document.getElementById('hist-to').value = ''; renderHist(); }
+  function clearHistFilters() {
+    document.getElementById('hist-diff').value = 'all';
+    fillFilterGames('hist');
+    document.getElementById('hist-game').value = 'all';
+    document.getElementById('hist-from').value = '';
+    document.getElementById('hist-to').value = '';
+    selectedHistPlayers.clear(); renderHistChips(); renderHist();
+  }
+
   function sortWinnersFirst(mp) { return mp.slice().sort(function(a, b) { return (b.is_winner ? 1 : 0) - (a.is_winner ? 1 : 0); }); }
 
   function renderHist() {
-    var gf = document.getElementById('hist-game').value, dFrom = document.getElementById('hist-from').value, dTo = document.getElementById('hist-to').value;
-    var staff = isStaff();
+    var df = document.getElementById('hist-diff').value, gf = document.getElementById('hist-game').value;
+    var dFrom = document.getElementById('hist-from').value, dTo = document.getElementById('hist-to').value;
+    var selArr = Array.from(selectedHistPlayers), staff = isStaff();
+    updateFilterBtn('hist', (df !== 'all' ? 1 : 0) + (gf !== 'all' ? 1 : 0) + (selArr.length ? 1 : 0) + ((dFrom || dTo) ? 1 : 0));
     var fm = matches.filter(function(m) {
+      if (!matchDiffFilter(m.game_id, df)) return false;
       if (gf !== 'all' && String(m.game_id) !== gf) return false;
+      if (!matchStrictPlayers(m.id, selArr)) return false;
       var mDay = new Date(m.played_at).toISOString().slice(0, 10);
       if (dFrom && mDay < dFrom) return false;
       if (dTo && mDay > dTo) return false;
@@ -1082,7 +1174,7 @@
       var pt = mp.map(function(x) { var pl = players.find(function(p) { return p.id === x.player_id; }); var nm = pl ? esc(pl.name) : ''; return x.is_winner ? '<b>&#127942; ' + nm + '</b>' : nm; }).join(', ');
       var nt = m.notes ? '<div class="hint" style="margin-top:6px;font-style:italic;">&#128221; ' + esc(m.notes) + '</div>' : '';
       var btns = staff ? ('<button type="button" class="small" onclick="openEditMatch(' + m.id + ')">&#9999;&#65039;</button><button type="button" class="small" style="color:red;" onclick="delMatch(' + m.id + ')">&#128465;</button>') : '';
-      return '<div class="card" style="cursor:pointer;" onclick="openViewMatch(' + m.id + ')"><div style="display:flex;justify-content:space-between;align-items:center;"><b>' + (g ? esc(g.name) : 'Игра') + '</b><div style="display:flex;gap:6px;align-items:center;" onclick="event.stopPropagation()"><span class="hint">' + d + '</span>' + btns + '</div></div><div style="font-size:14px;margin-top:4px;">' + pt + '</div>' + nt + '</div>';
+      return '<div class="card" style="cursor:pointer;" onclick="openViewMatch(' + m.id + ')"><div style="display:flex;justify-content:space-between;align-items:center;"><b>' + (g ? esc(gameLabel(g)) : 'Игра') + '</b><div style="display:flex;gap:6px;align-items:center;" onclick="event.stopPropagation()"><span class="hint">' + d + '</span>' + btns + '</div></div><div style="font-size:14px;margin-top:4px;">' + pt + '</div>' + nt + '</div>';
     }).join('');
   }
 
@@ -1090,7 +1182,9 @@
     var m = matches.find(function(x) { return x.id === mid; }), g = games.find(function(x) { return x.id === m.game_id; });
     var mp = sortWinnersFirst(parts.filter(function(x) { return x.match_id === mid; }));
     document.getElementById('vm-game').textContent = '🎲 ' + (g ? g.name : 'Партия');
-    document.getElementById('vm-date').textContent = new Date(m.played_at).toLocaleString('ru-RU', { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+    var dStr = new Date(m.played_at).toLocaleString('ru-RU', { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+    var diffStr = g ? (DIFF_LABELS[g.difficulty || 'medium'] || DIFF_LABELS.medium) : '';
+    document.getElementById('vm-date').textContent = diffStr ? (dStr + ' • ' + diffStr) : dStr;
     document.getElementById('vm-players').innerHTML = mp.map(function(x) {
       var pl = players.find(function(p) { return p.id === x.player_id; });
       var nm = pl ? esc((pl.avatar || '🎲') + ' ' + pl.name) : 'Игрок';
@@ -1106,7 +1200,7 @@
     var m = matches.find(function(x) { return x.id === mid; }), mp = parts.filter(function(x) { return x.match_id === mid; });
     editingMatchId = mid;
     var eg = document.getElementById('em-game'); eg.innerHTML = '';
-    games.forEach(function(g) { eg.add(new Option(g.name, g.id)); });
+    games.forEach(function(g) { eg.add(new Option(gameLabel(g), g.id)); });
     eg.value = m.game_id;
     var dt = new Date(m.played_at); dt.setMinutes(dt.getMinutes() - dt.getTimezoneOffset());
     document.getElementById('em-date').value = dt.toISOString().slice(0, 16);

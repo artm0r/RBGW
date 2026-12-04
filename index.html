@@ -499,9 +499,9 @@
     { code: 'win_hard', icon: '&#129504;', title: 'Сверхразум', desc: 'Побед в тяжёлых играх 🔴: ', tiers: new Array(3, 7, 15, 30, 50) },
     { code: 'all_diffs', icon: '&#127917;', title: 'Универсал', desc: 'Победить хотя бы по 1 разу в играх всех 3 сложностей (🟢, 🟡, 🔴)' }
   ];
-  var userJwt = '';
 
   async function api(path, method, body) {
+
     method = method || 'GET';
     var url = SUPABASE_URL.replace(/\/$/, '').trim() + '/rest/v1/' + path;
     var key = SUPABASE_KEY.trim();
@@ -1076,6 +1076,7 @@
       await notifyTg(Number(gid), sel, unlocked, notesVal);
       document.getElementById('match-notes').value = '';
       renderCheck();
+      goTab('leaderboard');
     } catch (e) { alert('Ошибка: ' + e.message); }
     finally { btn.disabled = false; btn.textContent = 'Сохранить партию'; }
   }
@@ -1370,51 +1371,45 @@
   async function delMatch(id) { if (!isStaff() || !confirm('Удалить партию?')) return; await api('matches?id=eq.' + id, 'DELETE'); await reload(); await checkAchs(true); }
 
   function renderPlayersTab() {
-    var box = document.getElementById('players-list');
-    
+    var box = document.getElementById('players-list'), list = activePlayers(), staff = isStaff(), me = mePlayer();
     var addBox = document.getElementById('add-player-box');
-    if (addBox) addBox.style.display = isStaff() ? 'block' : 'none';
+    if (addBox) addBox.style.display = staff ? 'block' : 'none';
 
-    box.innerHTML = activePlayers().map(function(p) {
+    if (!list.length) {
+      box.innerHTML = '<div class="card">Игроков пока нет.</div>';
+      return;
+    }
+
+    box.innerHTML = list.map(function(p) {
       var st = calcStats(p.id);
       var seasonCount = achs.filter(function(a) { return a.player_id === p.id && a.achievement_code.startsWith('season_'); }).length;
-      
+
       var opened = 0;
       ACHS.forEach(function(a) {
         var val = st[a.code] || 0, lvl = 0;
-        if (a.tiers) { for (var t = 0; t < a.tiers.length; t++) { if (val >= a.tiers.at(t)) lvl = t + 1; } } else { lvl = val >= 1 ? 1 : 0; }
+        if (a.tiers) {
+          for (var t = 0; t < a.tiers.length; t++) { if (val >= a.tiers.at(t)) lvl = t + 1; }
+        } else {
+          lvl = val >= 1 ? 1 : 0;
+        }
         if (lvl > 0) opened++;
       });
 
-      var me = mePlayer();
       var isMe = me && me.id === p.id;
-      
-      // Кто может редактировать?
-      // Владелец может всех. Админ может себя и обычных юзеров. Юзер может только себя.
-      var canEdit = false;
-      if (isOwner()) canEdit = true;
-      else if (isStaff()) canEdit = isMe || p.role === 'user';
-      else canEdit = isMe;
-      
-      var editBtn = canEdit ? '<button type="button" class="small" onclick="openEditModal(' + p.id + ')">✏️</button>' : '';
-      
-      // Кто может удалять?
-      // Владелец может всех, кроме себя. Админ может только обычных юзеров, но не себя.
-      var canDelete = false;
-      if (isOwner()) canDelete = p.role !== 'owner';
-      else if (isStaff()) canDelete = p.role === 'user' && !isMe;
-      
-      var delBtn = canDelete ? '<button type="button" class="small" style="color:red;" onclick="deletePlayer(' + p.id + ')">🗑</button>' : '';
-      
-      var seasonStr = seasonCount > 0 ? ' • 🏆 Сезонов: ' + seasonCount : '';
+      var canEdit = isMe || (staff && (p.role !== 'owner' || isOwner()));
+      var canDelete = staff && p.role !== 'owner' && !isMe;
 
-      return '<div class="row">' +
-        '<div style="cursor:pointer;display:flex;align-items:center;gap:8px;" onclick="openModal(' + p.id + ')">' +
+      var editBtn = canEdit ? '<button type="button" class="small" onclick="openEditModal(' + p.id + ')">&#9999;&#65039;</button>' : '';
+      var delBtn = canDelete ? '<button type="button" class="small" style="color:red;" onclick="deletePlayer(' + p.id + ')">&#128465;</button>' : '';
+      var seasonStr = seasonCount > 0 ? ' &bull; &#127942; Сезонов: ' + seasonCount : '';
+
+      return '<div class="row" style="cursor:pointer;" onclick="openModal(' + p.id + ')">' +
+        '<div style="display:flex;align-items:center;gap:8px;">' +
           '<span style="font-size:20px;">' + (p.avatar || '🎲') + '</span>' +
           '<div><div style="font-weight:600;">' + esc(p.name) + roleBadge(p.role) + '</div>' +
           '<div class="hint">Достижений: ' + opened + '/' + ACHS.length + seasonStr + '</div></div>' +
         '</div>' +
-        '<div style="display:flex;gap:6px;">' + editBtn + delBtn + '</div>' +
+        '<div style="display:flex;gap:6px;" onclick="event.stopPropagation()">' + editBtn + delBtn + '</div>' +
       '</div>';
     }).join('');
   }
@@ -1423,61 +1418,63 @@
     var p = players.find(function(x) { return x.id === pid; });
     if (!p) return;
     var st = calcStats(pid);
-    document.getElementById('m-name').textContent = (p.avatar || '🎲') + ' ' + p.name;
-    
-    // --- Статистика с плашками (как на правильном скриншоте) ---
-    document.getElementById('m-summary').innerHTML = '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:8px;">' +
+    document.getElementById('m-name').textContent = (p.avatar || '🎲') + ' ' + p.name + roleBadge(p.role);
+
+    document.getElementById('m-summary').innerHTML =
+      '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:8px;">' +
         '<span class="badge">Игр: ' + st.played + '</span>' +
         '<span class="badge">Побед: ' + st.wins + '</span>' +
         '<span class="badge">Winrate: ' + st.wr + '%</span>' +
       '</div>' +
-      '<div style="font-size:13px;margin-top:8px;">🎲 Любимая игра: <b>' + st.favText + '</b><br>👑 Коронная игра: <b>' + st.crownText + '</b></div>';
-    
-    // --- Обычные достижения ---
+      '<div style="font-size:13px;margin-bottom:4px;">&#127922; Любимая игра: <b>' + esc(st.favText) + '</b></div>' +
+      '<div style="font-size:13px;">&#128081; Коронная игра: <b>' + esc(st.crownText) + '</b></div>';
+
     var openedCount = 0;
     var html = '';
     ACHS.forEach(function(a) {
       var val = st[a.code] || 0, lvl = 0;
-      if (a.tiers) { for (var t = 0; t < a.tiers.length; t++) { if (val >= a.tiers.at(t)) lvl = t + 1; } } else { lvl = val >= 1 ? 1 : 0; }
+      if (a.tiers) {
+        for (var t = 0; t < a.tiers.length; t++) { if (val >= a.tiers.at(t)) lvl = t + 1; }
+      } else {
+        lvl = val >= 1 ? 1 : 0;
+      }
       var isUnlocked = lvl > 0;
       if (isUnlocked) openedCount++;
 
       var title = a.title;
       var desc = a.desc;
       var progHtml = '';
-      
+
       if (a.tiers) {
         if (isUnlocked) {
-           title = a.title + ' ' + ROMAN.at(lvl);
-           var nextLvl = lvl < a.tiers.length ? a.tiers[lvl] : null;
-           if (nextLvl) {
-               progHtml = '<div class="ach-prog">Прогресс: ' + val + ' / ' + nextLvl + ' (до уровня ' + ROMAN.at(lvl + 1) + ' осталось ' + (nextLvl - val) + ')</div>';
-           } else {
-               progHtml = '<div class="ach-max">Максимальный уровень!</div>';
-           }
-           // ВОТ ИСПРАВЛЕНИЕ: добавляем пройденный рубеж к описанию
-           desc = a.desc + a.tiers[lvl - 1]; 
+          title = a.title + ' ' + ROMAN.at(lvl);
+          var nextLvl = lvl < a.tiers.length ? a.tiers[lvl] : null;
+          if (nextLvl) {
+            progHtml = '<div class="ach-prog">Прогресс: ' + val + ' / ' + nextLvl + ' (до уровня ' + ROMAN.at(lvl + 1) + ' осталось ' + Math.max(0, nextLvl - val) + ')</div>';
+          } else {
+            progHtml = '<div class="ach-max">&#127942; Максимальный уровень достигнут! Легенда клуба</div>';
+          }
+          desc = a.desc + a.tiers[lvl - 1];
         } else {
-           desc = a.desc + '0 / ' + a.tiers[0];
+          desc = a.desc + '0 / ' + a.tiers[0];
         }
       } else if (a.code === 'monopolist' && st.monoName) {
-        desc = 'Побед в ' + st.monoName + ': 10';
+        desc = 'Побед в «' + esc(st.monoName) + '»: 10';
       }
 
       var showDesc = isUnlocked ? desc : 'Информация скрыта до получения';
 
       html += '<div class="ach ' + (isUnlocked ? 'ok' : '') + '">' +
-        '<div style="font-size:24px;">' + (isUnlocked ? a.icon : '🔒') + '</div>' +
+        '<div style="font-size:24px;">' + (isUnlocked ? a.icon : '&#128274;') + '</div>' +
         '<div>' +
           '<div style="font-weight:600;font-size:14px;">' + (isUnlocked ? title : 'Секретное достижение') + '</div>' +
           '<div style="font-size:12px;color:var(--hint);">' + showDesc + '</div>' +
-          progHtml + 
+          progHtml +
         '</div></div>';
     });
     document.getElementById('m-achs').innerHTML = html;
     document.getElementById('m-stats').textContent = 'Открыто достижений: ' + openedCount + ' из ' + ACHS.length;
 
-    // --- Сезонные достижения ---
     var seasonAchs = achs.filter(function(a) { return a.player_id === pid && a.achievement_code.startsWith('season_'); });
     var sHtml = '';
     if (!seasonAchs.length) {
@@ -1485,32 +1482,25 @@
     } else {
       seasonAchs.sort(function(a, b) { return b.achievement_code.localeCompare(a.achievement_code); });
       seasonAchs.forEach(function(a) {
-        var parts = a.achievement_code.split('_');
-        var seasonType = parts[2] || 'winter';
+        var codeParts = a.achievement_code.split('_');
+        var seasonType = codeParts[2] || 'winter';
         var metaParts = (a.meta || '').split('|');
-        var title = metaParts[0] || 'Чемпион сезона';
-        var wins = metaParts[1] || '?';
-        
+        var sTitle = metaParts[0] || 'Чемпион сезона';
+        var sWins = metaParts[1] || '?';
         var map = SEASON_MAP[seasonType] || SEASON_MAP.winter;
+
         sHtml += '<div class="ach-season ' + map.cls + '">' +
           '<div style="font-size:28px;">' + map.icon + '</div>' +
-          '<div><div class="title">' + map.icon + ' Чемпион сезона: ' + title + '</div>' +
-          '<div class="sub">(' + wins + ' побед)</div></div></div>';
+          '<div><div class="title">' + map.icon + ' Чемпион сезона: ' + esc(sTitle) + '</div>' +
+          '<div class="sub">(' + esc(sWins) + ' побед)</div></div></div>';
       });
     }
     document.getElementById('m-season-list').innerHTML = sHtml;
 
-    // Обновляем счетчик на вкладке и открываем
     var seasonTabBtn = document.getElementById('tab-btn-season');
-    seasonTabBtn.innerHTML = 'Сезонные (' + seasonAchs.length + ')';
-    
-    // Если есть сезонные награды — делаем вкладку фиолетовой
-    if (seasonAchs.length > 0) {
-      seasonTabBtn.classList.add('has-season');
-    } else {
-      seasonTabBtn.classList.remove('has-season');
-    }
-    
+    seasonTabBtn.textContent = 'Сезонные (' + seasonAchs.length + ')';
+    seasonTabBtn.classList.toggle('has-season', seasonAchs.length > 0);
+
     switchPlayerTab('regular');
     document.getElementById('p-modal').classList.add('open');
   }

@@ -990,25 +990,45 @@
   }
 
   async function deletePlayer(pid) {
-    if (!isStaff()) return;
     var p = players.find(function(x) { return x.id === pid; });
     if (!p) return;
+    
+    var me = mePlayer();
+    var isMe = me && me.id === p.id;
+    
+    // Защита на уровне логики
+    if (isOwner() && p.role === 'owner') return;
+    if (isStaff() && !isOwner() && (p.role !== 'user' || isMe)) return;
+    if (!isStaff()) return;
+
     if (!confirm('Отправить игрока «' + p.name + '» в архив?')) return;
     await api('players?id=eq.' + pid, 'PATCH', { is_archived: true });
     await reload();
   }
 
   async function savePlayerEdit() {
-    if (!isStaff() || !editingPlayerId) return;
+    if (!editingPlayerId) return;
+    
+    var p = players.find(function(x) { return x.id === editingPlayerId; });
+    if (!p) return;
+    
+    var me = mePlayer();
+    var isMe = me && me.id === p.id;
+    
+    // Если это не я и я не стафф - выходим
+    if (!isMe && !isStaff()) return; 
+
     var nm = document.getElementById('edit-p-name').value.trim();
     if (!nm) return;
-    var p = players.find(function(x) { return x.id === editingPlayerId; });
+    
     var upd = { name: nm, avatar: editingAvatar };
+    
     // Меняем роль ТОЛЬКО если мы владелец И редактируем НЕ владельца
-    if (isOwner() && p && p.role !== 'owner') {
+    if (isOwner() && p.role !== 'owner') {
       var roleChk = document.getElementById('edit-p-admin');
       upd.role = roleChk.checked ? 'admin' : 'user';
     }
+    
     await api('players?id=eq.' + editingPlayerId, 'PATCH', upd);
     document.getElementById('edit-modal').classList.remove('open');
     await reload();
@@ -1348,10 +1368,9 @@
 
   function renderPlayersTab() {
     var box = document.getElementById('players-list');
-    var staff = isStaff();
     
     var addBox = document.getElementById('add-player-box');
-    if (addBox) addBox.style.display = staff ? 'block' : 'none';
+    if (addBox) addBox.style.display = isStaff() ? 'block' : 'none';
 
     box.innerHTML = activePlayers().map(function(p) {
       var st = calcStats(p.id);
@@ -1364,11 +1383,25 @@
         if (lvl > 0) opened++;
       });
 
-      // ИСПРАВЛЕНИЕ ЗДЕСЬ: вызываем openEditModal вместо openEditPlayer
       var me = mePlayer();
       var isMe = me && me.id === p.id;
-      var canEdit = staff || isMe;
-      var editBtn = canEdit ? '<button type="button" class="small" onclick="openEditModal(' + p.id + ')">✏️</button>' : '';      var delBtn = (staff && p.role !== 'owner') ? '<button type="button" class="small" style="color:red;" onclick="deletePlayer(' + p.id + ')">🗑</button>' : '';
+      
+      // Кто может редактировать?
+      // Владелец может всех. Админ может себя и обычных юзеров. Юзер может только себя.
+      var canEdit = false;
+      if (isOwner()) canEdit = true;
+      else if (isStaff()) canEdit = isMe || p.role === 'user';
+      else canEdit = isMe;
+      
+      var editBtn = canEdit ? '<button type="button" class="small" onclick="openEditModal(' + p.id + ')">✏️</button>' : '';
+      
+      // Кто может удалять?
+      // Владелец может всех, кроме себя. Админ может только обычных юзеров, но не себя.
+      var canDelete = false;
+      if (isOwner()) canDelete = p.role !== 'owner';
+      else if (isStaff()) canDelete = p.role === 'user' && !isMe;
+      
+      var delBtn = canDelete ? '<button type="button" class="small" style="color:red;" onclick="deletePlayer(' + p.id + ')">🗑</button>' : '';
       
       var seasonStr = seasonCount > 0 ? ' • 🏆 Сезонов: ' + seasonCount : '';
 

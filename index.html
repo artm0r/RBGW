@@ -351,7 +351,7 @@
             <option value="hard">&#128308; Тяжёлая</option>
           </select>
           <select id="new-game-type" style="margin-bottom:0;">
-            <option value="win_loss">&#127942; Победа / поражение</option>
+            <option value="win_loss">&#9876;&#65039; Победа / поражение</option>
             <option value="points">&#128290; Набор очков</option>
           </select>
         </div>
@@ -379,7 +379,7 @@
         <option value="hard">&#128308; Тяжёлая</option>
       </select>
       <select id="eg-type">
-        <option value="win_loss">&#127942; Победа / поражение</option>
+        <option value="win_loss">&#9876;&#65039; Победа / поражение</option>
         <option value="points">&#128290; Набор очков</option>
       </select>
       <label style="display:flex;align-items:center;gap:8px;font-size:13px;margin-bottom:8px;cursor:pointer;">
@@ -831,7 +831,7 @@
       box.innerHTML = games.map(function(g) {
         var cnt = matches.filter(function(m) { return m.game_id === g.id; }).length;
         var dl = DIFF_LABELS[g.difficulty || 'medium'] || DIFF_LABELS.medium;
-        var tl = g.win_type === 'points' ? '🔢 Очки' : '🏆 Победа/поражение';
+        var tl = g.win_type === 'points' ? '🔢 Очки' : '⚔️ Победа/поражение';
         var sl = g.special_cond ? (' &bull; ⚡ ' + esc(g.special_cond)) : '';
         var btns = staff ? ('<div style="display:flex;gap:6px;"><button type="button" class="small" onclick="openEditGame(' + g.id + ')">&#9999;&#65039;</button><button type="button" class="small" style="color:red;" onclick="deleteGame(' + g.id + ')">&#128465;</button></div>') : '';
         return '<div class="row"><div><b>' + esc(g.name) + '</b><div class="hint">Партий: ' + cnt + ' &bull; ' + dl + ' &bull; ' + tl + sl + '</div></div>' + btns + '</div>';

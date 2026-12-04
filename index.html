@@ -1288,15 +1288,15 @@
     var box = document.getElementById('players-list');
     var staff = isStaff();
     
-    // Показываем или скрываем блок добавления игрока
+    // Показываем блок добавления только для админов/владельцев
     var addBox = document.getElementById('add-player-box');
     if (addBox) addBox.style.display = staff ? 'block' : 'none';
 
+    // Берем только активных игроков (без архива)
     box.innerHTML = activePlayers().map(function(p) {
       var st = calcStats(p.id);
       var seasonCount = achs.filter(function(a) { return a.player_id === p.id && a.achievement_code.startsWith('season_'); }).length;
       
-      // Считаем открытые обычные достижения
       var opened = 0;
       ACHS.forEach(function(a) {
         var val = st[a.code] || 0, lvl = 0;
@@ -1304,7 +1304,8 @@
         if (lvl > 0) opened++;
       });
 
-      var editBtn = staff ? '<button type="button" class="small" onclick="openEditModal(' + p.id + ')">✏️</button>' : '';
+      // Возвращаем правильные названия функций
+      var editBtn = staff ? '<button type="button" class="small" onclick="openEditPlayer(' + p.id + ')">✏️</button>' : '';
       var delBtn = (staff && p.role !== 'owner') ? '<button type="button" class="small" style="color:red;" onclick="deletePlayer(' + p.id + ')">🗑</button>' : '';
       
       var seasonStr = seasonCount > 0 ? ' • 🏆 Сезонов: ' + seasonCount : '';
@@ -1366,13 +1367,15 @@
     var st = calcStats(pid);
     document.getElementById('m-name').textContent = (p.avatar || '🎲') + ' ' + p.name;
     
-    // Саммари (возвращаем нормальный вид)
-    document.getElementById('m-summary').innerHTML = '<div style="display:flex;justify-content:space-between;margin-bottom:8px;"><span>Игр:</span><b>' + st.played + '</b></div>' +
-      '<div style="display:flex;justify-content:space-between;margin-bottom:8px;"><span>Побед:</span><b>' + st.wins + '</b></div>' +
-      '<div style="display:flex;justify-content:space-between;margin-bottom:8px;"><span>Winrate:</span><b>' + st.wr + '%</b></div>' +
+    // --- Статистика с плашками (как на правильном скриншоте) ---
+    document.getElementById('m-summary').innerHTML = '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:8px;">' +
+        '<span class="badge">Игр: ' + st.played + '</span>' +
+        '<span class="badge">Побед: ' + st.wins + '</span>' +
+        '<span class="badge">Winrate: ' + st.wr + '%</span>' +
+      '</div>' +
       '<div style="font-size:13px;margin-top:8px;">🎲 Любимая игра: <b>' + st.favText + '</b><br>👑 Коронная игра: <b>' + st.crownText + '</b></div>';
     
-    // Обычные достижения
+    // --- Обычные достижения ---
     var openedCount = 0;
     var html = '';
     ACHS.forEach(function(a) {
@@ -1385,7 +1388,6 @@
       var desc = a.desc;
       var progHtml = '';
       
-      // Логика для уровневых достижений (как в prod)
       if (a.tiers) {
         if (isUnlocked) {
            title = a.title + ' ' + ROMAN.at(lvl);
@@ -1395,6 +1397,8 @@
            } else {
                progHtml = '<div class="ach-max">Максимальный уровень!</div>';
            }
+           // ВОТ ИСПРАВЛЕНИЕ: добавляем пройденный рубеж к описанию
+           desc = a.desc + a.tiers[lvl - 1]; 
         } else {
            desc = a.desc + '0 / ' + a.tiers[0];
         }
@@ -1402,12 +1406,11 @@
         desc = 'Побед в ' + st.monoName + ': 10';
       }
 
-      // Для обычных достижений, если разблокировано, показываем desc как описание. Если нет - скрываем.
       var showDesc = isUnlocked ? desc : 'Информация скрыта до получения';
 
       html += '<div class="ach ' + (isUnlocked ? 'ok' : '') + '">' +
         '<div style="font-size:24px;">' + (isUnlocked ? a.icon : '🔒') + '</div>' +
-        '<div style="flex:1;">' +
+        '<div>' +
           '<div style="font-weight:600;font-size:14px;">' + (isUnlocked ? title : 'Секретное достижение') + '</div>' +
           '<div style="font-size:12px;color:var(--hint);">' + showDesc + '</div>' +
           progHtml + 
@@ -1416,7 +1419,7 @@
     document.getElementById('m-achs').innerHTML = html;
     document.getElementById('m-stats').textContent = 'Открыто достижений: ' + openedCount + ' из ' + ACHS.length;
 
-    // Сезонные достижения
+    // --- Сезонные достижения ---
     var seasonAchs = achs.filter(function(a) { return a.player_id === pid && a.achievement_code.startsWith('season_'); });
     var sHtml = '';
     if (!seasonAchs.length) {
@@ -1439,10 +1442,9 @@
     }
     document.getElementById('m-season-list').innerHTML = sHtml;
 
-    // Управление вкладками
+    // Обновляем счетчик на вкладке и открываем
     document.getElementById('tab-btn-season').innerHTML = 'Сезонные (' + seasonAchs.length + ')';
     switchPlayerTab('regular');
-    
     document.getElementById('p-modal').classList.add('open');
   }
 

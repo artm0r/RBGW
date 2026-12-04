@@ -953,6 +953,57 @@
     inp.value = ''; await reload();
   }
 
+  // ====== НАЧАЛО ВСТАВКИ ======
+  function renderAvPicker() {
+    var box = document.getElementById('av-picker'); box.innerHTML = '';
+    AVATARS.forEach(function(av) {
+      var b = document.createElement('span');
+      b.className = 'av-opt' + (editingAvatar === av ? ' sel' : '');
+      b.textContent = av;
+      b.onclick = function() { editingAvatar = av; renderAvPicker(); };
+      box.appendChild(b);
+    });
+  }
+
+  function openEditModal(pid) {
+    if (!isStaff()) return;
+    var p = players.find(function(x) { return x.id === pid; });
+    if (!p) return;
+    editingPlayerId = pid;
+    editingAvatar = p.avatar || '🎲';
+    document.getElementById('edit-p-name').value = p.name;
+    renderAvPicker();
+    var roleBox = document.getElementById('role-toggle-box');
+    var roleChk = document.getElementById('edit-p-admin');
+    if (isOwner()) { roleBox.style.display = 'flex'; roleChk.checked = p.role === 'admin'; }
+    else { roleBox.style.display = 'none'; }
+    document.getElementById('edit-modal').classList.add('open');
+  }
+
+  async function deletePlayer(pid) {
+    if (!isStaff()) return;
+    var p = players.find(function(x) { return x.id === pid; });
+    if (!p) return;
+    if (!confirm('Отправить игрока «' + p.name + '» в архив?')) return;
+    await api('players?id=eq.' + pid, 'PATCH', { is_archived: true });
+    await reload();
+  }
+
+  async function savePlayerEdit() {
+    if (!isStaff() || !editingPlayerId) return;
+    var nm = document.getElementById('edit-p-name').value.trim();
+    if (!nm) return;
+    var upd = { name: nm, avatar: editingAvatar };
+    if (isOwner()) {
+      var roleChk = document.getElementById('edit-p-admin');
+      upd.role = roleChk.checked ? 'admin' : 'user';
+    }
+    await api('players?id=eq.' + editingPlayerId, 'PATCH', upd);
+    document.getElementById('edit-modal').classList.remove('open');
+    await reload();
+  }
+  // ====== КОНЕЦ ВСТАВКИ ======
+
   function renderCheck(targetId, presetParts) {
     var box = document.getElementById(targetId || 'p-check'); box.innerHTML = '';
     var list = presetParts ? players.filter(function(p) { return !p.is_archived || presetParts.some(function(x) { return x.player_id === p.id; }); }) : activePlayers();
@@ -1288,11 +1339,9 @@
     var box = document.getElementById('players-list');
     var staff = isStaff();
     
-    // Показываем блок добавления только для админов/владельцев
     var addBox = document.getElementById('add-player-box');
     if (addBox) addBox.style.display = staff ? 'block' : 'none';
 
-    // Берем только активных игроков (без архива)
     box.innerHTML = activePlayers().map(function(p) {
       var st = calcStats(p.id);
       var seasonCount = achs.filter(function(a) { return a.player_id === p.id && a.achievement_code.startsWith('season_'); }).length;
@@ -1304,8 +1353,8 @@
         if (lvl > 0) opened++;
       });
 
-      // Возвращаем правильные названия функций
-      var editBtn = staff ? '<button type="button" class="small" onclick="openEditPlayer(' + p.id + ')">✏️</button>' : '';
+      // ИСПРАВЛЕНИЕ ЗДЕСЬ: вызываем openEditModal вместо openEditPlayer
+      var editBtn = staff ? '<button type="button" class="small" onclick="openEditModal(' + p.id + ')">✏️</button>' : '';
       var delBtn = (staff && p.role !== 'owner') ? '<button type="button" class="small" style="color:red;" onclick="deletePlayer(' + p.id + ')">🗑</button>' : '';
       
       var seasonStr = seasonCount > 0 ? ' • 🏆 Сезонов: ' + seasonCount : '';

@@ -1486,7 +1486,14 @@
   async function delMatch(id) { if (!isStaff() || !confirm('Удалить партию?')) return; await api('matches?id=eq.' + id, 'DELETE'); await reload(); await checkAchs(true); }
 
   function renderPlayersTab() {
-    var box = document.getElementById('players-list'), list = activePlayers(), staff = isStaff(), me = mePlayer();
+    var box = document.getElementById('players-list'), staff = isStaff(), me = mePlayer();
+    var list = activePlayers().slice().sort(function(a, b) {
+      if (me) {
+        if (a.id === me.id) return -1;
+        if (b.id === me.id) return 1;
+      }
+      return 0;
+    });
     var addBox = document.getElementById('add-player-box');
     if (addBox) addBox.style.display = staff ? 'block' : 'none';
 
@@ -1517,11 +1524,15 @@
       var editBtn = canEdit ? '<button type="button" class="small" onclick="openEditModal(' + p.id + ')">&#9999;&#65039;</button>' : '';
       var delBtn = canDelete ? '<button type="button" class="small" style="color:red;" onclick="deletePlayer(' + p.id + ')">&#128465;</button>' : '';
       var seasonStr = seasonCount > 0 ? ' &bull; &#127942; Сезонов: ' + seasonCount : '';
+      var meTag = isMe ? ' <span style="font-size:12px;color:var(--btn);font-weight:600;">(Вы)</span>' : '';
+      var rowStyle = isMe
+        ? 'cursor:pointer;border:1.5px solid var(--btn);background:rgba(59,130,246,0.08);'
+        : 'cursor:pointer;';
 
-      return '<div class="row" style="cursor:pointer;" onclick="openModal(' + p.id + ')">' +
+      return '<div class="row" style="' + rowStyle + '" onclick="openModal(' + p.id + ')">' +
         '<div style="display:flex;align-items:center;gap:8px;">' +
           '<span style="font-size:20px;">' + (p.avatar || '🎲') + '</span>' +
-          '<div><div style="font-weight:600;">' + esc(p.name) + roleBadge(p.role) + '</div>' +
+          '<div><div style="font-weight:600;">' + esc(p.name) + roleBadge(p.role) + meTag + '</div>' +
           '<div class="hint">Достижений: ' + opened + '/' + ACHS.length + seasonStr + '</div></div>' +
         '</div>' +
         '<div style="display:flex;gap:6px;" onclick="event.stopPropagation()">' + editBtn + delBtn + '</div>' +
@@ -1549,7 +1560,7 @@
         '<span class="badge">' + st.wr + '%</span>' +
         '<span class="badge">&#11088; ' + st.pts + '</span>' +
       '</div>' +
-      '<div style="font-size:13px;margin-bottom:4px;">&#127922; Любимая игра: <b>' + esc(st.favText) + '</b></div>' +
+      '<div style="font-size:13px;margin-bottom:4px;">&#10084;&#65039; Любимая игра: <b>' + esc(st.favText) + '</b></div>' +
       '<div style="font-size:13px;">&#128081; Коронная игра: <b>' + esc(st.crownText) + '</b></div>';
 
     var openedCount = 0;

@@ -1501,13 +1501,21 @@
     }).join('');
   }
 
+  function roleProfileBadge(r) {
+    if (r === 'owner') return '<div style="font-size:12px;font-weight:700;color:#eab308;margin-bottom:8px;">&#128142; Владелец клуба</div>';
+    if (r === 'admin') return '<div style="font-size:12px;font-weight:700;color:var(--btn);margin-bottom:8px;">&#128737;&#65039; Администратор</div>';
+    return '<div style="font-size:12px;font-weight:600;color:var(--hint);margin-bottom:8px;">&#127922; Участник клуба</div>';
+  }
+
   function openModal(pid) {
     var p = players.find(function(x) { return x.id === pid; });
     if (!p) return;
     var st = calcStats(pid);
-    document.getElementById('m-name').textContent = (p.avatar || '🎲') + ' ' + p.name + roleBadge(p.role);
+    document.getElementById('m-name').textContent = (p.avatar || '🎲') + ' ' + p.name;
 
     document.getElementById('m-summary').innerHTML =
+      roleProfileBadge(p.role) +
+
       '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:8px;">' +
         '<span class="badge">Игр: ' + st.played + '</span>' +
         '<span class="badge">Побед: ' + st.wins + '</span>' +

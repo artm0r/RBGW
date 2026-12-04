@@ -1867,7 +1867,7 @@
           desc = a.desc + '0 / ' + a.tiers[0];
         }
       } else if (a.code === 'monopolist' && st.monoName) {
-        desc = 'Побед в «' + esc(st.monoName) + '»: 10';
+        title = a.title + ' (' + esc(st.monoName) + ')';
       }
 
       var showDesc = isUnlocked ? desc : 'Информация скрыта до получения';

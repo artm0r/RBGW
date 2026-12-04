@@ -570,7 +570,8 @@
     { code: 'win_easy', icon: '&#129395;', title: 'Душа вечеринки', desc: 'Побед в лёгких играх 🟢: ', tiers: new Array(3, 7, 15, 30, 50) },
     { code: 'win_medium', icon: '&#129517;', title: 'Тактик клуба', desc: 'Побед в средних играх 🟡: ', tiers: new Array(3, 7, 15, 30, 50) },
     { code: 'win_hard', icon: '&#129504;', title: 'Сверхразум', desc: 'Побед в тяжёлых играх 🔴: ', tiers: new Array(3, 7, 15, 30, 50) },
-    { code: 'all_diffs', icon: '&#127917;', title: 'Универсал', desc: 'Победить хотя бы по 1 разу в играх всех 3 сложностей (🟢, 🟡, 🔴)' }
+    { code: 'all_diffs', icon: '&#127917;', title: 'Универсал', desc: 'Победить хотя бы по 1 разу в играх всех 3 сложностей (🟢, 🟡, 🔴)' },
+    { code: 'second_place', icon: '&#129352;', title: 'Вечно второй', desc: 'Занять 2-е место в 10 партиях на очки' }
   ];
 
   async function api(path, method, body) {
@@ -1336,7 +1337,7 @@
     var sorted = matches.slice().sort(function(a, b) { return new Date(a.played_at) - new Date(b.played_at); });
     var pp = parts.filter(function(mp) { return mp.player_id === pid; });
     var pm = sorted.filter(function(m) { return pp.some(function(mp) { return mp.match_id === m.id; }); });
-    var wins = 0, pts = 0, wCur = 0, wMax = 0, lCur = 0, lMax = 0;
+    var wins = 0, pts = 0, secondCnt = 0, wCur = 0, wMax = 0, lCur = 0, lMax = 0;
     var comeback = false, teamWin = false, duelWin = false, kingWin = false, marathon = false;
     var gameWins = {}, gamePlays = {}, monoGameId = null, dayCounts = {};
     var diffWins = { easy: 0, medium: 0, hard: 0 };
@@ -1347,6 +1348,10 @@
       if (dayCounts[dayKey] >= 3) marathon = true;
       gamePlays[m.game_id] = (gamePlays[m.game_id] || 0) + 1;
       var me = pp.find(function(x) { return x.match_id === m.id; });
+      var mGame = games.find(function(g) { return g.id === m.game_id; });
+      if (me && mGame && mGame.win_type === 'points' && me.score != null && me.place === 2) {
+        secondCnt++;
+      }
       if (me && me.is_winner) {
         if (lCur >= 3) comeback = true;
         wins++; wCur++; if (wCur > wMax) wMax = wCur; lCur = 0;
@@ -1381,7 +1386,8 @@
       monopolist: monoGame ? 1 : 0, monoName: monoGame ? monoGame.name : '',
       duelist: duelWin ? 1 : 0, king_hill: kingWin ? 1 : 0, marathon: marathon ? 1 : 0,
       win_easy: diffWins.easy, win_medium: diffWins.medium, win_hard: diffWins.hard,
-      all_diffs: (diffWins.easy >= 1 && diffWins.medium >= 1 && diffWins.hard >= 1) ? 1 : 0
+      all_diffs: (diffWins.easy >= 1 && diffWins.medium >= 1 && diffWins.hard >= 1) ? 1 : 0,
+      second_place: secondCnt >= 10 ? 1 : 0
     };
   }
 

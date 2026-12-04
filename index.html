@@ -202,7 +202,16 @@
       <h2>&#127942; Турнирная таблица</h2>
       <button type="button" class="small filter-btn" id="board-filter-btn" onclick="toggleFilterDrawer('board')">&#127899;&#65039; Фильтры</button>
     </div>
+    <div style="display:flex;gap:6px;margin-bottom:10px;">
+      <button type="button" class="small" id="btn-board-wins" onclick="setBoardMode('wins')" style="flex:1;background:var(--btn);color:#fff;border-color:var(--btn);">&#127942; По победам</button>
+      <button type="button" class="small" id="btn-board-rating" onclick="setBoardMode('rating')" style="flex:1;">&#11088; По рейтингу</button>
+    </div>
     <div id="board-filter-drawer" class="filter-drawer">
+      <select id="filter-season" onchange="renderBoard()">
+        <option value="all">За всё время</option>
+        <option value="current">Текущий сезон</option>
+        <option value="prev">Прошлый сезон</option>
+      </select>
       <select id="filter-diff" onchange="onFilterDiffChange('board')">
         <option value="all">Любая сложность</option>
         <option value="easy">&#128994; Лёгкая</option>
@@ -219,6 +228,7 @@
       <button type="button" class="small" style="width:100%;" onclick="clearBoardFilters()">Сбросить все фильтры</button>
     </div>
     <div id="board-list"></div>
+    <div id="board-rating-hint" class="hint" style="display:none;text-align:center;margin-top:8px;">Очки за победу: &#128994; Лёгкая — 1, &#128993; Средняя — 2, &#128308; Тяжёлая — 3</div>
   </div>
 
   <div id="tab-history" class="tab">
@@ -459,7 +469,40 @@
   var tg = getTgInfo(), chatId = tg.chatId; var userJwt = '';
   var games = [], players = [], matches = [], parts = [], achs = [];
   var selectedBoardPlayers = new Set(), selectedHistPlayers = new Set();
+  var boardMode = 'wins';
   var DIFF_ICONS = { easy: '🟢', medium: '🟡', hard: '🔴' };
+  var DIFF_POINTS = { easy: 1, medium: 2, hard: 3 };
+
+  function getSeasonInfo(which) {
+    var msk = new Date(Date.now() + 3 * 3600000);
+    var y = msk.getUTCFullYear();
+    var m = msk.getUTCMonth() + 1;
+    var feb = function(yr) { return (yr % 4 === 0 && (yr % 100 !== 0 || yr % 400 === 0)) ? '29' : '28'; };
+    var cur, prev;
+    if (m === 12 || m <= 2) {
+      var wy = m === 12 ? y + 1 : y;
+      cur = { label: '❄️ Текущий сезон (Зима ' + wy + ')', start: (wy - 1) + '-11-30T21:00:00Z', end: wy + '-02-' + feb(wy) + 'T21:00:00Z' };
+      prev = { label: '🍂 Прошлый сезон (Осень ' + (wy - 1) + ')', start: (wy - 1) + '-08-31T21:00:00Z', end: (wy - 1) + '-11-30T21:00:00Z' };
+    } else if (m >= 3 && m <= 5) {
+      cur = { label: '🌸 Текущий сезон (Весна ' + y + ')', start: y + '-02-' + feb(y) + 'T21:00:00Z', end: y + '-05-31T21:00:00Z' };
+      prev = { label: '❄️ Прошлый сезон (Зима ' + y + ')', start: (y - 1) + '-11-30T21:00:00Z', end: y + '-02-' + feb(y) + 'T21:00:00Z' };
+    } else if (m >= 6 && m <= 8) {
+      cur = { label: '☀️ Текущий сезон (Лето ' + y + ')', start: y + '-05-31T21:00:00Z', end: y + '-08-31T21:00:00Z' };
+      prev = { label: '🌸 Прошлый сезон (Весна ' + y + ')', start: y + '-02-' + feb(y) + 'T21:00:00Z', end: y + '-05-31T21:00:00Z' };
+    } else {
+      cur = { label: '🍂 Текущий сезон (Осень ' + y + ')', start: y + '-08-31T21:00:00Z', end: y + '-11-30T21:00:00Z' };
+      prev = { label: '☀️ Прошлый сезон (Лето ' + y + ')', start: y + '-05-31T21:00:00Z', end: y + '-08-31T21:00:00Z' };
+    }
+    return which === 'prev' ? prev : cur;
+  }
+
+  function updateSeasonOptions() {
+    var sel = document.getElementById('filter-season');
+    if (!sel) return;
+    sel.options[1].text = getSeasonInfo('current').label;
+    sel.options[2].text = getSeasonInfo('prev').label;
+  }
+
   function diffIcon(d) { return DIFF_ICONS[d || 'medium'] || '🟡'; }
   function gameLabel(g) { return diffIcon(g.difficulty) + ' ' + g.name; }
   var tablePlayers = new Set(), tableElim = new Set(), tableScores = {};
@@ -715,6 +758,7 @@
     var pIds = new Set(players.map(function(p) { return p.id; }));
     achs = (res.at(4) || []).filter(function(a) { return pIds.has(a.player_id); });
 
+    updateSeasonOptions();
     fillFilterGames('board');
     fillFilterGames('hist');
 
@@ -1239,7 +1283,26 @@
 
   function renderBoardChips() { renderChipSet('board-p-chips', selectedBoardPlayers, function() { renderBoardChips(); renderBoard(); }); }
   function renderHistChips() { renderChipSet('hist-p-chips', selectedHistPlayers, function() { renderHistChips(); renderHist(); }); }
+
+  function setBoardMode(mode) {
+    boardMode = mode;
+    var bWins = document.getElementById('btn-board-wins');
+    var bRat = document.getElementById('btn-board-rating');
+    var hint = document.getElementById('board-rating-hint');
+    if (mode === 'wins') {
+      bWins.style.cssText = 'flex:1;background:var(--btn);color:#fff;border-color:var(--btn);';
+      bRat.style.cssText = 'flex:1;';
+      if (hint) hint.style.display = 'none';
+    } else {
+      bRat.style.cssText = 'flex:1;background:var(--btn);color:#fff;border-color:var(--btn);';
+      bWins.style.cssText = 'flex:1;';
+      if (hint) hint.style.display = 'block';
+    }
+    renderBoard();
+  }
+
   function clearBoardFilters() {
+    document.getElementById('filter-season').value = 'all';
     document.getElementById('filter-diff').value = 'all';
     fillFilterGames('board');
     document.getElementById('filter-game').value = 'all';
@@ -1258,25 +1321,52 @@
     return ((g && g.difficulty) ? g.difficulty : 'medium') === df;
   }
 
+  function matchSeasonFilter(playedAt, sf) {
+    if (sf === 'all') return true;
+    var info = getSeasonInfo(sf);
+    var t = new Date(playedAt).getTime();
+    return t >= new Date(info.start).getTime() && t < new Date(info.end).getTime();
+  }
+
   function renderBoard() {
+    var sf = document.getElementById('filter-season').value;
     var df = document.getElementById('filter-diff').value;
     var gf = document.getElementById('filter-game').value;
     var selArr = Array.from(selectedBoardPlayers);
-    updateFilterBtn('board', (df !== 'all' ? 1 : 0) + (gf !== 'all' ? 1 : 0) + (selArr.length ? 1 : 0));
+    updateFilterBtn('board', (sf !== 'all' ? 1 : 0) + (df !== 'all' ? 1 : 0) + (gf !== 'all' ? 1 : 0) + (selArr.length ? 1 : 0));
     var fm = matches.filter(function(m) {
-      return matchDiffFilter(m.game_id, df) && (gf === 'all' || String(m.game_id) === gf) && matchStrictPlayers(m.id, selArr);
+      return matchSeasonFilter(m.played_at, sf) && matchDiffFilter(m.game_id, df) && (gf === 'all' || String(m.game_id) === gf) && matchStrictPlayers(m.id, selArr);
     });
-    var mids = new Set(fm.map(function(m) { return m.id; }));
+    var matchMap = {};
+    fm.forEach(function(m) { matchMap[m.id] = m; });
+    var gameDiffMap = {};
+    games.forEach(function(g) { gameDiffMap[g.id] = g.difficulty || 'medium'; });
+
     var targetPlayers = selArr.length > 0 ? activePlayers().filter(function(p) { return selectedBoardPlayers.has(p.id); }) : activePlayers();
     var st = targetPlayers.map(function(p) {
-      var pp = parts.filter(function(mp) { return mp.player_id === p.id && mids.has(mp.match_id); });
-      var w = pp.filter(function(mp) { return mp.is_winner; }).length;
-      return { id: p.id, name: p.name, avatar: p.avatar || '🎲', played: pp.length, wins: w, wr: pp.length ? Math.round((w / pp.length) * 100) : 0 };
-    }).sort(function(a, b) { return b.wins - a.wins || b.wr - a.wr; });
+      var pp = parts.filter(function(mp) { return mp.player_id === p.id && matchMap[mp.match_id]; });
+      var w = 0, pts = 0;
+      pp.forEach(function(mp) {
+        if (mp.is_winner) {
+          w++;
+          var m = matchMap[mp.match_id];
+          var diff = m ? (gameDiffMap[m.game_id] || 'medium') : 'medium';
+          pts += (DIFF_POINTS[diff] || 2);
+        }
+      });
+      return { id: p.id, name: p.name, avatar: p.avatar || '🎲', played: pp.length, wins: w, pts: pts, wr: pp.length ? Math.round((w / pp.length) * 100) : 0 };
+    }).sort(function(a, b) {
+      if (boardMode === 'rating') return b.pts - a.pts || b.wr - a.wr || b.wins - a.wins;
+      return b.wins - a.wins || b.wr - a.wr;
+    });
+
     var box = document.getElementById('board-list');
     if (!st.length) { box.innerHTML = '<div class="card">Нет данных для выбранных фильтров.</div>'; return; }
     box.innerHTML = st.map(function(s, i) {
-      return '<div class="row"><div><b>#' + (i + 1) + ' ' + esc(s.avatar) + ' ' + esc(s.name) + '</b></div><div style="display:flex;gap:6px;"><span class="badge">Побед: ' + s.wins + '</span><span class="badge">Игр: ' + s.played + '</span><span class="badge">' + s.wr + '%</span></div></div>';
+      var badges = boardMode === 'rating'
+        ? '<span class="badge">&#11088; ' + s.pts + '</span><span class="badge">Игр: ' + s.played + '</span>'
+        : '<span class="badge">Побед: ' + s.wins + '</span><span class="badge">Игр: ' + s.played + '</span><span class="badge">' + s.wr + '%</span>';
+      return '<div class="row"><div><b>#' + (i + 1) + ' ' + esc(s.avatar) + ' ' + esc(s.name) + '</b></div><div style="display:flex;gap:6px;">' + badges + '</div></div>';
     }).join('');
   }
 

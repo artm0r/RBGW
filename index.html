@@ -1125,7 +1125,7 @@
     var sorted = matches.slice().sort(function(a, b) { return new Date(a.played_at) - new Date(b.played_at); });
     var pp = parts.filter(function(mp) { return mp.player_id === pid; });
     var pm = sorted.filter(function(m) { return pp.some(function(mp) { return mp.match_id === m.id; }); });
-    var wins = 0, wCur = 0, wMax = 0, lCur = 0, lMax = 0;
+    var wins = 0, pts = 0, wCur = 0, wMax = 0, lCur = 0, lMax = 0;
     var comeback = false, teamWin = false, duelWin = false, kingWin = false, marathon = false;
     var gameWins = {}, gamePlays = {}, monoGameId = null, dayCounts = {};
     var diffWins = { easy: 0, medium: 0, hard: 0 };
@@ -1140,7 +1140,9 @@
         if (lCur >= 3) comeback = true;
         wins++; wCur++; if (wCur > wMax) wMax = wCur; lCur = 0;
         var mGame = games.find(function(g) { return g.id === m.game_id; });
-        var df = (mGame && mGame.difficulty) ? mGame.difficulty : 'medium'; diffWins[df] = (diffWins[df] || 0) + 1;
+        var df = (mGame && mGame.difficulty) ? mGame.difficulty : 'medium';
+        diffWins[df] = (diffWins[df] || 0) + 1;
+        pts += (DIFF_POINTS[df] || 2);
         gameWins[m.game_id] = (gameWins[m.game_id] || 0) + 1;
         if (gameWins[m.game_id] >= 10 && !monoGameId) monoGameId = m.game_id;
         if (mpAll.filter(function(x) { return x.is_winner; }).length >= 2) teamWin = true;
@@ -1154,12 +1156,12 @@
       var gid = Number(gidStr), pCnt = gamePlays[gid], wCnt = gameWins[gid] || 0;
       if (pCnt > favCnt) { favCnt = pCnt; favId = gid; }
       var wr = Math.round((wCnt / pCnt) * 100);
-      if (wCnt > 0 && (wr > crownWr || (wr === crownWr && pCnt > (gamePlays[crownId] || 0)))) { crownWr = wr; crownId = gid; }
+      if (wCnt >= 5 && (wr > crownWr || (wr === crownWr && pCnt > (gamePlays[crownId] || 0)))) { crownWr = wr; crownId = gid; }
     });
     var favGame = favId ? games.find(function(g) { return g.id === favId; }) : null;
     var crownGame = crownId ? games.find(function(g) { return g.id === crownId; }) : null;
     return {
-      played: pm.length, wins: wins, wr: pm.length ? Math.round((wins / pm.length) * 100) : 0,
+      played: pm.length, wins: wins, pts: pts, wr: pm.length ? Math.round((wins / pm.length) * 100) : 0,
       favText: favGame ? (favGame.name + ' (' + favCnt + ' игр)') : '—',
       crownText: crownGame ? (crownGame.name + ' (' + crownWr + '%)') : '—',
       soul: pm.length, first_win: wins >= 1 ? 1 : 0, gm: wins,
@@ -1515,11 +1517,11 @@
 
     document.getElementById('m-summary').innerHTML =
       roleProfileBadge(p.role) +
-
-      '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:8px;">' +
+      '<div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px;">' +
         '<span class="badge">Игр: ' + st.played + '</span>' +
         '<span class="badge">Побед: ' + st.wins + '</span>' +
-        '<span class="badge">Winrate: ' + st.wr + '%</span>' +
+        '<span class="badge">' + st.wr + '%</span>' +
+        '<span class="badge">&#11088; ' + st.pts + '</span>' +
       '</div>' +
       '<div style="font-size:13px;margin-bottom:4px;">&#127922; Любимая игра: <b>' + esc(st.favText) + '</b></div>' +
       '<div style="font-size:13px;">&#128081; Коронная игра: <b>' + esc(st.crownText) + '</b></div>';

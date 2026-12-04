@@ -220,8 +220,12 @@
       </select>
       <select id="filter-game" onchange="renderBoard()"><option value="all">Все настольные игры</option></select>
       <div class="filter-block">
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
-          <span class="hint">Строгий состав игроков:</span>
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;gap:6px;">
+          <span class="hint">Состав:</span>
+          <div style="display:flex;gap:4px;">
+            <button type="button" class="small" id="board-comp-strict" onclick="setCompMode('board','strict')" style="padding:4px 8px;font-size:12px;background:var(--btn);color:#fff;border-color:var(--btn);">Только они</button>
+            <button type="button" class="small" id="board-comp-any" onclick="setCompMode('board','any')" style="padding:4px 8px;font-size:12px;">И другие</button>
+          </div>
         </div>
         <div id="board-p-chips"></div>
       </div>
@@ -245,8 +249,12 @@
       </select>
       <select id="hist-game" onchange="renderHist()"><option value="all">Все настольные игры</option></select>
       <div class="filter-block">
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
-          <span class="hint">Строгий состав игроков:</span>
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;gap:6px;">
+          <span class="hint">Состав:</span>
+          <div style="display:flex;gap:4px;">
+            <button type="button" class="small" id="hist-comp-strict" onclick="setCompMode('hist','strict')" style="padding:4px 8px;font-size:12px;background:var(--btn);color:#fff;border-color:var(--btn);">Только они</button>
+            <button type="button" class="small" id="hist-comp-any" onclick="setCompMode('hist','any')" style="padding:4px 8px;font-size:12px;">И другие</button>
+          </div>
         </div>
         <div id="hist-p-chips"></div>
       </div>
@@ -470,6 +478,7 @@
   var games = [], players = [], matches = [], parts = [], achs = [];
   var selectedBoardPlayers = new Set(), selectedHistPlayers = new Set();
   var boardMode = 'wins';
+  var compMode = { board: 'strict', hist: 'strict' };
   var DIFF_ICONS = { easy: '🟢', medium: '🟡', hard: '🔴' };
   var DIFF_POINTS = { easy: 1, medium: 2, hard: 3 };
 
@@ -1303,18 +1312,34 @@
     renderBoard();
   }
 
+  function setCompMode(scope, mode) {
+    compMode[scope] = mode;
+    var bStrict = document.getElementById(scope + '-comp-strict');
+    var bAny = document.getElementById(scope + '-comp-any');
+    var activeStyle = 'padding:4px 8px;font-size:12px;background:var(--btn);color:#fff;border-color:var(--btn);';
+    var normalStyle = 'padding:4px 8px;font-size:12px;';
+    if (bStrict && bAny) {
+      bStrict.style.cssText = mode === 'strict' ? activeStyle : normalStyle;
+      bAny.style.cssText = mode === 'any' ? activeStyle : normalStyle;
+    }
+    if (scope === 'board') renderBoard(); else renderHist();
+  }
+
   function clearBoardFilters() {
     document.getElementById('filter-season').value = 'all';
     document.getElementById('filter-diff').value = 'all';
     fillFilterGames('board');
     document.getElementById('filter-game').value = 'all';
-    selectedBoardPlayers.clear(); renderBoardChips(); renderBoard();
+    selectedBoardPlayers.clear(); renderBoardChips();
+    setCompMode('board', 'strict');
   }
 
-  function matchStrictPlayers(mId, selArr) {
+  function matchPlayersFilter(mId, selArr, mode) {
     if (!selArr.length) return true;
     var mPlayers = parts.filter(function(mp) { return mp.match_id === mId; }).map(function(mp) { return mp.player_id; });
-    return mPlayers.length === selArr.length && selArr.every(function(pid) { return mPlayers.indexOf(pid) !== -1; });
+    var hasAllSelected = selArr.every(function(pid) { return mPlayers.indexOf(pid) !== -1; });
+    if (mode === 'any') return hasAllSelected;
+    return mPlayers.length === selArr.length && hasAllSelected;
   }
 
   function matchDiffFilter(gId, df) {
@@ -1337,7 +1362,7 @@
     var selArr = Array.from(selectedBoardPlayers);
     updateFilterBtn('board', (sf !== 'all' ? 1 : 0) + (df !== 'all' ? 1 : 0) + (gf !== 'all' ? 1 : 0) + (selArr.length ? 1 : 0));
     var fm = matches.filter(function(m) {
-      return matchSeasonFilter(m.played_at, sf) && matchDiffFilter(m.game_id, df) && (gf === 'all' || String(m.game_id) === gf) && matchStrictPlayers(m.id, selArr);
+      return matchSeasonFilter(m.played_at, sf) && matchDiffFilter(m.game_id, df) && (gf === 'all' || String(m.game_id) === gf) && matchPlayersFilter(m.id, selArr, compMode.board);
     });
     var matchMap = {};
     fm.forEach(function(m) { matchMap[m.id] = m; });
@@ -1378,7 +1403,8 @@
     document.getElementById('hist-game').value = 'all';
     document.getElementById('hist-from').value = '';
     document.getElementById('hist-to').value = '';
-    selectedHistPlayers.clear(); renderHistChips(); renderHist();
+    selectedHistPlayers.clear(); renderHistChips();
+    setCompMode('hist', 'strict');
   }
 
   function sortWinnersFirst(mp) { return mp.slice().sort(function(a, b) { return (b.is_winner ? 1 : 0) - (a.is_winner ? 1 : 0); }); }
@@ -1391,7 +1417,7 @@
     var fm = matches.filter(function(m) {
       if (!matchDiffFilter(m.game_id, df)) return false;
       if (gf !== 'all' && String(m.game_id) !== gf) return false;
-      if (!matchStrictPlayers(m.id, selArr)) return false;
+      if (!matchPlayersFilter(m.id, selArr, compMode.hist)) return false;
       var mDay = new Date(m.played_at).toISOString().slice(0, 10);
       if (dFrom && mDay < dFrom) return false;
       if (dTo && mDay > dTo) return false;

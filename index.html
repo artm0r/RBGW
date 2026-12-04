@@ -966,7 +966,11 @@
   }
 
   function openEditModal(pid) {
-    if (!isStaff()) return;
+    var p = players.find(function(x) { return x.id === pid; });
+    if (!p) return;
+    var me = mePlayer();
+    var isMe = me && me.id === p.id;
+    if (!isMe && (!isStaff() || p.role === 'owner')) return;
     var p = players.find(function(x) { return x.id === pid; });
     if (!p) return;
     editingPlayerId = pid;
@@ -975,8 +979,13 @@
     renderAvPicker();
     var roleBox = document.getElementById('role-toggle-box');
     var roleChk = document.getElementById('edit-p-admin');
-    if (isOwner()) { roleBox.style.display = 'flex'; roleChk.checked = p.role === 'admin'; }
-    else { roleBox.style.display = 'none'; }
+    // Показываем галочку ТОЛЬКО если мы владелец И редактируем НЕ владельца
+    if (isOwner() && p.role !== 'owner') { 
+      roleBox.style.display = 'flex'; 
+      roleChk.checked = p.role === 'admin'; 
+    } else { 
+      roleBox.style.display = 'none'; 
+    }
     document.getElementById('edit-modal').classList.add('open');
   }
 
@@ -993,8 +1002,10 @@
     if (!isStaff() || !editingPlayerId) return;
     var nm = document.getElementById('edit-p-name').value.trim();
     if (!nm) return;
+    var p = players.find(function(x) { return x.id === editingPlayerId; });
     var upd = { name: nm, avatar: editingAvatar };
-    if (isOwner()) {
+    // Меняем роль ТОЛЬКО если мы владелец И редактируем НЕ владельца
+    if (isOwner() && p && p.role !== 'owner') {
       var roleChk = document.getElementById('edit-p-admin');
       upd.role = roleChk.checked ? 'admin' : 'user';
     }
@@ -1354,8 +1365,10 @@
       });
 
       // ИСПРАВЛЕНИЕ ЗДЕСЬ: вызываем openEditModal вместо openEditPlayer
-      var editBtn = staff ? '<button type="button" class="small" onclick="openEditModal(' + p.id + ')">✏️</button>' : '';
-      var delBtn = (staff && p.role !== 'owner') ? '<button type="button" class="small" style="color:red;" onclick="deletePlayer(' + p.id + ')">🗑</button>' : '';
+      var me = mePlayer();
+      var isMe = me && me.id === p.id;
+      var canEdit = staff || isMe;
+      var editBtn = canEdit ? '<button type="button" class="small" onclick="openEditModal(' + p.id + ')">✏️</button>' : '';      var delBtn = (staff && p.role !== 'owner') ? '<button type="button" class="small" style="color:red;" onclick="deletePlayer(' + p.id + ')">🗑</button>' : '';
       
       var seasonStr = seasonCount > 0 ? ' • 🏆 Сезонов: ' + seasonCount : '';
 

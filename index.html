@@ -1135,7 +1135,9 @@
     if (pl === 1) return '🥇';
     if (pl === 2) return '🥈';
     if (pl === 3) return '🥉';
-    return pl + ' место';
+    return '🏅';
+  }
+
   }
 
   function recalcPlacesPreview(boxId) {
@@ -1451,7 +1453,7 @@
         if (!p) return '';
         var mention = p.username ? '@' + esc(p.username) : esc(p.name);
         if (s.is_winner) mention = '<b>' + mention + '</b>';
-        var medal = s.place === 1 ? '🥇' : (s.place === 2 ? '🥈' : (s.place === 3 ? '🥉' : (s.place + '.')));
+        var medal = placeMedal(s.place);
         var specTag = s.is_special ? (' (⚡ ' + (specCond || 'спец-условие') + ')') : '';
         return medal + ' ' + mention + ' — ' + pluralPts(s.score) + specTag;
       }).filter(Boolean);
@@ -1667,14 +1669,14 @@
     if (!fm.length) { box.innerHTML = '<div class="card">Партий не найдено.</div>'; return; }
     box.innerHTML = fm.map(function(m) {
       var g = games.find(function(x) { return x.id === m.game_id; }), mp = sortWinnersFirst(parts.filter(function(x) { return x.match_id === m.id; }));
-      var isPoints = g && g.win_type === 'points';
+      var hasScores = g && g.win_type === 'points' && mp.some(function(x) { return x.score != null; });
       var d = new Date(m.played_at).toLocaleDateString('ru-RU', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
       var pt = '';
-      if (isPoints) {
+      if (hasScores) {
         pt = mp.map(function(x) {
           var pl = players.find(function(p) { return p.id === x.player_id; });
           var nm = pl ? esc(pl.name) : '';
-          var med = x.place === 1 ? '🥇' : (x.place === 2 ? '🥈' : (x.place === 3 ? '🥉' : (x.place + '.')));
+          var med = placeMedal(x.place || 4);
           var sc = x.score != null ? (' (' + x.score + ')') : '';
           var sp = x.is_special ? ' ⚡' : '';
           return x.is_winner ? '<b>' + med + ' ' + nm + sc + sp + '</b>' : (med + ' ' + nm + sc + sp);
@@ -1695,8 +1697,8 @@
 
   function openViewMatch(mid) {
     var m = matches.find(function(x) { return x.id === mid; }), g = games.find(function(x) { return x.id === m.game_id; });
-    var isPoints = g && g.win_type === 'points';
     var mp = sortWinnersFirst(parts.filter(function(x) { return x.match_id === mid; }));
+    var hasScores = g && g.win_type === 'points' && mp.some(function(x) { return x.score != null; });
     document.getElementById('vm-game').textContent = '🎲 ' + (g ? g.name : 'Партия');
     var dStr = new Date(m.played_at).toLocaleString('ru-RU', { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' });
     var diffStr = g ? (DIFF_LABELS[g.difficulty || 'medium'] || DIFF_LABELS.medium) : '';
@@ -1706,9 +1708,9 @@
       var nm = pl ? esc((pl.avatar || '🎲') + ' ' + pl.name) : 'Игрок';
       var specNote = (x.is_special && g && g.special_cond) ? ('<div class="hint" style="color:#a855f7;">&#9889; ' + esc(g.special_cond) + '</div>') : (x.is_special ? '<div class="hint" style="color:#a855f7;">&#9889; Спец-условие</div>' : '');
       var rightCol = '';
-      if (isPoints) {
-        var med = x.place === 1 ? '🥇' : (x.place === 2 ? '🥈' : (x.place === 3 ? '🥉' : (x.place + ' место')));
-        rightCol = '<div style="text-align:right;"><span style="font-size:16px;font-weight:700;">' + med + '</span><div class="hint">' + pluralPts(x.score || 0) + '</div></div>';
+      if (hasScores) {
+        var med = placeMedal(x.place || 4);
+        rightCol = '<div style="text-align:right;"><span style="font-size:18px;">' + med + '</span><div class="hint">' + pluralPts(x.score || 0) + '</div></div>';
       } else {
         rightCol = '<span style="font-size:18px;">' + (x.is_winner ? '&#127942;' : '&#128128;') + '</span>';
       }

@@ -77,9 +77,13 @@
     .timer-disp.alarm { color: #ef4444; }
     .calc-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 8px 0 12px; }
     .calc-btn { padding: 12px; border-radius: 10px; border: 1px solid var(--brd); background: var(--sec); color: var(--txt); font-size: 18px; font-weight: 600; cursor: pointer; }
-    .elim-out { text-decoration: line-through; opacity: 0.45; }
+    .team-card { background: var(--sec); border-radius: 12px; padding: 10px 12px; margin-bottom: 8px; border-left: 4px solid var(--btn); }
+    .team-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+    .elim-card { display: flex; align-items: center; justify-content: space-between; padding: 9px 12px; background: var(--sec); border-radius: 10px; margin-bottom: 6px; cursor: pointer; border: 1.5px solid transparent; transition: all 0.15s; }
+    .elim-card.out { opacity: 0.48; background: var(--bg); border-color: var(--brd); }
+    .elim-card.out .elim-name { text-decoration: line-through; }
+    .elim-card.win { opacity: 1; border-color: #eab308; background: rgba(234, 179, 8, 0.12); }
     .wheel-wrap { position: relative; width: 230px; height: 230px; margin: 12px auto 14px; }
-    .wheel-ptr { position: absolute; top: -11px; left: 50%; transform: translateX(-50%); width: 0; height: 0; border-left: 11px solid transparent; border-right: 11px solid transparent; border-top: 20px solid var(--txt); z-index: 5; filter: drop-shadow(0 2px 3px rgba(0,0,0,0.4)); }
     .wheel-svg { width: 100%; height: 100%; border-radius: 50%; box-shadow: 0 6px 20px rgba(0,0,0,0.22); border: 3px solid var(--brd); transition: transform 2.4s cubic-bezier(0.15, 0.85, 0.2, 1); display: block; }
     .wheel-p-row { display: flex; align-items: center; justify-content: space-between; padding: 9px 12px; background: var(--sec); border-radius: 10px; margin-bottom: 6px; cursor: pointer; border: 1.5px solid transparent; transition: all 0.15s; }
     .wheel-p-row:active { transform: scale(0.98); }
@@ -212,17 +216,13 @@
     </div>
 
     <div class="card">
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:8px;">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">
         <button type="button" class="small" onclick="spinFirstTable()">&#127922; Кто первый</button>
-        <button type="button" class="small" onclick="spinElimTable()">&#128165; Выбывание</button>
-        <button type="button" class="small" onclick="makeTeamsTable()">&#9876;&#65039; Команды</button>
         <button type="button" class="small" onclick="openWheelModal()">&#127905; Колесо цветов</button>
+        <button type="button" class="small" onclick="openTeamsModal()">&#9876;&#65039; Команды</button>
+        <button type="button" class="small" onclick="openElimModal()">&#128165; Выбывание</button>
       </div>
-      <div id="table-rand-box" class="roulette" style="display:none;"></div>
-      <div id="table-elim-bar" style="display:none;justify-content:space-between;align-items:center;margin-top:6px;">
-        <span class="hint" id="table-elim-info"></span>
-        <button type="button" class="small" onclick="resetElimTable()">Сбросить</button>
-      </div>
+      <div id="table-rand-box" class="roulette" style="display:none;margin-top:8px;margin-bottom:0;"></div>
     </div>
 
     <div class="card">
@@ -540,6 +540,42 @@
         <svg id="wheel-svg" class="wheel-svg" viewBox="0 0 200 200"></svg>
       </div>
       <div id="wheel-players-list"></div>
+    </div>
+  </div>
+
+  <div id="teams-modal" class="modal" onclick="if(event.target===this)this.classList.remove('open')">
+    <div class="modal-box">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+        <h3>&#9876;&#65039; Команды</h3>
+        <button type="button" class="small" onclick="document.getElementById('teams-modal').classList.remove('open')">X</button>
+      </div>
+      <div style="display:flex;align-items:center;justify-content:space-between;background:var(--sec);padding:8px 10px;border-radius:10px;margin-bottom:10px;">
+        <span style="font-size:13px;font-weight:600;">Количество команд:</span>
+        <div style="display:flex;gap:6px;">
+          <button type="button" class="small" id="tm-cnt-2" onclick="setTeamsCount(2)">2</button>
+          <button type="button" class="small" id="tm-cnt-3" onclick="setTeamsCount(3)">3</button>
+          <button type="button" class="small" id="tm-cnt-4" onclick="setTeamsCount(4)">4</button>
+        </div>
+      </div>
+      <div id="teams-slots-box" style="margin-bottom:10px;"></div>
+      <button type="button" class="primary" style="margin-bottom:10px;" onclick="shuffleTeamsModal()">&#127922; Сформировать команды</button>
+      <div id="teams-result-box"></div>
+    </div>
+  </div>
+
+  <div id="elim-modal" class="modal" onclick="if(event.target===this && !elimSpinning)this.classList.remove('open')">
+    <div class="modal-box">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+        <h3>&#128165; Арена выбывания</h3>
+        <button type="button" class="small" onclick="if(!elimSpinning)document.getElementById('elim-modal').classList.remove('open')">X</button>
+      </div>
+      <div id="elim-drum-box" class="roulette" style="margin-bottom:10px;">Нажмите «Выбить игрока»</div>
+      <div style="display:flex;gap:8px;margin-bottom:10px;">
+        <button type="button" class="primary" id="elim-spin-btn" style="flex:2;" onclick="spinElimModal()">&#128165; Выбить игрока</button>
+        <button type="button" class="small" style="flex:1;" onclick="resetElimModal()">&#128260; Сброс</button>
+      </div>
+      <div class="hint" style="margin-bottom:6px;">Нажмите на игрока, чтобы выбить или вернуть вручную:</div>
+      <div id="elim-players-list"></div>
     </div>
   </div>
 
@@ -1039,16 +1075,14 @@
   }
 
   function tableSelectAll() { activePlayers().forEach(function(p) { tablePlayers.add(p.id); }); renderTableTab(); }
-  function tableClearAll() { tablePlayers.clear(); tableElim = []; document.getElementById('table-rand-box').style.display = 'none'; document.getElementById('table-elim-bar').style.display = 'none'; renderTableTab(); }
+  function tableClearAll() { tablePlayers.clear(); tableElim = []; document.getElementById('table-rand-box').style.display = 'none'; renderTableTab(); }
   function getTableList() { return activePlayers().filter(function(p) { return tablePlayers.has(p.id); }); }
 
   function spinFirstTable() {
     var pool = getTableList();
     if (pool.length < 2) return alert('Выберите минимум 2 игроков за столом!');
     if (spinTimer) clearInterval(spinTimer);
-    tableElim = []; renderTableScores();
     var box = document.getElementById('table-rand-box');
-    document.getElementById('table-elim-bar').style.display = 'none';
     box.style.display = 'block'; box.classList.remove('done');
     var ticks = 0;
     spinTimer = setInterval(function() {
@@ -1059,58 +1093,231 @@
     }, 80);
   }
 
-  function spinElimTable() {
+  var TEAM_THEMES = [
+    { name: 'Команда 1 (Синие)', icon: '&#128309;', color: '#3b82f6' },
+    { name: 'Команда 2 (Красные)', icon: '&#128308;', color: '#ef4444' },
+    { name: 'Команда 3 (Зелёные)', icon: '&#128994;', color: '#22c55e' },
+    { name: 'Команда 4 (Жёлтые)', icon: '&#128993;', color: '#eab308' }
+  ];
+  var teamsCount = 2, teamSlots = [], teamsResult = [];
+
+  function openTeamsModal() {
     var pool = getTableList();
     if (pool.length < 2) return alert('Выберите минимум 2 игроков за столом!');
+    var maxT = Math.min(4, pool.length);
+    if (teamsCount > maxT) teamsCount = maxT;
+    if (teamsCount < 2) teamsCount = 2;
+    var sum = teamSlots.reduce(function(a, b) { return a + b; }, 0);
+    if (teamSlots.length !== teamsCount || sum !== pool.length) {
+      distributeTeamSlots(pool.length, teamsCount);
+      teamsResult = [];
+    }
+    renderTeamsModal();
+    document.getElementById('teams-modal').classList.add('open');
+  }
+
+  function distributeTeamSlots(totalPlayers, cnt) {
+    var base = Math.floor(totalPlayers / cnt);
+    var rem = totalPlayers % cnt;
+    teamSlots = [];
+    for (var i = 0; i < cnt; i++) {
+      teamSlots.push(base + (i < rem ? 1 : 0));
+    }
+  }
+
+  function setTeamsCount(cnt) {
+    var pool = getTableList();
+    if (pool.length < cnt) return alert('Для ' + cnt + ' команд нужно минимум ' + cnt + ' игроков!');
+    teamsCount = cnt;
+    distributeTeamSlots(pool.length, cnt);
+    teamsResult = [];
+    renderTeamsModal();
+  }
+
+  function changeTeamSlot(idx, delta) {
+    var pool = getTableList();
+    var total = pool.length;
+    var nextVal = teamSlots[idx] + delta;
+    if (nextVal < 1 || nextVal > total - (teamsCount - 1)) return;
+
+    if (delta > 0) {
+      var donor = -1;
+      for (var step = 1; step < teamsCount; step++) {
+        var cand = (idx + step) % teamsCount;
+        if (teamSlots[cand] > 1) { donor = cand; break; }
+      }
+      if (donor === -1) return;
+      teamSlots[idx]++;
+      teamSlots[donor]--;
+    } else {
+      var rec = (idx + 1) % teamsCount;
+      teamSlots[idx]--;
+      teamSlots[rec]++;
+    }
+    teamsResult = [];
+    renderTeamsModal();
+  }
+
+  function shuffleTeamsModal() {
+    var pool = getTableList().slice();
+    if (pool.length < 2) return;
+    for (var i = pool.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1));
+      var t = pool[i]; pool[i] = pool[j]; pool[j] = t;
+    }
+    teamsResult = [];
+    var cursor = 0;
+    for (var k = 0; k < teamsCount; k++) {
+      var sz = teamSlots[k];
+      teamsResult.push(pool.slice(cursor, cursor + sz));
+      cursor += sz;
+    }
+    var sdk = window.Telegram && window.Telegram.WebApp;
+    if (sdk && sdk.HapticFeedback) sdk.HapticFeedback.impactOccurred('medium');
+    renderTeamsModal();
+  }
+
+  function renderTeamsModal() {
+    var pool = getTableList();
+    [2, 3, 4].forEach(function(n) {
+      var btn = document.getElementById('tm-cnt-' + n);
+      if (!btn) return;
+      btn.disabled = pool.length < n;
+      btn.style.cssText = teamsCount === n ? 'background:var(--btn);color:#fff;border-color:var(--btn);font-weight:700;' : '';
+    });
+
+    var slotsBox = document.getElementById('teams-slots-box');
+    slotsBox.innerHTML = teamSlots.map(function(sz, i) {
+      var th = TEAM_THEMES[i];
+      return '<div style="display:flex;justify-content:space-between;align-items:center;padding:6px 10px;background:var(--sec);border-radius:10px;margin-bottom:6px;">' +
+        '<span style="font-size:13px;font-weight:600;">' + th.icon + ' ' + th.name + '</span>' +
+        '<div style="display:flex;align-items:center;gap:8px;">' +
+          '<button type="button" class="small" style="padding:3px 9px;" onclick="changeTeamSlot(' + i + ',-1)"' + (sz <= 1 ? ' disabled' : '') + '>&#8722;</button>' +
+          '<b style="min-width:44px;text-align:center;font-size:13px;">' + sz + ' чел.</b>' +
+          '<button type="button" class="small" style="padding:3px 9px;" onclick="changeTeamSlot(' + i + ',1)"' + (sz >= pool.length - (teamsCount - 1) ? ' disabled' : '') + '>+</button>' +
+        '</div>' +
+      '</div>';
+    }).join('');
+
+    var resBox = document.getElementById('teams-result-box');
+    if (!teamsResult.length) {
+      resBox.innerHTML = '<p class="hint" style="text-align:center;padding:8px 0;">Настройте размеры и нажмите «Сформировать команды»</p>';
+      return;
+    }
+    resBox.innerHTML = teamsResult.map(function(members, i) {
+      var th = TEAM_THEMES[i];
+      var mHtml = members.map(function(p) {
+        return '<span class="badge" style="margin:0 4px 4px 0;display:inline-block;">' + (p.avatar || '🎲') + ' ' + esc(p.name) + '</span>';
+      }).join('');
+      return '<div class="team-card" style="border-left-color:' + th.color + ';">' +
+        '<div class="team-head"><b>' + th.icon + ' ' + th.name + '</b><span class="hint">' + members.length + ' чел.</span></div>' +
+        '<div>' + mHtml + '</div>' +
+      '</div>';
+    }).join('');
+  }
+
+  var elimSpinning = false, elimLastOut = null;
+
+  function openElimModal() {
+    var pool = getTableList();
+    if (pool.length < 2) return alert('Выберите минимум 2 игроков за столом!');
+    var poolIds = new Set(pool.map(function(p) { return p.id; }));
+    tableElim = tableElim.filter(function(id) { return poolIds.has(id); });
+    if (elimLastOut && !poolIds.has(elimLastOut)) elimLastOut = null;
+    renderElimModal();
+    document.getElementById('elim-modal').classList.add('open');
+  }
+
+  function resetElimModal() {
+    if (elimSpinning) return;
+    tableElim = [];
+    elimLastOut = null;
+    renderElimModal();
+  }
+
+  function toggleElimPlayerManual(pid) {
+    if (elimSpinning) return;
+    var pool = getTableList();
+    var idx = tableElim.indexOf(pid);
+    if (idx !== -1) {
+      tableElim.splice(idx, 1);
+      if (elimLastOut === pid) elimLastOut = tableElim.length ? tableElim[tableElim.length - 1] : null;
+    } else {
+      var alive = pool.filter(function(p) { return tableElim.indexOf(p.id) === -1; });
+      if (alive.length <= 1) return alert('Должен остаться хотя бы один победитель!');
+      tableElim.push(pid);
+      elimLastOut = pid;
+    }
+    renderElimModal();
+  }
+
+  function spinElimModal() {
+    if (elimSpinning) return;
+    var pool = getTableList();
     var alive = pool.filter(function(p) { return tableElim.indexOf(p.id) === -1; });
-    if (alive.length <= 1) return alert('Игра на выбывание завершена! Нажмите «Сбросить».');
-    if (spinTimer) clearInterval(spinTimer);
-    var box = document.getElementById('table-rand-box'), bar = document.getElementById('table-elim-bar');
-    box.style.display = 'block'; box.classList.remove('done'); bar.style.display = 'flex';
+    if (alive.length <= 1) return alert('Арена завершена! Нажмите «Сброс», чтобы начать заново.');
+
+    elimSpinning = true;
+    renderElimModal();
+    var drum = document.getElementById('elim-drum-box');
+    drum.classList.remove('done');
     var ticks = 0;
-    spinTimer = setInterval(function() {
-      var rnd = alive.at(Math.floor(Math.random() * alive.length));
-      box.innerHTML = (rnd.avatar || '🎲') + ' ' + esc(rnd.name);
+    var timer = setInterval(function() {
+      var rnd = alive[Math.floor(Math.random() * alive.length)];
+      drum.innerHTML = (rnd.avatar || '🎲') + ' ' + esc(rnd.name);
       ticks++;
       if (ticks >= 16) {
-        clearInterval(spinTimer); spinTimer = null;
+        clearInterval(timer);
         if (tableElim.indexOf(rnd.id) === -1) tableElim.push(rnd.id);
-        box.classList.add('done');
-        var left = pool.filter(function(p) { return tableElim.indexOf(p.id) === -1; });
-        var chain = tableElim.map(function(id, idx) {
-          var pl = pool.find(function(x) { return x.id === id; });
-          return pl ? ((idx + 1) + '. ' + (pl.avatar || '🎲') + ' ' + esc(pl.name)) : '';
-        }).filter(Boolean).join(' &rarr; ');
-
-        if (left.length === 1) {
-          var win = left.at(0);
-          box.innerHTML = '<div style="font-size:17px;color:var(--hint);margin-bottom:6px;">&#128165; Выбывает: ' + (rnd.avatar || '🎲') + ' ' + esc(rnd.name) + '</div>' +
-            '<div>&#127942; Победитель: ' + (win.avatar || '🎲') + ' ' + esc(win.name) + '</div>';
-          document.getElementById('table-elim-info').innerHTML = 'Выбыли: ' + chain;
-        } else {
-          box.innerHTML = '&#128165; Выбывает: ' + (rnd.avatar || '🎲') + ' ' + esc(rnd.name);
-          document.getElementById('table-elim-info').innerHTML = 'Осталось: ' + left.length + ' из ' + pool.length + (chain ? '<br>Выбыли: ' + chain : '');
-        }
-        renderTableScores();
+        elimLastOut = rnd.id;
+        elimSpinning = false;
+        var sdk = window.Telegram && window.Telegram.WebApp;
+        if (sdk && sdk.HapticFeedback) sdk.HapticFeedback.impactOccurred('medium');
+        renderElimModal();
       }
     }, 80);
   }
 
-  function resetElimTable() { tableElim = []; document.getElementById('table-rand-box').style.display = 'none'; document.getElementById('table-elim-bar').style.display = 'none'; renderTableScores(); }
+  function renderElimModal() {
+    var pool = getTableList();
+    var left = pool.filter(function(p) { return tableElim.indexOf(p.id) === -1; });
+    var drum = document.getElementById('elim-drum-box');
+    var spinBtn = document.getElementById('elim-spin-btn');
 
-  function makeTeamsTable() {
-    var pool = getTableList().slice();
-    if (pool.length < 2) return alert('Выберите минимум 2 игроков за столом!');
-    if (spinTimer) { clearInterval(spinTimer); spinTimer = null; }
-    tableElim = []; renderTableScores();
-    for (var i = pool.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = pool.at(i); pool[i] = pool.at(j); pool[j] = t; }
-    var mid = Math.ceil(pool.length / 2);
-    var t1 = pool.slice(0, mid).map(function(p) { return (p.avatar || '🎲') + ' ' + p.name; }).join(', ');
-    var t2 = pool.slice(mid).map(function(p) { return (p.avatar || '🎲') + ' ' + p.name; }).join(', ');
-    var box = document.getElementById('table-rand-box');
-    document.getElementById('table-elim-bar').style.display = 'none';
-    box.style.display = 'block'; box.classList.add('done');
-    box.innerHTML = '<div style="font-size:14px;text-align:left;"><b>&#128309; Команда 1:</b> ' + t1 + '<br><br><b>&#128308; Команда 2:</b> ' + t2 + '</div>';
+    if (!elimSpinning) {
+      if (left.length === 1 && pool.length >= 2) {
+        var win = left[0];
+        var lastPl = elimLastOut ? pool.find(function(x) { return x.id === elimLastOut; }) : null;
+        drum.classList.add('done');
+        drum.innerHTML = (lastPl ? ('<div style="font-size:15px;color:var(--hint);margin-bottom:6px;">&#128165; Выбывает: ' + (lastPl.avatar || '🎲') + ' ' + esc(lastPl.name) + '</div>') : '') +
+          '<div>&#127942; Победитель: ' + (win.avatar || '🎲') + ' ' + esc(win.name) + '</div>';
+      } else if (elimLastOut) {
+        var outPl = pool.find(function(x) { return x.id === elimLastOut; });
+        drum.classList.add('done');
+        drum.innerHTML = '&#128165; Выбывает: ' + (outPl ? ((outPl.avatar || '🎲') + ' ' + esc(outPl.name)) : '');
+      } else {
+        drum.classList.remove('done');
+        drum.textContent = 'Нажмите «Выбить игрока»';
+      }
+    }
+
+    if (spinBtn) spinBtn.disabled = elimSpinning || left.length <= 1;
+
+    var listBox = document.getElementById('elim-players-list');
+    var isFinished = left.length === 1 && pool.length >= 2;
+    listBox.innerHTML = pool.map(function(p) {
+      var outIdx = tableElim.indexOf(p.id);
+      var isOut = outIdx !== -1;
+      var isWin = !isOut && isFinished;
+      var cls = 'elim-card' + (isOut ? ' out' : '') + (isWin ? ' win' : '');
+      var badge = isWin
+        ? '<span class="badge" style="color:#eab308;">&#127942; Победитель</span>'
+        : (isOut ? '<span class="badge">#' + (outIdx + 1) + ' выбыл</span>' : '<span class="badge" style="color:var(--btn);">В игре</span>');
+      return '<div class="' + cls + '" onclick="toggleElimPlayerManual(' + p.id + ')">' +
+        '<span class="elim-name"><b>' + (p.avatar || '🎲') + ' ' + esc(p.name) + '</b></span>' +
+        badge +
+      '</div>';
+    }).join('');
   }
 
   var WHEEL_PALETTE = [
@@ -1130,9 +1337,7 @@
     var pool = getTableList();
     if (pool.length < 2) return alert('Выберите минимум 2 игроков за столом!');
     if (spinTimer) { clearInterval(spinTimer); spinTimer = null; }
-    tableElim = []; renderTableScores();
     document.getElementById('table-rand-box').style.display = 'none';
-    document.getElementById('table-elim-bar').style.display = 'none';
 
     var needReset = !wheelSlices.length && !Object.keys(wheelAssigned).length;
     var poolIds = new Set(pool.map(function(p) { return p.id; }));
@@ -1291,9 +1496,8 @@
     }
     box.innerHTML = pool.map(function(p) {
       var sc = tableScores[p.id] || 0;
-      var cls = tableElim.indexOf(p.id) !== -1 ? ' class="elim-out"' : '';
       return '<div class="p-row" style="cursor:pointer;" onclick="openCalc(' + p.id + ')">' +
-        '<span' + cls + '>' + (p.avatar || '🎲') + ' ' + esc(p.name) + '</span>' +
+        '<span>' + (p.avatar || '🎲') + ' ' + esc(p.name) + '</span>' +
         '<div style="display:flex;align-items:center;gap:8px;"><b style="font-size:16px;">' + sc + '</b><span class="small">&#129518;</span></div></div>';
     }).join('');
 

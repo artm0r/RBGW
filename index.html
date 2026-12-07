@@ -382,6 +382,13 @@
         <span style="font-size:14px;font-weight:600;">&#128737;&#65039; Администратор комнаты</span>
       </label>
       <button type="button" class="primary" onclick="savePlayerEdit()">Сохранить изменения</button>
+
+      <div id="merge-player-box" style="display:none;margin-top:14px;padding-top:12px;border-top:1px solid var(--brd);">
+        <div style="font-size:13px;font-weight:700;margin-bottom:4px;">&#128279; Привязать к реальному игроку</div>
+        <div class="hint" style="margin-bottom:8px;">Перенесёт все партии этого профиля в аккаунт Telegram и удалит дубль.</div>
+        <select id="merge-target-sel" style="margin-bottom:8px;"></select>
+        <button type="button" class="small" id="merge-btn" style="width:100%;padding:10px;font-weight:600;border-color:var(--btn);color:var(--btn);" onclick="mergeManualPlayer()">Объединить с реальным игроком</button>
+      </div>
     </div>
   </div>
 
@@ -1170,8 +1177,61 @@
     } else { 
       roleBox.style.display = 'none'; 
     }
+
+    var mergeBox = document.getElementById('merge-player-box');
+    var mergeSel = document.getElementById('merge-target-sel');
+    var realTgPlayers = activePlayers().filter(function(x) { return Boolean(x.tg_user_id) && x.id !== p.id; });
+    if (isStaff() && !p.tg_user_id && realTgPlayers.length > 0) {
+      mergeSel.innerHTML = '<option value="">Выберите аккаунт Telegram...</option>';
+      realTgPlayers.forEach(function(rp) {
+        var uTag = rp.username ? (' (@' + rp.username + ')') : '';
+        mergeSel.add(new Option((rp.avatar || '🎲') + ' ' + rp.name + uTag, rp.id));
+      });
+      mergeBox.style.display = 'block';
+    } else {
+      mergeBox.style.display = 'none';
+    }
     
     document.getElementById('edit-modal').classList.add('open');
+  }
+
+  async function mergeManualPlayer() {
+    if (!isStaff() || !editingPlayerId) return;
+    var manualP = players.find(function(x) { return x.id === editingPlayerId; });
+    if (!manualP || manualP.tg_user_id) return;
+
+    var targetId = Number(document.getElementById('merge-target-sel').value);
+    if (!targetId) return alert('Выберите реального игрока из списка!');
+    var realP = players.find(function(x) { return x.id === targetId; });
+    if (!realP) return;
+
+    var mParts = parts.filter(function(mp) { return mp.player_id === manualP.id; });
+    var msg = 'Перенести все партии (' + mParts.length + ') игрока «' + manualP.name + '» в реальный аккаунт «' + realP.name + '» и удалить ручную карточку?\n\nЭто действие нельзя отменить.';
+    if (!confirm(msg)) return;
+
+    var btn = document.getElementById('merge-btn');
+    btn.disabled = true; btn.textContent = 'Объединяем...';
+    try {
+      var realMatchIds = new Set(parts.filter(function(mp) { return mp.player_id === realP.id; }).map(function(mp) { return mp.match_id; }));
+      for (var i = 0; i < mParts.length; i++) {
+        var row = mParts.at(i);
+        if (realMatchIds.has(row.match_id)) {
+          await api('match_participants?id=eq.' + row.id, 'DELETE');
+        } else {
+          await api('match_participants?id=eq.' + row.id, 'PATCH', { player_id: realP.id });
+        }
+      }
+      await api('player_achievements?player_id=eq.' + manualP.id, 'DELETE');
+      await api('players?id=eq.' + manualP.id, 'DELETE');
+      document.getElementById('edit-modal').classList.remove('open');
+      await reload();
+      await checkAchs(true);
+      alert('✅ Профили успешно объединены!');
+    } catch (e) {
+      alert('Ошибка объединения: ' + e.message);
+    } finally {
+      btn.disabled = false; btn.textContent = 'Объединить с реальным игроком';
+    }
   }
 
   async function deletePlayer(pid) {

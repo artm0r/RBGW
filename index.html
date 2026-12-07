@@ -16,7 +16,10 @@
     button.primary { width: 100%; padding: 13px; border: none; border-radius: 12px; background: var(--btn); color: #fff; font-size: 16px; font-weight: 600; cursor: pointer; }
     button.small { padding: 6px 12px; border-radius: 8px; border: 1px solid var(--brd); background: var(--bg); color: var(--txt); font-size: 13px; cursor: pointer; white-space: nowrap; }
     .row { display: flex; align-items: center; justify-content: space-between; padding: 10px 12px; background: var(--sec); border-radius: 12px; margin-bottom: 8px; }
-    .p-row { display: flex; align-items: center; justify-content: space-between; padding: 10px; background: var(--bg); border-radius: 10px; margin-bottom: 6px; }
+    .p-row { display: flex; align-items: center;    .p-row { display: flex; align-items: center; justify-content: space-between; padding: 10px; background: var(--bg); border-radius: 10px; margin-bottom: 6px; border: 1.5px solid transparent; transition: all 0.15s; }
+    .p-row.pick { cursor: pointer; opacity: 0.72; }
+    .p-row.pick.play { opacity: 1; border-color: var(--btn); background: rgba(59, 130, 246, 0.1); }
+    .p-row.pick.play .p-name { font-weight: 700; color: var(--btn); }
     .badge { background: var(--bg); padding: 4px 8px; border-radius: 8px; font-weight: 600; font-size: 13px; }
     .t-btn { padding: 6px 10px; border-radius: 8px; border: 1px solid var(--brd); background: var(--sec); color: var(--hint); font-size: 13px; font-weight: 600; cursor: pointer; }
     .t-btn.play { background: #3b82f6; color: #fff; border-color: #3b82f6; }
@@ -271,21 +274,27 @@
   </div>
 
   <div id="tab-players" class="tab">
-    <h2>&#128101; Игроки компании</h2>
-    <div class="card" id="owner-pass-box" style="display:none;">
-      <div style="font-size:13px;font-weight:600;margin-bottom:6px;">🔑 Гостевой код (для друзей вне чата)</div>
-      <div class="inline" style="margin-bottom:4px;">
-        <input type="text" id="room-guest-pass" placeholder="Не задан (вход только для чата)">
-        <button type="button" class="small" onclick="saveRoomPassword()">Сохранить</button>
-      </div>
-      <div class="hint" id="room-pass-status">Если поле пустое — войти могут только участники группы.</div>
+    <div class="tab-head">
+      <h2>&#128101; Игроки компании</h2>
+      <button type="button" class="small filter-btn" id="players-manage-btn" style="display:none;" onclick="togglePlayersManage()">&#9881;&#65039; Управление</button>
     </div>
-    
-    <!-- БЛОК ДОБАВЛЕНИЯ ИГРОКА -->
-    <div class="card" id="add-player-box" style="display:none;">
-      <div class="inline" style="margin-bottom:0;">
-        <input type="text" id="new-player" placeholder="Имя нового друга...">
-        <button type="button" class="small" onclick="addPlayer()">+ Добавить</button>
+
+    <div id="players-manage-drawer" class="filter-drawer">
+      <div style="margin-bottom:12px;">
+        <div style="font-size:13px;font-weight:600;margin-bottom:6px;">&#10133; Добавить игрока вручную</div>
+        <div class="inline" style="margin-bottom:0;">
+          <input type="text" id="new-player" placeholder="Имя нового друга...">
+          <button type="button" class="small" onclick="addPlayer()">+ Добавить</button>
+        </div>
+      </div>
+
+      <div>
+        <div style="font-size:13px;font-weight:600;margin-bottom:6px;">&#128273; Гостевой код (для друзей вне чата)</div>
+        <div class="inline" style="margin-bottom:4px;">
+          <input type="text" id="room-guest-pass" placeholder="Не задан (вход только для чата)">
+          <button type="button" class="small" onclick="saveRoomPassword()">Сохранить</button>
+        </div>
+        <div class="hint" id="room-pass-status">Если поле пустое — войти могут только участники группы.</div>
       </div>
     </div>
 
@@ -535,7 +544,7 @@
 
   function diffIcon(d) { return DIFF_ICONS[d || 'medium'] || '🟡'; }
   function gameLabel(g) { return diffIcon(g.difficulty) + ' ' + g.name; }
-  var tablePlayers = new Set(), tableElim = new Set(), tableScores = {};
+  var tablePlayers = new Set(), tableElim = [], tableScores = {};
   var calcTargetPid = null, clockMode = 'sw', clockSec = 0, clockInitSec = 60, clockTimer = null;
   var editingPlayerId = null, editingAvatar = '🎲', editingMatchId = null, editingGameId = null, spinTimer = null;
   var AVATARS = ['🎲', '🦊', '🐺', '🐻', '🐯', '🦁', '🐸', '🦉', '🐉', '🧙‍♂️', '👑', '🤖', '👻', '🔥', '🎯', '🃏'];
@@ -710,10 +719,15 @@
     checkAchs(true);
   }
 
+  function togglePlayersManage() {
+    var dr = document.getElementById('players-manage-drawer');
+    var btn = document.getElementById('players-manage-btn');
+    var isOpen = dr.classList.toggle('open');
+    if (btn) btn.classList.toggle('active', isOpen);
+  }
+
   async function loadRoomPassword() {
-    var box = document.getElementById('owner-pass-box');
-    if (!isOwner()) { box.style.display = 'none'; return; }
-    box.style.display = 'block';
+    if (!isStaff()) return;
     try {
       var rows = await api('room_settings?chat_id=eq.' + encodeURIComponent(chatId));
       document.getElementById('room-guest-pass').value = (rows.length && rows.at(0).guest_password) ? rows.at(0).guest_password : '';
@@ -721,7 +735,7 @@
   }
 
   async function saveRoomPassword() {
-    if (!isOwner()) return;
+    if (!isStaff()) return;
     var val = document.getElementById('room-guest-pass').value.trim();
     var st = document.getElementById('room-pass-status');
     try {
@@ -892,8 +906,10 @@
       sp.className = 'chip' + (tablePlayers.has(p.id) ? ' sel' : '');
       sp.textContent = (p.avatar || '🎲') + ' ' + p.name;
       sp.onclick = function() {
-        if (tablePlayers.has(p.id)) { tablePlayers.delete(p.id); tableElim.delete(p.id); }
-        else tablePlayers.add(p.id);
+        if (tablePlayers.has(p.id)) {
+          tablePlayers.delete(p.id);
+          tableElim = tableElim.filter(function(id) { return id !== p.id; });
+        } else tablePlayers.add(p.id);
         renderTableTab();
       };
       box.appendChild(sp);
@@ -902,7 +918,7 @@
   }
 
   function tableSelectAll() { activePlayers().forEach(function(p) { tablePlayers.add(p.id); }); renderTableTab(); }
-  function tableClearAll() { tablePlayers.clear(); tableElim.clear(); document.getElementById('table-rand-box').style.display = 'none'; document.getElementById('table-elim-bar').style.display = 'none'; renderTableTab(); }
+  function tableClearAll() { tablePlayers.clear(); tableElim = []; document.getElementById('table-rand-box').style.display = 'none'; document.getElementById('table-elim-bar').style.display = 'none'; renderTableTab(); }
   function getTableList() { return activePlayers().filter(function(p) { return tablePlayers.has(p.id); }); }
 
   function spinFirstTable() {
@@ -915,16 +931,16 @@
     var ticks = 0;
     spinTimer = setInterval(function() {
       var rnd = pool.at(Math.floor(Math.random() * pool.length));
-      box.innerHTML = (rnd.avatar || '🎲') + ' ' + rnd.name;
+      box.innerHTML = (rnd.avatar || '🎲') + ' ' + esc(rnd.name);
       ticks++;
-      if (ticks >= 16) { clearInterval(spinTimer); spinTimer = null; box.classList.add('done'); box.innerHTML = '&#127922; Первым ходит: ' + (rnd.avatar || '🎲') + ' ' + rnd.name; }
+      if (ticks >= 16) { clearInterval(spinTimer); spinTimer = null; box.classList.add('done'); box.innerHTML = '&#127922; Первым ходит: ' + (rnd.avatar || '🎲') + ' ' + esc(rnd.name); }
     }, 80);
   }
 
   function spinElimTable() {
     var pool = getTableList();
     if (pool.length < 2) return alert('Выберите минимум 2 игроков за столом!');
-    var alive = pool.filter(function(p) { return !tableElim.has(p.id); });
+    var alive = pool.filter(function(p) { return tableElim.indexOf(p.id) === -1; });
     if (alive.length <= 1) return alert('Игра на выбывание завершена! Нажмите «Сбросить».');
     if (spinTimer) clearInterval(spinTimer);
     var box = document.getElementById('table-rand-box'), bar = document.getElementById('table-elim-bar');
@@ -932,20 +948,33 @@
     var ticks = 0;
     spinTimer = setInterval(function() {
       var rnd = alive.at(Math.floor(Math.random() * alive.length));
-      box.innerHTML = (rnd.avatar || '🎲') + ' ' + rnd.name;
+      box.innerHTML = (rnd.avatar || '🎲') + ' ' + esc(rnd.name);
       ticks++;
       if (ticks >= 16) {
-        clearInterval(spinTimer); spinTimer = null; tableElim.add(rnd.id); box.classList.add('done');
-        var left = pool.filter(function(p) { return !tableElim.has(p.id); });
-        if (left.length === 1) box.innerHTML = '&#127942; Победитель: ' + (left.at(0).avatar || '🎲') + ' ' + left.at(0).name;
-        else box.innerHTML = '&#128165; Выбывает: ' + (rnd.avatar || '🎲') + ' ' + rnd.name;
-        document.getElementById('table-elim-info').textContent = 'Осталось: ' + left.length + ' из ' + pool.length;
+        clearInterval(spinTimer); spinTimer = null;
+        if (tableElim.indexOf(rnd.id) === -1) tableElim.push(rnd.id);
+        box.classList.add('done');
+        var left = pool.filter(function(p) { return tableElim.indexOf(p.id) === -1; });
+        var chain = tableElim.map(function(id, idx) {
+          var pl = pool.find(function(x) { return x.id === id; });
+          return pl ? ((idx + 1) + '. ' + (pl.avatar || '🎲') + ' ' + esc(pl.name)) : '';
+        }).filter(Boolean).join(' &rarr; ');
+
+        if (left.length === 1) {
+          var win = left.at(0);
+          box.innerHTML = '<div style="font-size:17px;color:var(--hint);margin-bottom:6px;">&#128165; Выбывает: ' + (rnd.avatar || '🎲') + ' ' + esc(rnd.name) + '</div>' +
+            '<div>&#127942; Победитель: ' + (win.avatar || '🎲') + ' ' + esc(win.name) + '</div>';
+          document.getElementById('table-elim-info').innerHTML = 'Выбыли: ' + chain;
+        } else {
+          box.innerHTML = '&#128165; Выбывает: ' + (rnd.avatar || '🎲') + ' ' + esc(rnd.name);
+          document.getElementById('table-elim-info').innerHTML = 'Осталось: ' + left.length + ' из ' + pool.length + (chain ? '<br>Выбыли: ' + chain : '');
+        }
         renderTableScores();
       }
     }, 80);
   }
 
-  function resetElimTable() { tableElim.clear(); document.getElementById('table-rand-box').style.display = 'none'; document.getElementById('table-elim-bar').style.display = 'none'; renderTableScores(); }
+  function resetElimTable() { tableElim = []; document.getElementById('table-rand-box').style.display = 'none'; document.getElementById('table-elim-bar').style.display = 'none'; renderTableScores(); }
 
   function makeTeamsTable() {
     var pool = getTableList().slice();
@@ -964,7 +993,7 @@
     if (!pool.length) { box.innerHTML = '<p class="hint">Выберите игроков сверху</p>'; return; }
     box.innerHTML = pool.map(function(p) {
       var sc = tableScores[p.id] || 0;
-      var cls = tableElim.has(p.id) ? ' class="elim-out"' : '';
+      var cls = tableElim.indexOf(p.id) !== -1 ? ' class="elim-out"' : '';
       return '<div class="p-row" style="cursor:pointer;" onclick="openCalc(' + p.id + ')">' +
         '<span' + cls + '>' + (p.avatar || '🎲') + ' ' + p.name + '</span>' +
         '<div style="display:flex;align-items:center;gap:8px;"><b style="font-size:16px;">' + sc + '</b><span class="small">&#129518;</span></div></div>';
@@ -1145,7 +1174,7 @@
     var active = [];
     box.querySelectorAll('.p-row').forEach(function(r) {
       var tag = r.querySelector('.place-tag');
-      if (!r.querySelector('.bp').classList.contains('play')) {
+      if (!r.classList.contains('play')) {
         if (tag) tag.textContent = '';
         return;
       }
@@ -1181,7 +1210,7 @@
     var isPoints = gameObj && gameObj.win_type === 'points';
     var res = [];
     document.querySelectorAll('#' + boxId + ' .p-row').forEach(function(r) {
-      if (!r.querySelector('.bp').classList.contains('play')) return;
+      if (!r.classList.contains('play')) return;
       var pid = Number(r.dataset.id);
       var isSpec = Boolean(r.querySelector('.bs') && r.querySelector('.bs').classList.contains('spec'));
       if (isPoints) {
@@ -1208,6 +1237,25 @@
     return res;
   }
 
+  function setAllCheckPlayers(boxId, selectAll) {
+    var box = document.getElementById(boxId);
+    if (!box) return;
+    box.querySelectorAll('.p-row').forEach(function(r) {
+      if (selectAll) {
+        r.classList.add('play');
+      } else {
+        r.classList.remove('play');
+        var inp = r.querySelector('.score-inp');
+        if (inp) inp.value = '';
+        var bw = r.querySelector('.bw');
+        if (bw) bw.classList.remove('win');
+        var bs = r.querySelector('.bs');
+        if (bs) bs.classList.remove('spec');
+      }
+    });
+    recalcPlacesPreview(boxId);
+  }
+
   function renderCheck(targetId, presetParts) {
     var boxId = targetId || 'p-check';
     var box = document.getElementById(boxId); box.innerHTML = '';
@@ -1215,6 +1263,18 @@
     var g = games.find(function(x) { return String(x.id) === String(selGid); });
     var isPoints = g && g.win_type === 'points';
     var hasSpec = Boolean(g && g.special_cond);
+
+    var list = presetParts ? players.filter(function(p) { return !p.is_archived || presetParts.some(function(x) { return x.player_id === p.id; }); }) : activePlayers();
+    if (!list.length) { box.innerHTML = '<p class="hint">Добавьте игроков во вкладке «Игроки»</p>'; return; }
+
+    var head = document.createElement('div');
+    head.style.cssText = 'display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;';
+    head.innerHTML = '<span class="hint">Кто играл? (нажмите на игрока)</span>' +
+      '<div style="display:flex;gap:6px;">' +
+        '<button type="button" class="small" style="padding:4px 8px;font-size:12px;" onclick="setAllCheckPlayers(\'' + boxId + '\',true)">Все</button>' +
+        '<button type="button" class="small" style="padding:4px 8px;font-size:12px;" onclick="setAllCheckPlayers(\'' + boxId + '\',false)">Сброс</button>' +
+      '</div>';
+    box.appendChild(head);
 
     if (hasSpec) {
       var info = document.createElement('div');
@@ -1224,17 +1284,19 @@
       box.appendChild(info);
     }
 
-    var list = presetParts ? players.filter(function(p) { return !p.is_archived || presetParts.some(function(x) { return x.player_id === p.id; }); }) : activePlayers();
-    if (!list.length) { box.innerHTML += '<p class="hint">Добавьте игроков во вкладке «Игроки»</p>'; return; }
-
     list.forEach(function(p) {
       var prev = presetParts ? presetParts.find(function(x) { return x.player_id === p.id; }) : null;
-      var row = document.createElement('div'); row.className = 'p-row'; row.dataset.id = p.id;
-      var span = document.createElement('span'); span.textContent = (p.avatar || '🎲') + ' ' + p.name;
-      var btns = document.createElement('div'); btns.style.cssText = 'display:flex;align-items:center;gap:5px;';
+      var row = document.createElement('div');
+      row.className = 'p-row pick' + (prev ? ' play' : '');
+      row.dataset.id = p.id;
 
-      var b1 = document.createElement('button'); b1.type = 'button'; b1.className = 't-btn bp' + (prev ? ' play' : ''); b1.textContent = 'Играл';
-      btns.appendChild(b1);
+      var span = document.createElement('span');
+      span.className = 'p-name';
+      span.textContent = (p.avatar || '🎲') + ' ' + p.name;
+
+      var btns = document.createElement('div');
+      btns.style.cssText = 'display:flex;align-items:center;gap:5px;';
+      btns.onclick = function(e) { e.stopPropagation(); };
 
       var bSpec = null;
       if (hasSpec) {
@@ -1253,15 +1315,15 @@
         inp.value = (prev && prev.score != null) ? String(prev.score) : '';
         inp.oninput = function() {
           this.value = this.value.replace(/[^0-9-]/g, '').replace(/(?!^)-/g, '');
-          if (this.value !== '') b1.classList.add('play');
+          if (this.value !== '') row.classList.add('play');
           recalcPlacesPreview(boxId);
         };
         var pTag = document.createElement('span');
         pTag.className = 'place-tag';
 
-        b1.onclick = function() {
-          b1.classList.toggle('play');
-          if (!b1.classList.contains('play')) {
+        row.onclick = function() {
+          row.classList.toggle('play');
+          if (!row.classList.contains('play')) {
             inp.value = '';
             if (bSpec) bSpec.classList.remove('spec');
           }
@@ -1270,7 +1332,7 @@
         if (bSpec) {
           bSpec.onclick = function() {
             bSpec.classList.toggle('spec');
-            if (bSpec.classList.contains('spec')) b1.classList.add('play');
+            if (bSpec.classList.contains('spec')) row.classList.add('play');
             recalcPlacesPreview(boxId);
           };
         }
@@ -1278,24 +1340,28 @@
         if (bSpec) btns.appendChild(bSpec);
         btns.appendChild(pTag);
       } else {
-        var b2 = document.createElement('button'); b2.type = 'button'; b2.className = 't-btn bw' + (prev && prev.is_winner ? ' win' : ''); b2.textContent = 'Победа';
-        b1.onclick = function() {
-          b1.classList.toggle('play');
-          if (!b1.classList.contains('play')) {
+        var b2 = document.createElement('button');
+        b2.type = 'button';
+        b2.className = 't-btn bw' + (prev && prev.is_winner ? ' win' : '');
+        b2.textContent = 'Победа';
+
+        row.onclick = function() {
+          row.classList.toggle('play');
+          if (!row.classList.contains('play')) {
             b2.classList.remove('win');
             if (bSpec) bSpec.classList.remove('spec');
           }
         };
         b2.onclick = function() {
           b2.classList.toggle('win');
-          if (b2.classList.contains('win')) b1.classList.add('play');
+          if (b2.classList.contains('win')) row.classList.add('play');
           else if (bSpec) bSpec.classList.remove('spec');
         };
         if (bSpec) {
           bSpec.onclick = function() {
             bSpec.classList.toggle('spec');
             if (bSpec.classList.contains('spec')) {
-              b1.classList.add('play');
+              row.classList.add('play');
               b2.classList.add('win');
             }
           };
@@ -1694,8 +1760,9 @@
         }).join(', ');
       }
       var nt = m.notes ? '<div class="hint" style="margin-top:6px;font-style:italic;">&#128221; ' + esc(m.notes) + '</div>' : '';
-      var btns = staff ? ('<button type="button" class="small" onclick="openEditMatch(' + m.id + ')">&#9999;&#65039;</button><button type="button" class="small" style="color:red;" onclick="delMatch(' + m.id + ')">&#128465;</button>') : '';
-      return '<div class="card" style="cursor:pointer;" onclick="openViewMatch(' + m.id + ')"><div style="display:flex;justify-content:space-between;align-items:center;"><b>' + (g ? esc(gameLabel(g)) : 'Игра') + '</b><div style="display:flex;gap:6px;align-items:center;" onclick="event.stopPropagation()"><span class="hint">' + d + '</span>' + btns + '</div></div><div style="font-size:14px;margin-top:4px;">' + pt + '</div>' + nt + '</div>';
+      var btns = staff ? ('<button type="button" class="small" onclick="event.stopPropagation();openEditMatch(' + m.id + ')">&#9999;&#65039;</button><button type="button" class="small" style="color:red;" onclick="event.stopPropagation();delMatch(' + m.id + ')">&#128465;</button>') : '';
+      return '<div class="card" style="cursor:pointer;" onclick="openViewMatch(' + m.id + ')"><div style="display:flex;justify-content:space-between;align-items:center;"><b>' + (g ? esc(gameLabel(g)) : 'Игра') + '</b><div style="display:flex;gap:6px;align-items:center;"><span class="hint">' + d + '</span>' + btns + '</div></div><div style="font-size:14px;margin-top:4px;">' + pt + '</div>' + nt + '</div>';
+
     }).join('');
   }
 
@@ -1768,8 +1835,10 @@
       }
       return 0;
     });
-    var addBox = document.getElementById('add-player-box');
-    if (addBox) addBox.style.display = staff ? 'block' : 'none';
+    var mngBtn = document.getElementById('players-manage-btn');
+    var mngDrawer = document.getElementById('players-manage-drawer');
+    if (mngBtn) mngBtn.style.display = staff ? 'inline-block' : 'none';
+    if (!staff && mngDrawer) mngDrawer.classList.remove('open');
 
     if (!list.length) {
       box.innerHTML = '<div class="card">Игроков пока нет.</div>';
@@ -1826,8 +1895,13 @@
     var st = calcStats(pid);
     document.getElementById('m-name').textContent = (p.avatar || '🎲') + ' ' + p.name;
 
+    var accStatus = p.tg_user_id
+      ? '<div class="hint" style="margin-bottom:8px;">&#128241; Реальный аккаунт (Telegram)</div>'
+      : '<div class="hint" style="margin-bottom:8px;">&#128221; Добавлен вручную</div>';
+
     document.getElementById('m-summary').innerHTML =
       roleProfileBadge(p.role) +
+      accStatus +
       '<div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px;">' +
         '<span class="badge">Игр: ' + st.played + '</span>' +
         '<span class="badge">Побед: ' + st.wins + '</span>' +

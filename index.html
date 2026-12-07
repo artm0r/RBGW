@@ -10,6 +10,11 @@
     @media (prefers-color-scheme: dark) { :root { --bg: #18181b; --sec: #27272a; --txt: #f4f4f5; --hint: #a1a1aa; --btn: #3b82f6; } }
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, sans-serif; }
     body { background: var(--bg); color: var(--txt); padding: 14px 14px 85px; }
+    #splash-screen { position: fixed; inset: 0; background: radial-gradient(circle at center, #15243b 0%, #0b1320 100%); z-index: 9999; display: flex; flex-direction: column; align-items: center; justify-content: center; transition: opacity 0.35s ease, visibility 0.35s ease; }
+    #splash-screen.hide { opacity: 0; visibility: hidden; pointer-events: none; }
+    .splash-logo { width: 150px; height: 150px; border-radius: 32px; object-fit: cover; box-shadow: 0 12px 35px rgba(234, 179, 8, 0.22); animation: splashPulse 1.8s infinite ease-in-out; }
+    .splash-sub { color: #cbd5e1; font-size: 13px; margin-top: 16px; letter-spacing: 0.4px; font-weight: 500; }
+    @keyframes splashPulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.04); } }
     h2 { font-size: 20px; margin-bottom: 12px; }
     .card { background: var(--sec); border-radius: 14px; padding: 12px; margin-bottom: 10px; }
     select, input[type="text"], input[type="date"], input[type="datetime-local"] { width: 100%; padding: 11px; border-radius: 10px; border: 1px solid var(--brd); background: var(--bg); color: var(--txt); font-size: 15px; margin-bottom: 10px; }
@@ -83,6 +88,10 @@
 </head>
 
 <body>
+  <div id="splash-screen">
+    <img src="logo.png" alt="RBGW" class="splash-logo" onerror="this.style.display='none'">
+    <div class="splash-sub">Загружаем данные клуба...</div>
+  </div>
   <!-- Приветственный экран для привязки чата и первый таб записи партии -->
   <div id="err" class="err"></div>
 <div id="welcome-screen" style="display:none;max-width:440px;margin:0 auto;">
@@ -749,11 +758,20 @@
     } catch (e) { alert('Ошибка сохранения кода: ' + e.message); }
   }
 
+  var splashStart = Date.now();
+  function hideSplash() {
+    var sp = document.getElementById('splash-screen');
+    if (!sp || sp.classList.contains('hide')) return;
+    var wait = Math.max(0, 750 - (Date.now() - splashStart));
+    setTimeout(function() { sp.classList.add('hide'); }, wait);
+  }
+
   async function init() {
     if (!chatId || String(chatId).indexOf('-') !== 0) {
       document.querySelectorAll('.tab').forEach(function(t) { t.classList.remove('active'); });
       document.querySelector('.nav').style.display = 'none';
       document.getElementById('welcome-screen').style.display = 'block';
+      hideSplash();
       return;
     }
     var now = new Date();
@@ -767,6 +785,7 @@
         document.getElementById('guest-gate').style.display = 'block';
         document.getElementById('guest-gate-msg').textContent = 'Откройте это приложение внутри Telegram, чтобы войти в комнату.';
         document.getElementById('guest-pass-box').style.display = 'none';
+        hideSplash();
         return;
       }
       var authData = await joinRoom('');
@@ -782,10 +801,12 @@
           document.getElementById('guest-gate-msg').textContent = authData.description || 'Вход в эту комнату разрешён только участникам её чата в Telegram.';
           document.getElementById('guest-pass-box').style.display = 'none';
         }
+        hideSplash();
         return;
       }
       await finishInit();
-    } catch (e) { showErr('Ошибка Supabase: ' + e.message); }
+      hideSplash();
+    } catch (e) { showErr('Ошибка Supabase: ' + e.message); hideSplash(); }
   }
 
   async function reload() {

@@ -10,11 +10,15 @@
     @media (prefers-color-scheme: dark) { :root { --bg: #18181b; --sec: #27272a; --txt: #f4f4f5; --hint: #a1a1aa; --btn: #3b82f6; } }
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, sans-serif; }
     body { background: var(--bg); color: var(--txt); padding: 14px 14px 85px; }
-    #splash-screen { position: fixed; inset: 0; background: radial-gradient(circle at center, #15243b 0%, #0b1320 100%); z-index: 9999; display: flex; flex-direction: column; align-items: center; justify-content: center; transition: opacity 0.35s ease, visibility 0.35s ease; }
+    #splash-screen { position: fixed; inset: 0; background: radial-gradient(circle at 50% 42%, #182944 0%, #0a111d 100%); z-index: 9999; display: flex; flex-direction: column; align-items: center; justify-content: center; transition: opacity 0.35s ease, visibility 0.35s ease; }
     #splash-screen.hide { opacity: 0; visibility: hidden; pointer-events: none; }
-    .splash-logo { width: 150px; height: 150px; border-radius: 32px; object-fit: cover; box-shadow: 0 12px 35px rgba(234, 179, 8, 0.22); animation: splashPulse 1.8s infinite ease-in-out; }
-    .splash-sub { color: #cbd5e1; font-size: 13px; margin-top: 16px; letter-spacing: 0.4px; font-weight: 500; }
-    @keyframes splashPulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.04); } }
+    .splash-svg { width: 240px; height: auto; filter: drop-shadow(0 8px 24px rgba(234, 179, 8, 0.25)); animation: splashPulse 2s infinite ease-in-out; }
+    .splash-title-sub { color: #94a3b8; font-size: 11px; letter-spacing: 2.2px; text-transform: uppercase; margin-top: 4px; font-weight: 600; }
+    .splash-loader { width: 140px; height: 3px; background: rgba(255, 255, 255, 0.1); border-radius: 3px; overflow: hidden; margin-top: 26px; }
+    .splash-bar { width: 45%; height: 100%; background: linear-gradient(90deg, #eab308, #fef08a); border-radius: 3px; animation: splashLoad 1.2s infinite ease-in-out; }
+    .splash-sub { color: #cbd5e1; font-size: 13px; margin-top: 12px; letter-spacing: 0.3px; }
+    @keyframes splashPulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.03); } }
+    @keyframes splashLoad { 0% { transform: translateX(-100%); } 100% { transform: translateX(260%); } }
     h2 { font-size: 20px; margin-bottom: 12px; }
     .card { background: var(--sec); border-radius: 14px; padding: 12px; margin-bottom: 10px; }
     select, input[type="text"], input[type="date"], input[type="datetime-local"] { width: 100%; padding: 11px; border-radius: 10px; border: 1px solid var(--brd); background: var(--bg); color: var(--txt); font-size: 15px; margin-bottom: 10px; }
@@ -89,7 +93,34 @@
 
 <body>
   <div id="splash-screen">
-    <img src="logo.png" alt="RBGW" class="splash-logo" onerror="this.style.display='none'">
+    <svg class="splash-svg" viewBox="0 0 320 210" fill="none" xmlns="http://w3.org">
+      <defs>
+        <linearGradient id="goldGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stop-color="#FEF08A"/>
+          <stop offset="45%" stop-color="#EAB308"/>
+          <stop offset="100%" stop-color="#B45309"/>
+        </linearGradient>
+        <linearGradient id="silverGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+          <stop offset="0%" stop-color="#FFFFFF"/>
+          <stop offset="100%" stop-color="#CBD5E1"/>
+        </linearGradient>
+      </defs>
+      <!-- Многогранник (d20) -->
+      <polygon points="205,28 268,64 268,136 205,172 142,136 142,64" stroke="url(#goldGrad)" stroke-width="3.5" fill="rgba(234,179,8,0.06)"/>
+      <polygon points="205,28 252,118 158,118" stroke="url(#goldGrad)" stroke-width="2" opacity="0.7"/>
+      <line x1="205" y1="28" x2="205" y2="172" stroke="url(#goldGrad)" stroke-width="1.5" opacity="0.45"/>
+      <line x1="142" y1="64" x2="268" y2="136" stroke="url(#goldGrad)" stroke-width="1.5" opacity="0.45"/>
+      <line x1="268" y1="64" x2="142" y2="136" stroke="url(#goldGrad)" stroke-width="1.5" opacity="0.45"/>
+      <!-- Корона над R -->
+      <path d="M58 66 L64 46 L76 57 L88 42 L100 57 L112 46 L118 66 Z" fill="url(#goldGrad)"/>
+      <rect x="58" y="69" width="60" height="5" rx="2.5" fill="url(#goldGrad)"/>
+      <!-- Текст RBGW -->
+      <text x="160" y="128" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, sans-serif" font-weight="900" font-size="64" letter-spacing="3">
+        <tspan fill="url(#goldGrad)">RB</tspan><tspan fill="url(#silverGrad)">GW</tspan>
+      </text>
+    </svg>
+    <div class="splash-title-sub">Rating of Board Game Winners</div>
+    <div class="splash-loader"><div class="splash-bar"></div></div>
     <div class="splash-sub">Загружаем данные клуба...</div>
   </div>
   <!-- Приветственный экран для привязки чата и первый таб записи партии -->

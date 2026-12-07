@@ -223,6 +223,13 @@
         <button type="button" class="small" onclick="resetTableScores()">Обнулить</button>
       </div>
       <div id="table-scores-list"><p class="hint">Выберите игроков сверху</p></div>
+      <div id="table-transfer-box" style="display:none;margin-top:10px;padding-top:10px;border-top:1px solid var(--brd);">
+        <div class="inline" style="margin-bottom:0;">
+          <select id="table-points-game" style="margin-bottom:0;"></select>
+          <button type="button" class="small" style="background:var(--btn);color:#fff;border-color:var(--btn);font-weight:600;" onclick="transferTableScores()">&#128229; В партию</button>
+        </div>
+        <div id="table-no-points-hint" class="hint" style="display:none;">Добавьте игру с типом «Набор очков» на главной вкладке через ⚙️</div>
+      </div>
     </div>
 
     <div class="card">
@@ -1077,14 +1084,57 @@
 
   function renderTableScores() {
     var box = document.getElementById('table-scores-list'), pool = getTableList();
-    if (!pool.length) { box.innerHTML = '<p class="hint">Выберите игроков сверху</p>'; return; }
+    var trBox = document.getElementById('table-transfer-box');
+    if (!pool.length) {
+      box.innerHTML = '<p class="hint">Выберите игроков сверху</p>';
+      if (trBox) trBox.style.display = 'none';
+      return;
+    }
     box.innerHTML = pool.map(function(p) {
       var sc = tableScores[p.id] || 0;
       var cls = tableElim.indexOf(p.id) !== -1 ? ' class="elim-out"' : '';
       return '<div class="p-row" style="cursor:pointer;" onclick="openCalc(' + p.id + ')">' +
-        '<span' + cls + '>' + (p.avatar || '🎲') + ' ' + p.name + '</span>' +
+        '<span' + cls + '>' + (p.avatar || '🎲') + ' ' + esc(p.name) + '</span>' +
         '<div style="display:flex;align-items:center;gap:8px;"><b style="font-size:16px;">' + sc + '</b><span class="small">&#129518;</span></div></div>';
     }).join('');
+
+    if (trBox) {
+      trBox.style.display = 'block';
+      var sel = document.getElementById('table-points-game');
+      var noHint = document.getElementById('table-no-points-hint');
+      var btn = trBox.querySelector('button');
+      var ptsGames = games.filter(function(g) { return g.win_type === 'points'; });
+      var prevVal = sel.value || document.getElementById('match-game').value;
+      sel.innerHTML = '';
+      if (!ptsGames.length) {
+        sel.style.display = 'none';
+        if (btn) btn.style.display = 'none';
+        if (noHint) noHint.style.display = 'block';
+      } else {
+        sel.style.display = 'block';
+        if (btn) btn.style.display = 'inline-block';
+        if (noHint) noHint.style.display = 'none';
+        ptsGames.forEach(function(g) { sel.add(new Option(gameLabel(g), g.id)); });
+        if (ptsGames.some(function(g) { return String(g.id) === String(prevVal); })) {
+          sel.value = prevVal;
+        }
+      }
+    }
+  }
+
+  function transferTableScores() {
+    var pool = getTableList();
+    if (!pool.length) return alert('Сначала выберите игроков за столом!');
+    var gid = document.getElementById('table-points-game').value;
+    if (!gid) return alert('Сначала добавьте игру с типом «Набор очков» через ⚙️ на главной вкладке!');
+
+    var preset = pool.map(function(p) {
+      return { player_id: p.id, score: tableScores[p.id] || 0, is_special: false };
+    });
+
+    document.getElementById('match-game').value = gid;
+    renderCheck('p-check', preset);
+    goTab('add');
   }
 
   function resetTableScores() { tableScores = {}; renderTableScores(); }

@@ -10,13 +10,25 @@
     @media (prefers-color-scheme: dark) { :root { --bg: #18181b; --sec: #27272a; --txt: #f4f4f5; --hint: #a1a1aa; --btn: #3b82f6; } }
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, sans-serif; }
     body { background: var(--bg); color: var(--txt); padding: 14px 14px 85px; }
+    #splash-screen { position: fixed; inset: 0; background: radial-gradient(circle at 50% 42%, #182944 0%, #0a111d 100%); z-index: 9999; display: flex; flex-direction: column; align-items: center; justify-content: center; transition: opacity 0.35s ease, visibility 0.35s ease; }
+    #splash-screen.hide { opacity: 0; visibility: hidden; pointer-events: none; }
+    .splash-svg { width: 240px; height: auto; filter: drop-shadow(0 8px 24px rgba(234, 179, 8, 0.25)); animation: splashPulse 2s infinite ease-in-out; }
+    .splash-title-sub { color: #94a3b8; font-size: 11px; letter-spacing: 2.2px; text-transform: uppercase; margin-top: 4px; font-weight: 600; }
+    .splash-loader { width: 140px; height: 3px; background: rgba(255, 255, 255, 0.1); border-radius: 3px; overflow: hidden; margin-top: 26px; }
+    .splash-bar { width: 45%; height: 100%; background: linear-gradient(90deg, #eab308, #fef08a); border-radius: 3px; animation: splashLoad 1.2s infinite ease-in-out; }
+    .splash-sub { color: #cbd5e1; font-size: 13px; margin-top: 12px; letter-spacing: 0.3px; }
+    @keyframes splashPulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.03); } }
+    @keyframes splashLoad { 0% { transform: translateX(-100%); } 100% { transform: translateX(260%); } }
     h2 { font-size: 20px; margin-bottom: 12px; }
     .card { background: var(--sec); border-radius: 14px; padding: 12px; margin-bottom: 10px; }
     select, input[type="text"], input[type="date"], input[type="datetime-local"] { width: 100%; padding: 11px; border-radius: 10px; border: 1px solid var(--brd); background: var(--bg); color: var(--txt); font-size: 15px; margin-bottom: 10px; }
     button.primary { width: 100%; padding: 13px; border: none; border-radius: 12px; background: var(--btn); color: #fff; font-size: 16px; font-weight: 600; cursor: pointer; }
     button.small { padding: 6px 12px; border-radius: 8px; border: 1px solid var(--brd); background: var(--bg); color: var(--txt); font-size: 13px; cursor: pointer; white-space: nowrap; }
     .row { display: flex; align-items: center; justify-content: space-between; padding: 10px 12px; background: var(--sec); border-radius: 12px; margin-bottom: 8px; }
-    .p-row { display: flex; align-items: center; justify-content: space-between; padding: 10px; background: var(--bg); border-radius: 10px; margin-bottom: 6px; }
+    .p-row { display: flex; align-items: center; justify-content: space-between; padding: 10px; background: var(--bg); border-radius: 10px; margin-bottom: 6px; border: 1.5px solid transparent; transition: all 0.15s; }
+    .p-row.pick { cursor: pointer; opacity: 0.72; }
+    .p-row.pick.play { opacity: 1; border-color: var(--btn); background: rgba(59, 130, 246, 0.1); }
+    .p-row.pick.play .p-name { font-weight: 700; color: var(--btn); }
     .badge { background: var(--bg); padding: 4px 8px; border-radius: 8px; font-weight: 600; font-size: 13px; }
     .t-btn { padding: 6px 10px; border-radius: 8px; border: 1px solid var(--brd); background: var(--sec); color: var(--hint); font-size: 13px; font-weight: 600; cursor: pointer; }
     .t-btn.play { background: #3b82f6; color: #fff; border-color: #3b82f6; }
@@ -65,7 +77,19 @@
     .timer-disp.alarm { color: #ef4444; }
     .calc-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 8px 0 12px; }
     .calc-btn { padding: 12px; border-radius: 10px; border: 1px solid var(--brd); background: var(--sec); color: var(--txt); font-size: 18px; font-weight: 600; cursor: pointer; }
-    .elim-out { text-decoration: line-through; opacity: 0.45; }
+    .team-card { background: var(--sec); border-radius: 12px; padding: 10px 12px; margin-bottom: 8px; border-left: 4px solid var(--btn); }
+    .team-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+    .elim-card { display: flex; align-items: center; justify-content: space-between; padding: 9px 12px; background: var(--sec); border-radius: 10px; margin-bottom: 6px; cursor: pointer; border: 1.5px solid transparent; transition: all 0.15s; }
+    .elim-card.out { opacity: 0.48; background: var(--bg); border-color: var(--brd); }
+    .elim-card.out .elim-name { text-decoration: line-through; }
+    .elim-card.win { opacity: 1; border-color: #eab308; background: rgba(234, 179, 8, 0.12); }
+    .wheel-wrap { position: relative; width: 230px; height: 230px; margin: 12px auto 14px; }
+    .wheel-ptr { position: absolute; top: -16px; left: 50%; transform: translateX(-50%); width: 32px; height: 36px; z-index: 10; pointer-events: none; filter: drop-shadow(0 3px 5px rgba(0,0,0,0.45)); }
+    .wheel-svg { width: 100%; height: 100%; border-radius: 50%; box-shadow: 0 6px 20px rgba(0,0,0,0.22); border: 3px solid var(--brd); transition: transform 2.4s cubic-bezier(0.15, 0.85, 0.2, 1); display: block; }
+    .wheel-p-row { display: flex; align-items: center; justify-content: space-between; padding: 9px 12px; background: var(--sec); border-radius: 10px; margin-bottom: 6px; cursor: pointer; border: 1.5px solid transparent; transition: all 0.15s; }
+    .wheel-p-row:active { transform: scale(0.98); }
+    .wheel-p-row.done { opacity: 0.85; cursor: default; }
+    .color-pill { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 12px; font-size: 12px; font-weight: 700; border: 1px solid rgba(128,128,128,0.3); }
     .hint { font-size: 12px; color: var(--hint); }
     .inline { display: flex; gap: 8px; margin-bottom: 10px; } .inline input { margin-bottom: 0; }
     .err { background: #fee2e2; color: #991b1b; padding: 10px; border-radius: 10px; font-size: 13px; margin-bottom: 10px; display: none; }
@@ -80,6 +104,37 @@
 </head>
 
 <body>
+  <div id="splash-screen">
+    <svg class="splash-svg" viewBox="0 0 320 210" fill="none" xmlns="http://w3.org">
+      <defs>
+        <linearGradient id="goldGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stop-color="#FEF08A"/>
+          <stop offset="45%" stop-color="#EAB308"/>
+          <stop offset="100%" stop-color="#B45309"/>
+        </linearGradient>
+        <linearGradient id="silverGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+          <stop offset="0%" stop-color="#FFFFFF"/>
+          <stop offset="100%" stop-color="#CBD5E1"/>
+        </linearGradient>
+      </defs>
+      <!-- Многогранник (d20) -->
+      <polygon points="205,28 268,64 268,136 205,172 142,136 142,64" stroke="url(#goldGrad)" stroke-width="3.5" fill="rgba(234,179,8,0.06)"/>
+      <polygon points="205,28 252,118 158,118" stroke="url(#goldGrad)" stroke-width="2" opacity="0.7"/>
+      <line x1="205" y1="28" x2="205" y2="172" stroke="url(#goldGrad)" stroke-width="1.5" opacity="0.45"/>
+      <line x1="142" y1="64" x2="268" y2="136" stroke="url(#goldGrad)" stroke-width="1.5" opacity="0.45"/>
+      <line x1="268" y1="64" x2="142" y2="136" stroke="url(#goldGrad)" stroke-width="1.5" opacity="0.45"/>
+      <!-- Корона над R -->
+      <path d="M58 66 L64 46 L76 57 L88 42 L100 57 L112 46 L118 66 Z" fill="url(#goldGrad)"/>
+      <rect x="58" y="69" width="60" height="5" rx="2.5" fill="url(#goldGrad)"/>
+      <!-- Текст RBGW -->
+      <text x="160" y="128" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, sans-serif" font-weight="900" font-size="64" letter-spacing="3">
+        <tspan fill="url(#goldGrad)">RB</tspan><tspan fill="url(#silverGrad)">GW</tspan>
+      </text>
+    </svg>
+    <div class="splash-title-sub">Rating of Board Game Winners</div>
+    <div class="splash-loader"><div class="splash-bar"></div></div>
+    <div class="splash-sub">Загружаем данные клуба...</div>
+  </div>
   <!-- Приветственный экран для привязки чата и первый таб записи партии -->
   <div id="err" class="err"></div>
 <div id="welcome-screen" style="display:none;max-width:440px;margin:0 auto;">
@@ -162,16 +217,13 @@
     </div>
 
     <div class="card">
-      <div style="display:flex;gap:6px;margin-bottom:8px;">
-        <button type="button" class="small" style="flex:1;" onclick="spinFirstTable()">&#127922; Кто первый</button>
-        <button type="button" class="small" style="flex:1;" onclick="spinElimTable()">&#128165; Выбывание</button>
-        <button type="button" class="small" style="flex:1;" onclick="makeTeamsTable()">&#9876;&#65039; Команды</button>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">
+        <button type="button" class="small" onclick="spinFirstTable()">&#127922; Кто первый</button>
+        <button type="button" class="small" onclick="openWheelModal()">&#127905; Колесо цветов</button>
+        <button type="button" class="small" onclick="openTeamsModal()">&#9876;&#65039; Команды</button>
+        <button type="button" class="small" onclick="openElimModal()">&#128165; Выбывание</button>
       </div>
-      <div id="table-rand-box" class="roulette" style="display:none;"></div>
-      <div id="table-elim-bar" style="display:none;justify-content:space-between;align-items:center;margin-top:6px;">
-        <span class="hint" id="table-elim-info"></span>
-        <button type="button" class="small" onclick="resetElimTable()">Сбросить</button>
-      </div>
+      <div id="table-rand-box" class="roulette" style="display:none;margin-top:8px;margin-bottom:0;"></div>
     </div>
 
     <div class="card">
@@ -180,6 +232,13 @@
         <button type="button" class="small" onclick="resetTableScores()">Обнулить</button>
       </div>
       <div id="table-scores-list"><p class="hint">Выберите игроков сверху</p></div>
+      <div id="table-transfer-box" style="display:none;margin-top:10px;padding-top:10px;border-top:1px solid var(--brd);">
+        <div class="inline" style="margin-bottom:0;">
+          <select id="table-points-game" style="margin-bottom:0;"></select>
+          <button type="button" class="small" style="background:var(--btn);color:#fff;border-color:var(--btn);font-weight:600;" onclick="transferTableScores()">&#128229; В партию</button>
+        </div>
+        <div id="table-no-points-hint" class="hint" style="display:none;">Добавьте игру с типом «Набор очков» на главной вкладке через ⚙️</div>
+      </div>
     </div>
 
     <div class="card">
@@ -271,23 +330,34 @@
   </div>
 
   <div id="tab-players" class="tab">
-    <h2>&#128101; Игроки компании</h2>
-    <div class="card" id="owner-pass-box" style="display:none;">
-      <div style="font-size:13px;font-weight:600;margin-bottom:6px;">🔑 Гостевой код (для друзей вне чата)</div>
-      <div class="inline" style="margin-bottom:4px;">
-        <input type="text" id="room-guest-pass" placeholder="Не задан (вход только для чата)">
-        <button type="button" class="small" onclick="saveRoomPassword()">Сохранить</button>
-      </div>
-      <div class="hint" id="room-pass-status">Если поле пустое — войти могут только участники группы.</div>
+    <div class="tab-head">
+      <h2>&#128101; Игроки компании</h2>
+      <button type="button" class="small filter-btn" id="players-manage-btn" style="display:none;" onclick="togglePlayersManage()">&#9881;&#65039; Управление</button>
     </div>
-    
-    <!-- БЛОК ДОБАВЛЕНИЯ ИГРОКА -->
-    <div class="card" id="add-player-box" style="display:none;">
-      <div class="inline" style="margin-bottom:0;">
-        <input type="text" id="new-player" placeholder="Имя нового друга...">
-        <button type="button" class="small" onclick="addPlayer()">+ Добавить</button>
+
+    <div id="players-manage-drawer" class="filter-drawer">
+      <div style="margin-bottom:12px;">
+        <div style="font-size:13px;font-weight:600;margin-bottom:6px;">&#10133; Добавить игрока вручную</div>
+        <div class="inline" style="margin-bottom:0;">
+          <input type="text" id="new-player" placeholder="Имя нового друга...">
+          <button type="button" class="small" onclick="addPlayer()">+ Добавить</button>
+        </div>
+      </div>
+
+      <div style="margin-bottom:12px;">
+        <div style="font-size:13px;font-weight:600;margin-bottom:6px;">&#128273; Гостевой код (для друзей вне чата)</div>
+        <div class="inline" style="margin-bottom:4px;">
+          <input type="text" id="room-guest-pass" placeholder="Не задан (вход только для чата)">
+          <button type="button" class="small" onclick="saveRoomPassword()">Сохранить</button>
+        </div>
+        <div class="hint" id="room-pass-status">Если поле пустое — войти могут только участники группы.</div>
+      </div>
+
+      <div>
+        <button type="button" class="small" style="width:100%;padding:9px;font-weight:600;" onclick="copyRoomInviteLink()">&#128279; Скопировать актуальную ссылку для чата</button>
       </div>
     </div>
+
 
     <div id="players-list"></div>
   </div>
@@ -333,6 +403,13 @@
         <span style="font-size:14px;font-weight:600;">&#128737;&#65039; Администратор комнаты</span>
       </label>
       <button type="button" class="primary" onclick="savePlayerEdit()">Сохранить изменения</button>
+
+      <div id="merge-player-box" style="display:none;margin-top:14px;padding-top:12px;border-top:1px solid var(--brd);">
+        <div style="font-size:13px;font-weight:700;margin-bottom:4px;">&#128279; Привязать к реальному игроку</div>
+        <div class="hint" style="margin-bottom:8px;">Перенесёт все партии этого профиля в аккаунт Telegram и удалит дубль.</div>
+        <select id="merge-target-sel" style="margin-bottom:8px;"></select>
+        <button type="button" class="small" id="merge-btn" style="width:100%;padding:10px;font-weight:600;border-color:var(--btn);color:var(--btn);" onclick="mergeManualPlayer()">Объединить с реальным игроком</button>
+      </div>
     </div>
   </div>
 
@@ -444,6 +521,70 @@
     </div>
   </div>
 
+  <div id="wheel-modal" class="modal" onclick="if(event.target===this && !wheelSpinning)this.classList.remove('open')">
+    <div class="modal-box">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+        <h3>&#127905; Колесо цветов</h3>
+        <button type="button" class="small" onclick="if(!wheelSpinning)document.getElementById('wheel-modal').classList.remove('open')">X</button>
+      </div>
+      <div style="display:flex;justify-content:space-between;align-items:center;background:var(--sec);padding:8px 10px;border-radius:10px;">
+        <span style="font-size:13px;font-weight:600;">Цветов: <b id="wheel-cnt-lbl">4</b></span>
+        <div style="display:flex;gap:6px;">
+          <button type="button" class="small" id="wheel-dec-btn" onclick="changeWheelCount(-1)">&#8722;</button>
+          <button type="button" class="small" id="wheel-inc-btn" onclick="changeWheelCount(1)">+</button>
+          <button type="button" class="small" onclick="resetWheelState()">Сбросить</button>
+        </div>
+      </div>
+      <div class="hint" style="text-align:center;margin-top:6px;">Нажмите на сектор, чтобы сменить цвет &bull; Нажмите на игрока, чтобы крутить</div>
+      <div class="wheel-wrap">
+        <div class="wheel-ptr">
+          <svg viewBox="0 0 32 36" width="32" height="36" fill="none">
+            <path d="M16 34 L4 12 C2 8 6 2 16 2 C26 2 30 8 28 12 Z" fill="#eab308" stroke="#18181b" stroke-width="2.5" stroke-linejoin="round"/>
+            <circle cx="16" cy="11" r="3.5" fill="#18181b"/>
+          </svg>
+        </div>
+        <svg id="wheel-svg" class="wheel-svg" viewBox="0 0 200 200"></svg>
+      </div>
+      <div id="wheel-players-list"></div>
+    </div>
+  </div>
+
+  <div id="teams-modal" class="modal" onclick="if(event.target===this)this.classList.remove('open')">
+    <div class="modal-box">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+        <h3>&#9876;&#65039; Команды</h3>
+        <button type="button" class="small" onclick="document.getElementById('teams-modal').classList.remove('open')">X</button>
+      </div>
+      <div style="display:flex;align-items:center;justify-content:space-between;background:var(--sec);padding:8px 10px;border-radius:10px;margin-bottom:10px;">
+        <span style="font-size:13px;font-weight:600;">Количество команд:</span>
+        <div style="display:flex;gap:6px;">
+          <button type="button" class="small" id="tm-cnt-2" onclick="setTeamsCount(2)">2</button>
+          <button type="button" class="small" id="tm-cnt-3" onclick="setTeamsCount(3)">3</button>
+          <button type="button" class="small" id="tm-cnt-4" onclick="setTeamsCount(4)">4</button>
+        </div>
+      </div>
+      <div id="teams-slots-box" style="margin-bottom:10px;"></div>
+      <button type="button" class="primary" style="margin-bottom:10px;" onclick="shuffleTeamsModal()">&#127922; Сформировать команды</button>
+      <div id="teams-result-box"></div>
+    </div>
+  </div>
+
+  <div id="elim-modal" class="modal" onclick="if(event.target===this && !elimSpinning)this.classList.remove('open')">
+    <div class="modal-box">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+        <h3>&#128165; Арена выбывания</h3>
+        <button type="button" class="small" onclick="if(!elimSpinning)document.getElementById('elim-modal').classList.remove('open')">X</button>
+      </div>
+      <div id="elim-drum-box" class="roulette" style="margin-bottom:10px;">Нажмите «Выбить игрока»</div>
+      <div style="display:flex;gap:8px;margin-bottom:10px;">
+        <button type="button" class="primary" id="elim-spin-btn" style="flex:2;" onclick="spinElimModal()">&#128165; Выбить игрока</button>
+        <button type="button" class="small" style="flex:1;" onclick="resetElimModal()">&#128260; Сброс</button>
+      </div>
+      <div class="hint" style="margin-bottom:6px;">Нажмите на игрока, чтобы выбить или вернуть вручную:</div>
+      <div id="elim-players-list"></div>
+    </div>
+  </div>
+
   <div class="nav">
     <div class="nav-item active" id="nav-add" onclick="goTab('add')">&#10133;<br>Партия</div>
     <div class="nav-item" id="nav-table" onclick="goTab('table')">&#127922;<br>Стол</div>
@@ -535,7 +676,7 @@
 
   function diffIcon(d) { return DIFF_ICONS[d || 'medium'] || '🟡'; }
   function gameLabel(g) { return diffIcon(g.difficulty) + ' ' + g.name; }
-  var tablePlayers = new Set(), tableElim = new Set(), tableScores = {};
+  var tablePlayers = new Set(), tableElim = [], tableScores = {};
   var calcTargetPid = null, clockMode = 'sw', clockSec = 0, clockInitSec = 60, clockTimer = null;
   var editingPlayerId = null, editingAvatar = '🎲', editingMatchId = null, editingGameId = null, spinTimer = null;
   var AVATARS = ['🎲', '🦊', '🐺', '🐻', '🐯', '🦁', '🐸', '🦉', '🐉', '🧙‍♂️', '👑', '🤖', '👻', '🔥', '🎯', '🃏'];
@@ -710,10 +851,15 @@
     checkAchs(true);
   }
 
+  function togglePlayersManage() {
+    var dr = document.getElementById('players-manage-drawer');
+    var btn = document.getElementById('players-manage-btn');
+    var isOpen = dr.classList.toggle('open');
+    if (btn) btn.classList.toggle('active', isOpen);
+  }
+
   async function loadRoomPassword() {
-    var box = document.getElementById('owner-pass-box');
-    if (!isOwner()) { box.style.display = 'none'; return; }
-    box.style.display = 'block';
+    if (!isStaff()) return;
     try {
       var rows = await api('room_settings?chat_id=eq.' + encodeURIComponent(chatId));
       document.getElementById('room-guest-pass').value = (rows.length && rows.at(0).guest_password) ? rows.at(0).guest_password : '';
@@ -721,7 +867,7 @@
   }
 
   async function saveRoomPassword() {
-    if (!isOwner()) return;
+    if (!isStaff()) return;
     var val = document.getElementById('room-guest-pass').value.trim();
     var st = document.getElementById('room-pass-status');
     try {
@@ -735,11 +881,28 @@
     } catch (e) { alert('Ошибка сохранения кода: ' + e.message); }
   }
 
+  function copyRoomInviteLink() {
+    var link = 'https://t.me' + '/RBGWbot' + '/myapp?startapp=' + chatId;
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(link);
+    }
+    alert('✅ Актуальная ссылка скопирована:\n' + link + '\n\nЗакрепите её в групповом чате.');
+  }
+
+  var splashStart = Date.now();
+  function hideSplash() {
+    var sp = document.getElementById('splash-screen');
+    if (!sp || sp.classList.contains('hide')) return;
+    var wait = Math.max(0, 750 - (Date.now() - splashStart));
+    setTimeout(function() { sp.classList.add('hide'); }, wait);
+  }
+
   async function init() {
     if (!chatId || String(chatId).indexOf('-') !== 0) {
       document.querySelectorAll('.tab').forEach(function(t) { t.classList.remove('active'); });
       document.querySelector('.nav').style.display = 'none';
       document.getElementById('welcome-screen').style.display = 'block';
+      hideSplash();
       return;
     }
     var now = new Date();
@@ -753,10 +916,22 @@
         document.getElementById('guest-gate').style.display = 'block';
         document.getElementById('guest-gate-msg').textContent = 'Откройте это приложение внутри Telegram, чтобы войти в комнату.';
         document.getElementById('guest-pass-box').style.display = 'none';
+        hideSplash();
         return;
       }
       var authData = await joinRoom('');
+      if (authData.migrated_to) chatId = authData.migrated_to;
       if (authData.ok && authData.jwt) userJwt = authData.jwt;
+      if (authData.chat_not_found) {
+        document.querySelectorAll('.tab').forEach(function(t) { t.classList.remove('active'); });
+        document.querySelector('.nav').style.display = 'none';
+        document.getElementById('guest-gate').style.display = 'block';
+        document.querySelector('#guest-gate h2').textContent = 'Комната не найдена';
+        document.getElementById('guest-gate-msg').textContent = authData.description || 'Такой комнаты не существует или бот не добавлен в этот чат.';
+        document.getElementById('guest-pass-box').style.display = 'none';
+        hideSplash();
+        return;
+      }
       if (authData.need_password) {
         document.querySelectorAll('.tab').forEach(function(t) { t.classList.remove('active'); });
         document.querySelector('.nav').style.display = 'none';
@@ -768,10 +943,12 @@
           document.getElementById('guest-gate-msg').textContent = authData.description || 'Вход в эту комнату разрешён только участникам её чата в Telegram.';
           document.getElementById('guest-pass-box').style.display = 'none';
         }
+        hideSplash();
         return;
       }
       await finishInit();
-    } catch (e) { showErr('Ошибка Supabase: ' + e.message); }
+      hideSplash();
+    } catch (e) { showErr('Ошибка Supabase: ' + e.message); hideSplash(); }
   }
 
   async function reload() {
@@ -892,8 +1069,10 @@
       sp.className = 'chip' + (tablePlayers.has(p.id) ? ' sel' : '');
       sp.textContent = (p.avatar || '🎲') + ' ' + p.name;
       sp.onclick = function() {
-        if (tablePlayers.has(p.id)) { tablePlayers.delete(p.id); tableElim.delete(p.id); }
-        else tablePlayers.add(p.id);
+        if (tablePlayers.has(p.id)) {
+          tablePlayers.delete(p.id);
+          tableElim = tableElim.filter(function(id) { return id !== p.id; });
+        } else tablePlayers.add(p.id);
         renderTableTab();
       };
       box.appendChild(sp);
@@ -902,7 +1081,7 @@
   }
 
   function tableSelectAll() { activePlayers().forEach(function(p) { tablePlayers.add(p.id); }); renderTableTab(); }
-  function tableClearAll() { tablePlayers.clear(); tableElim.clear(); document.getElementById('table-rand-box').style.display = 'none'; document.getElementById('table-elim-bar').style.display = 'none'; renderTableTab(); }
+  function tableClearAll() { tablePlayers.clear(); tableElim = []; document.getElementById('table-rand-box').style.display = 'none'; renderTableTab(); }
   function getTableList() { return activePlayers().filter(function(p) { return tablePlayers.has(p.id); }); }
 
   function spinFirstTable() {
@@ -910,65 +1089,461 @@
     if (pool.length < 2) return alert('Выберите минимум 2 игроков за столом!');
     if (spinTimer) clearInterval(spinTimer);
     var box = document.getElementById('table-rand-box');
-    document.getElementById('table-elim-bar').style.display = 'none';
     box.style.display = 'block'; box.classList.remove('done');
     var ticks = 0;
     spinTimer = setInterval(function() {
       var rnd = pool.at(Math.floor(Math.random() * pool.length));
-      box.innerHTML = (rnd.avatar || '🎲') + ' ' + rnd.name;
+      box.innerHTML = (rnd.avatar || '🎲') + ' ' + esc(rnd.name);
       ticks++;
-      if (ticks >= 16) { clearInterval(spinTimer); spinTimer = null; box.classList.add('done'); box.innerHTML = '&#127922; Первым ходит: ' + (rnd.avatar || '🎲') + ' ' + rnd.name; }
+      if (ticks >= 16) { clearInterval(spinTimer); spinTimer = null; box.classList.add('done'); box.innerHTML = '&#127922; Первым ходит: ' + (rnd.avatar || '🎲') + ' ' + esc(rnd.name); }
     }, 80);
   }
 
-  function spinElimTable() {
+  var TEAM_THEMES = [
+    { name: 'Команда 1', icon: '&#128309;', color: '#3b82f6' },
+    { name: 'Команда 2', icon: '&#128308;', color: '#ef4444' },
+    { name: 'Команда 3', icon: '&#128994;', color: '#22c55e' },
+    { name: 'Команда 4', icon: '&#128993;', color: '#eab308' }
+  ];
+  var teamsCount = 2, teamSlots = [], teamsResult = [];
+
+  function openTeamsModal() {
     var pool = getTableList();
     if (pool.length < 2) return alert('Выберите минимум 2 игроков за столом!');
-    var alive = pool.filter(function(p) { return !tableElim.has(p.id); });
-    if (alive.length <= 1) return alert('Игра на выбывание завершена! Нажмите «Сбросить».');
-    if (spinTimer) clearInterval(spinTimer);
-    var box = document.getElementById('table-rand-box'), bar = document.getElementById('table-elim-bar');
-    box.style.display = 'block'; box.classList.remove('done'); bar.style.display = 'flex';
+    var maxT = Math.min(4, pool.length);
+    if (teamsCount > maxT) teamsCount = maxT;
+    if (teamsCount < 2) teamsCount = 2;
+    var sum = teamSlots.reduce(function(a, b) { return a + b; }, 0);
+    if (teamSlots.length !== teamsCount || sum !== pool.length) {
+      distributeTeamSlots(pool.length, teamsCount);
+      teamsResult = [];
+    }
+    renderTeamsModal();
+    document.getElementById('teams-modal').classList.add('open');
+  }
+
+  function distributeTeamSlots(totalPlayers, cnt) {
+    var base = Math.floor(totalPlayers / cnt);
+    var rem = totalPlayers % cnt;
+    teamSlots = [];
+    for (var i = 0; i < cnt; i++) {
+      teamSlots.push(base + (i < rem ? 1 : 0));
+    }
+  }
+
+  function setTeamsCount(cnt) {
+    var pool = getTableList();
+    if (pool.length < cnt) return alert('Для ' + cnt + ' команд нужно минимум ' + cnt + ' игроков!');
+    teamsCount = cnt;
+    distributeTeamSlots(pool.length, cnt);
+    teamsResult = [];
+    renderTeamsModal();
+  }
+
+  function changeTeamSlot(idx, delta) {
+    var pool = getTableList();
+    var total = pool.length;
+    var nextVal = teamSlots[idx] + delta;
+    if (nextVal < 1 || nextVal > total - (teamsCount - 1)) return;
+
+    if (delta > 0) {
+      var donor = -1;
+      for (var step = 1; step < teamsCount; step++) {
+        var cand = (idx + step) % teamsCount;
+        if (teamSlots[cand] > 1) { donor = cand; break; }
+      }
+      if (donor === -1) return;
+      teamSlots[idx]++;
+      teamSlots[donor]--;
+    } else {
+      var rec = (idx + 1) % teamsCount;
+      teamSlots[idx]--;
+      teamSlots[rec]++;
+    }
+    teamsResult = [];
+    renderTeamsModal();
+  }
+
+  function shuffleTeamsModal() {
+    var pool = getTableList().slice();
+    if (pool.length < 2) return;
+    for (var i = pool.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1));
+      var t = pool[i]; pool[i] = pool[j]; pool[j] = t;
+    }
+    teamsResult = [];
+    var cursor = 0;
+    for (var k = 0; k < teamsCount; k++) {
+      var sz = teamSlots[k];
+      teamsResult.push(pool.slice(cursor, cursor + sz));
+      cursor += sz;
+    }
+    var sdk = window.Telegram && window.Telegram.WebApp;
+    if (sdk && sdk.HapticFeedback) sdk.HapticFeedback.impactOccurred('medium');
+    renderTeamsModal();
+  }
+
+  function renderTeamsModal() {
+    var pool = getTableList();
+    [2, 3, 4].forEach(function(n) {
+      var btn = document.getElementById('tm-cnt-' + n);
+      if (!btn) return;
+      btn.disabled = pool.length < n;
+      btn.style.cssText = teamsCount === n ? 'background:var(--btn);color:#fff;border-color:var(--btn);font-weight:700;' : '';
+    });
+
+    var slotsBox = document.getElementById('teams-slots-box');
+    slotsBox.innerHTML = teamSlots.map(function(sz, i) {
+      var th = TEAM_THEMES[i];
+      return '<div style="display:flex;justify-content:space-between;align-items:center;padding:6px 10px;background:var(--sec);border-radius:10px;margin-bottom:6px;">' +
+        '<span style="font-size:13px;font-weight:600;">' + th.icon + ' ' + th.name + '</span>' +
+        '<div style="display:flex;align-items:center;gap:8px;">' +
+          '<button type="button" class="small" style="padding:3px 9px;" onclick="changeTeamSlot(' + i + ',-1)"' + (sz <= 1 ? ' disabled' : '') + '>&#8722;</button>' +
+          '<b style="min-width:44px;text-align:center;font-size:13px;">' + sz + ' чел.</b>' +
+          '<button type="button" class="small" style="padding:3px 9px;" onclick="changeTeamSlot(' + i + ',1)"' + (sz >= pool.length - (teamsCount - 1) ? ' disabled' : '') + '>+</button>' +
+        '</div>' +
+      '</div>';
+    }).join('');
+
+    var resBox = document.getElementById('teams-result-box');
+    if (!teamsResult.length) {
+      resBox.innerHTML = '<p class="hint" style="text-align:center;padding:8px 0;">Настройте размеры и нажмите «Сформировать команды»</p>';
+      return;
+    }
+    resBox.innerHTML = teamsResult.map(function(members, i) {
+      var th = TEAM_THEMES[i];
+      var mHtml = members.map(function(p) {
+        return '<span class="badge" style="margin:0 4px 4px 0;display:inline-block;">' + (p.avatar || '🎲') + ' ' + esc(p.name) + '</span>';
+      }).join('');
+      return '<div class="team-card" style="border-left-color:' + th.color + ';">' +
+        '<div class="team-head"><b>' + th.icon + ' ' + th.name + '</b><span class="hint">' + members.length + ' чел.</span></div>' +
+        '<div>' + mHtml + '</div>' +
+      '</div>';
+    }).join('');
+  }
+
+  var elimSpinning = false, elimLastOut = null;
+
+  function openElimModal() {
+    var pool = getTableList();
+    if (pool.length < 2) return alert('Выберите минимум 2 игроков за столом!');
+    var poolIds = new Set(pool.map(function(p) { return p.id; }));
+    tableElim = tableElim.filter(function(id) { return poolIds.has(id); });
+    if (elimLastOut && !poolIds.has(elimLastOut)) elimLastOut = null;
+    renderElimModal();
+    document.getElementById('elim-modal').classList.add('open');
+  }
+
+  function resetElimModal() {
+    if (elimSpinning) return;
+    tableElim = [];
+    elimLastOut = null;
+    renderElimModal();
+  }
+
+  function toggleElimPlayerManual(pid) {
+    if (elimSpinning) return;
+    var pool = getTableList();
+    var idx = tableElim.indexOf(pid);
+    if (idx !== -1) {
+      tableElim.splice(idx, 1);
+      if (elimLastOut === pid) elimLastOut = tableElim.length ? tableElim[tableElim.length - 1] : null;
+    } else {
+      var alive = pool.filter(function(p) { return tableElim.indexOf(p.id) === -1; });
+      if (alive.length <= 1) return alert('Должен остаться хотя бы один победитель!');
+      tableElim.push(pid);
+      elimLastOut = pid;
+    }
+    renderElimModal();
+  }
+
+  function spinElimModal() {
+    if (elimSpinning) return;
+    var pool = getTableList();
+    var alive = pool.filter(function(p) { return tableElim.indexOf(p.id) === -1; });
+    if (alive.length <= 1) return alert('Арена завершена! Нажмите «Сброс», чтобы начать заново.');
+
+    elimSpinning = true;
+    renderElimModal();
+    var drum = document.getElementById('elim-drum-box');
+    drum.classList.remove('done');
     var ticks = 0;
-    spinTimer = setInterval(function() {
-      var rnd = alive.at(Math.floor(Math.random() * alive.length));
-      box.innerHTML = (rnd.avatar || '🎲') + ' ' + rnd.name;
+    var timer = setInterval(function() {
+      var rnd = alive[Math.floor(Math.random() * alive.length)];
+      drum.innerHTML = (rnd.avatar || '🎲') + ' ' + esc(rnd.name);
       ticks++;
       if (ticks >= 16) {
-        clearInterval(spinTimer); spinTimer = null; tableElim.add(rnd.id); box.classList.add('done');
-        var left = pool.filter(function(p) { return !tableElim.has(p.id); });
-        if (left.length === 1) box.innerHTML = '&#127942; Победитель: ' + (left.at(0).avatar || '🎲') + ' ' + left.at(0).name;
-        else box.innerHTML = '&#128165; Выбывает: ' + (rnd.avatar || '🎲') + ' ' + rnd.name;
-        document.getElementById('table-elim-info').textContent = 'Осталось: ' + left.length + ' из ' + pool.length;
-        renderTableScores();
+        clearInterval(timer);
+        if (tableElim.indexOf(rnd.id) === -1) tableElim.push(rnd.id);
+        elimLastOut = rnd.id;
+        elimSpinning = false;
+        var sdk = window.Telegram && window.Telegram.WebApp;
+        if (sdk && sdk.HapticFeedback) sdk.HapticFeedback.impactOccurred('medium');
+        renderElimModal();
       }
     }, 80);
   }
 
-  function resetElimTable() { tableElim.clear(); document.getElementById('table-rand-box').style.display = 'none'; document.getElementById('table-elim-bar').style.display = 'none'; renderTableScores(); }
+  function renderElimModal() {
+    var pool = getTableList();
+    var left = pool.filter(function(p) { return tableElim.indexOf(p.id) === -1; });
+    var drum = document.getElementById('elim-drum-box');
+    var spinBtn = document.getElementById('elim-spin-btn');
 
-  function makeTeamsTable() {
-    var pool = getTableList().slice();
-    if (pool.length < 2) return alert('Выберите минимум 2 игроков за столом!');
-    for (var i = pool.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = pool.at(i); pool[i] = pool.at(j); pool[j] = t; }
-    var mid = Math.ceil(pool.length / 2);
-    var t1 = pool.slice(0, mid).map(function(p) { return (p.avatar || '🎲') + ' ' + p.name; }).join(', ');
-    var t2 = pool.slice(mid).map(function(p) { return (p.avatar || '🎲') + ' ' + p.name; }).join(', ');
-    var box = document.getElementById('table-rand-box');
-    document.getElementById('table-elim-bar').style.display = 'none';
-    box.style.display = 'block'; box.classList.add('done');
-    box.innerHTML = '<div style="font-size:14px;text-align:left;"><b>&#128309; Команда 1:</b> ' + t1 + '<br><br><b>&#128308; Команда 2:</b> ' + t2 + '</div>';
+    if (!elimSpinning) {
+      if (left.length === 1 && pool.length >= 2) {
+        var win = left[0];
+        var lastPl = elimLastOut ? pool.find(function(x) { return x.id === elimLastOut; }) : null;
+        drum.classList.add('done');
+        drum.innerHTML = (lastPl ? ('<div style="font-size:15px;color:var(--hint);margin-bottom:6px;">&#128165; Выбывает: ' + (lastPl.avatar || '🎲') + ' ' + esc(lastPl.name) + '</div>') : '') +
+          '<div>&#127942; Победитель: ' + (win.avatar || '🎲') + ' ' + esc(win.name) + '</div>';
+      } else if (elimLastOut) {
+        var outPl = pool.find(function(x) { return x.id === elimLastOut; });
+        drum.classList.add('done');
+        drum.innerHTML = '&#128165; Выбывает: ' + (outPl ? ((outPl.avatar || '🎲') + ' ' + esc(outPl.name)) : '');
+      } else {
+        drum.classList.remove('done');
+        drum.textContent = 'Нажмите «Выбить игрока»';
+      }
+    }
+
+    if (spinBtn) spinBtn.disabled = elimSpinning || left.length <= 1;
+
+    var listBox = document.getElementById('elim-players-list');
+    var isFinished = left.length === 1 && pool.length >= 2;
+    listBox.innerHTML = pool.map(function(p) {
+      var outIdx = tableElim.indexOf(p.id);
+      var isOut = outIdx !== -1;
+      var isWin = !isOut && isFinished;
+      var cls = 'elim-card' + (isOut ? ' out' : '') + (isWin ? ' win' : '');
+      var badge = isWin
+        ? '<span class="badge" style="color:#eab308;">&#127942; Победитель</span>'
+        : (isOut ? '<span class="badge">#' + (outIdx + 1) + ' выбыл</span>' : '<span class="badge" style="color:var(--btn);">В игре</span>');
+      return '<div class="' + cls + '" onclick="toggleElimPlayerManual(' + p.id + ')">' +
+        '<span class="elim-name"><b>' + (p.avatar || '🎲') + ' ' + esc(p.name) + '</b></span>' +
+        badge +
+      '</div>';
+    }).join('');
   }
+
+  var WHEEL_PALETTE = [
+    { name: 'Красный', hex: '#ef4444', txt: '#ffffff' },
+    { name: 'Зелёный', hex: '#22c55e', txt: '#ffffff' },
+    { name: 'Жёлтый', hex: '#fde047', txt: '#18181b' },
+    { name: 'Голубой', hex: '#38bdf8', txt: '#0f172a' },
+    { name: 'Фиолетовый', hex: '#a855f7', txt: '#ffffff' },
+    { name: 'Оранжевый', hex: '#f97316', txt: '#ffffff' },
+    { name: 'Чёрный', hex: '#3f3f46', txt: '#ffffff' },
+    { name: 'Синий', hex: '#2563eb', txt: '#ffffff' }
+  ];
+
+  var wheelSlices = [], wheelAssigned = {}, wheelAngle = 0, wheelSpinning = false;
+
+  function openWheelModal() {
+    var pool = getTableList();
+    if (pool.length < 2) return alert('Выберите минимум 2 игроков за столом!');
+    if (spinTimer) { clearInterval(spinTimer); spinTimer = null; }
+    document.getElementById('table-rand-box').style.display = 'none';
+
+    var needReset = !wheelSlices.length && !Object.keys(wheelAssigned).length;
+    var poolIds = new Set(pool.map(function(p) { return p.id; }));
+    var hasForeign = Object.keys(wheelAssigned).some(function(pid) { return !poolIds.has(Number(pid)); });
+    if (needReset || hasForeign) {
+      resetWheelState();
+    } else {
+      renderWheelView();
+    }
+    document.getElementById('wheel-modal').classList.add('open');
+  }
+
+  function resetWheelState() {
+    if (wheelSpinning) return;
+    var pool = getTableList();
+    var cnt = Math.min(8, Math.max(2, pool.length));
+    wheelSlices = [];
+    for (var i = 0; i < cnt; i++) wheelSlices.push(i);
+    wheelAssigned = {};
+    wheelAngle = 0;
+    var svg = document.getElementById('wheel-svg');
+    if (svg) {
+      svg.style.transition = 'none';
+      svg.style.transform = 'rotate(0deg)';
+    }
+    renderWheelView();
+  }
+
+  function changeWheelCount(delta) {
+    if (wheelSpinning) return;
+    if (Object.keys(wheelAssigned).length > 0) {
+      if (!confirm('Жеребьёвка уже началась. Сбросить и изменить количество цветов?')) return;
+    }
+    var pool = getTableList();
+    var curTotal = wheelSlices.length + Object.keys(wheelAssigned).length;
+    if (curTotal < 2) curTotal = Math.min(8, Math.max(2, pool.length));
+    var next = Math.min(8, Math.max(2, curTotal + delta));
+    wheelSlices = [];
+    for (var i = 0; i < next; i++) wheelSlices.push(i);
+    wheelAssigned = {};
+    wheelAngle = 0;
+    var svg = document.getElementById('wheel-svg');
+    if (svg) {
+      svg.style.transition = 'none';
+      svg.style.transform = 'rotate(0deg)';
+    }
+    renderWheelView();
+  }
+
+  function cycleSliceColor(sliceIdx) {
+    if (wheelSpinning) return;
+    var used = new Set(wheelSlices);
+    Object.keys(wheelAssigned).forEach(function(pid) { used.add(wheelAssigned[pid]); });
+    var curColor = wheelSlices[sliceIdx];
+    for (var step = 1; step <= WHEEL_PALETTE.length; step++) {
+      var cand = (curColor + step) % WHEEL_PALETTE.length;
+      if (!used.has(cand)) {
+        wheelSlices[sliceIdx] = cand;
+        break;
+      }
+    }
+    renderWheelView();
+  }
+
+  function renderWheelView() {
+    var pool = getTableList();
+    var totalColors = wheelSlices.length + Object.keys(wheelAssigned).length;
+    document.getElementById('wheel-cnt-lbl').textContent = totalColors;
+    document.getElementById('wheel-dec-btn').disabled = totalColors <= 2;
+    document.getElementById('wheel-inc-btn').disabled = totalColors >= 8;
+
+    var svg = document.getElementById('wheel-svg');
+    var n = wheelSlices.length;
+    if (n === 0) {
+      svg.innerHTML = '<circle cx="100" cy="100" r="98" fill="var(--sec)"/><text x="100" y="104" text-anchor="middle" fill="var(--hint)" font-size="13" font-weight="700">Все цвета разыграны!</text>';
+    } else if (n === 1) {
+      var c1 = WHEEL_PALETTE[wheelSlices[0]];
+      svg.innerHTML = '<circle cx="100" cy="100" r="98" fill="' + c1.hex + '" style="cursor:pointer;" onclick="cycleSliceColor(0)"/>' +
+        '<circle cx="100" cy="100" r="14" fill="var(--bg)" stroke="var(--brd)" stroke-width="2" pointer-events="none"/>';
+    } else {
+      var cx = 100, cy = 100, r = 98, step = 360 / n, paths = '';
+      for (var i = 0; i < n; i++) {
+        var cObj = WHEEL_PALETTE[wheelSlices[i]];
+        var a1 = (i * step - 90) * Math.PI / 180;
+        var a2 = ((i + 1) * step - 90) * Math.PI / 180;
+        var x1 = cx + r * Math.cos(a1), y1 = cy + r * Math.sin(a1);
+        var x2 = cx + r * Math.cos(a2), y2 = cy + r * Math.sin(a2);
+        var large = step > 180 ? 1 : 0;
+        var d = 'M ' + cx + ' ' + cy + ' L ' + x1.toFixed(2) + ' ' + y1.toFixed(2) + ' A ' + r + ' ' + r + ' 0 ' + large + ' 1 ' + x2.toFixed(2) + ' ' + y2.toFixed(2) + ' Z';
+        paths += '<path d="' + d + '" fill="' + cObj.hex + '" stroke="rgba(0,0,0,0.22)" stroke-width="1.2" style="cursor:pointer;" onclick="cycleSliceColor(' + i + ')"/>';
+      }
+      paths += '<circle cx="100" cy="100" r="14" fill="var(--bg)" stroke="var(--brd)" stroke-width="2" pointer-events="none"/>';
+      svg.innerHTML = paths;
+    }
+
+    var pBox = document.getElementById('wheel-players-list');
+    pBox.innerHTML = pool.map(function(p) {
+      var hasColor = wheelAssigned.hasOwnProperty(p.id);
+      if (hasColor) {
+        var col = WHEEL_PALETTE[wheelAssigned[p.id]];
+        return '<div class="wheel-p-row done" style="border-color:' + col.hex + ';">' +
+          '<span><b>' + (p.avatar || '🎲') + ' ' + esc(p.name) + '</b></span>' +
+          '<span class="color-pill" style="background:' + col.hex + ';color:' + col.txt + ';">' + col.name + '</span>' +
+        '</div>';
+      }
+      var canSpin = !wheelSpinning && wheelSlices.length > 0;
+      var hintTxt = wheelSlices.length > 0 ? '<span class="hint" style="color:var(--btn);font-weight:600;">Крутить &#127905;</span>' : '<span class="hint">Нет цветов</span>';
+      return '<div class="wheel-p-row" onclick="' + (canSpin ? ('spinWheelForPlayer(' + p.id + ')') : '') + '">' +
+        '<span>' + (p.avatar || '🎲') + ' ' + esc(p.name) + '</span>' + hintTxt +
+      '</div>';
+    }).join('');
+  }
+
+  function spinWheelForPlayer(pid) {
+    if (wheelSpinning || !wheelSlices.length || wheelAssigned.hasOwnProperty(pid)) return;
+    wheelSpinning = true;
+    renderWheelView();
+
+    var n = wheelSlices.length;
+    var winIdx = Math.floor(Math.random() * n);
+    var step = 360 / n;
+    var sliceCenter = winIdx * step + step / 2;
+    var jitter = (Math.random() - 0.5) * (step * 0.55);
+    var targetMod = (360 - ((sliceCenter + jitter) % 360) + 360) % 360;
+    var curMod = ((wheelAngle % 360) + 360) % 360;
+    var delta = (targetMod - curMod + 360) % 360;
+    wheelAngle += 1440 + delta;
+
+    var svg = document.getElementById('wheel-svg');
+    svg.style.transition = 'transform 2.4s cubic-bezier(0.15, 0.85, 0.2, 1)';
+    svg.style.transform = 'rotate(' + wheelAngle + 'deg)';
+
+    setTimeout(function() {
+      var chosenColor = wheelSlices[winIdx];
+      wheelAssigned[pid] = chosenColor;
+      wheelSlices.splice(winIdx, 1);
+      wheelSpinning = false;
+
+      var sdk = window.Telegram && window.Telegram.WebApp;
+      if (sdk && sdk.HapticFeedback) sdk.HapticFeedback.impactOccurred('medium');
+
+      wheelAngle = 0;
+      svg.style.transition = 'none';
+      svg.style.transform = 'rotate(0deg)';
+      renderWheelView();
+    }, 2450);
+  }
+
   function renderTableScores() {
     var box = document.getElementById('table-scores-list'), pool = getTableList();
-    if (!pool.length) { box.innerHTML = '<p class="hint">Выберите игроков сверху</p>'; return; }
+    var trBox = document.getElementById('table-transfer-box');
+    if (!pool.length) {
+      box.innerHTML = '<p class="hint">Выберите игроков сверху</p>';
+      if (trBox) trBox.style.display = 'none';
+      return;
+    }
     box.innerHTML = pool.map(function(p) {
       var sc = tableScores[p.id] || 0;
-      var cls = tableElim.has(p.id) ? ' class="elim-out"' : '';
       return '<div class="p-row" style="cursor:pointer;" onclick="openCalc(' + p.id + ')">' +
-        '<span' + cls + '>' + (p.avatar || '🎲') + ' ' + p.name + '</span>' +
+        '<span>' + (p.avatar || '🎲') + ' ' + esc(p.name) + '</span>' +
         '<div style="display:flex;align-items:center;gap:8px;"><b style="font-size:16px;">' + sc + '</b><span class="small">&#129518;</span></div></div>';
     }).join('');
+
+    if (trBox) {
+      trBox.style.display = 'block';
+      var sel = document.getElementById('table-points-game');
+      var noHint = document.getElementById('table-no-points-hint');
+      var btn = trBox.querySelector('button');
+      var ptsGames = games.filter(function(g) { return g.win_type === 'points'; });
+      var prevVal = sel.value || document.getElementById('match-game').value;
+      sel.innerHTML = '';
+      if (!ptsGames.length) {
+        sel.style.display = 'none';
+        if (btn) btn.style.display = 'none';
+        if (noHint) noHint.style.display = 'block';
+      } else {
+        sel.style.display = 'block';
+        if (btn) btn.style.display = 'inline-block';
+        if (noHint) noHint.style.display = 'none';
+        ptsGames.forEach(function(g) { sel.add(new Option(gameLabel(g), g.id)); });
+        if (ptsGames.some(function(g) { return String(g.id) === String(prevVal); })) {
+          sel.value = prevVal;
+        }
+      }
+    }
+  }
+
+  function transferTableScores() {
+    var pool = getTableList();
+    if (!pool.length) return alert('Сначала выберите игроков за столом!');
+    var gid = document.getElementById('table-points-game').value;
+    if (!gid) return alert('Сначала добавьте игру с типом «Набор очков» через ⚙️ на главной вкладке!');
+
+    var preset = pool.map(function(p) {
+      return { player_id: p.id, score: tableScores[p.id] || 0, is_special: false };
+    });
+
+    document.getElementById('match-game').value = gid;
+    renderCheck('p-check', preset);
+    goTab('add');
   }
 
   function resetTableScores() { tableScores = {}; renderTableScores(); }
@@ -1050,7 +1625,6 @@
     inp.value = ''; await reload();
   }
 
-  // ====== НАЧАЛО ВСТАВКИ ======
   function renderAvPicker() {
     var box = document.getElementById('av-picker'); box.innerHTML = '';
     AVATARS.forEach(function(av) {
@@ -1085,8 +1659,61 @@
     } else { 
       roleBox.style.display = 'none'; 
     }
+
+    var mergeBox = document.getElementById('merge-player-box');
+    var mergeSel = document.getElementById('merge-target-sel');
+    var realTgPlayers = activePlayers().filter(function(x) { return Boolean(x.tg_user_id) && x.id !== p.id; });
+    if (isStaff() && !p.tg_user_id && realTgPlayers.length > 0) {
+      mergeSel.innerHTML = '<option value="">Выберите аккаунт Telegram...</option>';
+      realTgPlayers.forEach(function(rp) {
+        var uTag = rp.username ? (' (@' + rp.username + ')') : '';
+        mergeSel.add(new Option((rp.avatar || '🎲') + ' ' + rp.name + uTag, rp.id));
+      });
+      mergeBox.style.display = 'block';
+    } else {
+      mergeBox.style.display = 'none';
+    }
     
     document.getElementById('edit-modal').classList.add('open');
+  }
+
+  async function mergeManualPlayer() {
+    if (!isStaff() || !editingPlayerId) return;
+    var manualP = players.find(function(x) { return x.id === editingPlayerId; });
+    if (!manualP || manualP.tg_user_id) return;
+
+    var targetId = Number(document.getElementById('merge-target-sel').value);
+    if (!targetId) return alert('Выберите реального игрока из списка!');
+    var realP = players.find(function(x) { return x.id === targetId; });
+    if (!realP) return;
+
+    var mParts = parts.filter(function(mp) { return mp.player_id === manualP.id; });
+    var msg = 'Перенести все партии (' + mParts.length + ') игрока «' + manualP.name + '» в реальный аккаунт «' + realP.name + '» и удалить ручную карточку?\n\nЭто действие нельзя отменить.';
+    if (!confirm(msg)) return;
+
+    var btn = document.getElementById('merge-btn');
+    btn.disabled = true; btn.textContent = 'Объединяем...';
+    try {
+      var realMatchIds = new Set(parts.filter(function(mp) { return mp.player_id === realP.id; }).map(function(mp) { return mp.match_id; }));
+      for (var i = 0; i < mParts.length; i++) {
+        var row = mParts.at(i);
+        if (realMatchIds.has(row.match_id)) {
+          await api('match_participants?id=eq.' + row.id, 'DELETE');
+        } else {
+          await api('match_participants?id=eq.' + row.id, 'PATCH', { player_id: realP.id });
+        }
+      }
+      await api('player_achievements?player_id=eq.' + manualP.id, 'DELETE');
+      await api('players?id=eq.' + manualP.id, 'DELETE');
+      document.getElementById('edit-modal').classList.remove('open');
+      await reload();
+      await checkAchs(true);
+      alert('✅ Профили успешно объединены!');
+    } catch (e) {
+      alert('Ошибка объединения: ' + e.message);
+    } finally {
+      btn.disabled = false; btn.textContent = 'Объединить с реальным игроком';
+    }
   }
 
   async function deletePlayer(pid) {
@@ -1130,7 +1757,6 @@
     document.getElementById('edit-modal').classList.remove('open');
     await reload();
   }
-  // ====== КОНЕЦ ВСТАВКИ ======
 
   function placeMedal(pl) {
     if (pl === 1) return '🥇';
@@ -1145,7 +1771,7 @@
     var active = [];
     box.querySelectorAll('.p-row').forEach(function(r) {
       var tag = r.querySelector('.place-tag');
-      if (!r.querySelector('.bp').classList.contains('play')) {
+      if (!r.classList.contains('play')) {
         if (tag) tag.textContent = '';
         return;
       }
@@ -1181,7 +1807,7 @@
     var isPoints = gameObj && gameObj.win_type === 'points';
     var res = [];
     document.querySelectorAll('#' + boxId + ' .p-row').forEach(function(r) {
-      if (!r.querySelector('.bp').classList.contains('play')) return;
+      if (!r.classList.contains('play')) return;
       var pid = Number(r.dataset.id);
       var isSpec = Boolean(r.querySelector('.bs') && r.querySelector('.bs').classList.contains('spec'));
       if (isPoints) {
@@ -1208,6 +1834,25 @@
     return res;
   }
 
+  function setAllCheckPlayers(boxId, selectAll) {
+    var box = document.getElementById(boxId);
+    if (!box) return;
+    box.querySelectorAll('.p-row').forEach(function(r) {
+      if (selectAll) {
+        r.classList.add('play');
+      } else {
+        r.classList.remove('play');
+        var inp = r.querySelector('.score-inp');
+        if (inp) inp.value = '';
+        var bw = r.querySelector('.bw');
+        if (bw) bw.classList.remove('win');
+        var bs = r.querySelector('.bs');
+        if (bs) bs.classList.remove('spec');
+      }
+    });
+    recalcPlacesPreview(boxId);
+  }
+
   function renderCheck(targetId, presetParts) {
     var boxId = targetId || 'p-check';
     var box = document.getElementById(boxId); box.innerHTML = '';
@@ -1215,6 +1860,18 @@
     var g = games.find(function(x) { return String(x.id) === String(selGid); });
     var isPoints = g && g.win_type === 'points';
     var hasSpec = Boolean(g && g.special_cond);
+
+    var list = presetParts ? players.filter(function(p) { return !p.is_archived || presetParts.some(function(x) { return x.player_id === p.id; }); }) : activePlayers();
+    if (!list.length) { box.innerHTML = '<p class="hint">Добавьте игроков во вкладке «Игроки»</p>'; return; }
+
+    var head = document.createElement('div');
+    head.style.cssText = 'display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;';
+    head.innerHTML = '<span class="hint">Кто играл? (нажмите на игрока)</span>' +
+      '<div style="display:flex;gap:6px;">' +
+        '<button type="button" class="small" style="padding:4px 8px;font-size:12px;" onclick="setAllCheckPlayers(\'' + boxId + '\',true)">Все</button>' +
+        '<button type="button" class="small" style="padding:4px 8px;font-size:12px;" onclick="setAllCheckPlayers(\'' + boxId + '\',false)">Сброс</button>' +
+      '</div>';
+    box.appendChild(head);
 
     if (hasSpec) {
       var info = document.createElement('div');
@@ -1224,17 +1881,19 @@
       box.appendChild(info);
     }
 
-    var list = presetParts ? players.filter(function(p) { return !p.is_archived || presetParts.some(function(x) { return x.player_id === p.id; }); }) : activePlayers();
-    if (!list.length) { box.innerHTML += '<p class="hint">Добавьте игроков во вкладке «Игроки»</p>'; return; }
-
     list.forEach(function(p) {
       var prev = presetParts ? presetParts.find(function(x) { return x.player_id === p.id; }) : null;
-      var row = document.createElement('div'); row.className = 'p-row'; row.dataset.id = p.id;
-      var span = document.createElement('span'); span.textContent = (p.avatar || '🎲') + ' ' + p.name;
-      var btns = document.createElement('div'); btns.style.cssText = 'display:flex;align-items:center;gap:5px;';
+      var row = document.createElement('div');
+      row.className = 'p-row pick' + (prev ? ' play' : '');
+      row.dataset.id = p.id;
 
-      var b1 = document.createElement('button'); b1.type = 'button'; b1.className = 't-btn bp' + (prev ? ' play' : ''); b1.textContent = 'Играл';
-      btns.appendChild(b1);
+      var span = document.createElement('span');
+      span.className = 'p-name';
+      span.textContent = (p.avatar || '🎲') + ' ' + p.name;
+
+      var btns = document.createElement('div');
+      btns.style.cssText = 'display:flex;align-items:center;gap:5px;';
+      btns.onclick = function(e) { e.stopPropagation(); };
 
       var bSpec = null;
       if (hasSpec) {
@@ -1253,15 +1912,15 @@
         inp.value = (prev && prev.score != null) ? String(prev.score) : '';
         inp.oninput = function() {
           this.value = this.value.replace(/[^0-9-]/g, '').replace(/(?!^)-/g, '');
-          if (this.value !== '') b1.classList.add('play');
+          if (this.value !== '') row.classList.add('play');
           recalcPlacesPreview(boxId);
         };
         var pTag = document.createElement('span');
         pTag.className = 'place-tag';
 
-        b1.onclick = function() {
-          b1.classList.toggle('play');
-          if (!b1.classList.contains('play')) {
+        row.onclick = function() {
+          row.classList.toggle('play');
+          if (!row.classList.contains('play')) {
             inp.value = '';
             if (bSpec) bSpec.classList.remove('spec');
           }
@@ -1270,7 +1929,7 @@
         if (bSpec) {
           bSpec.onclick = function() {
             bSpec.classList.toggle('spec');
-            if (bSpec.classList.contains('spec')) b1.classList.add('play');
+            if (bSpec.classList.contains('spec')) row.classList.add('play');
             recalcPlacesPreview(boxId);
           };
         }
@@ -1278,24 +1937,28 @@
         if (bSpec) btns.appendChild(bSpec);
         btns.appendChild(pTag);
       } else {
-        var b2 = document.createElement('button'); b2.type = 'button'; b2.className = 't-btn bw' + (prev && prev.is_winner ? ' win' : ''); b2.textContent = 'Победа';
-        b1.onclick = function() {
-          b1.classList.toggle('play');
-          if (!b1.classList.contains('play')) {
+        var b2 = document.createElement('button');
+        b2.type = 'button';
+        b2.className = 't-btn bw' + (prev && prev.is_winner ? ' win' : '');
+        b2.textContent = 'Победа';
+
+        row.onclick = function() {
+          row.classList.toggle('play');
+          if (!row.classList.contains('play')) {
             b2.classList.remove('win');
             if (bSpec) bSpec.classList.remove('spec');
           }
         };
         b2.onclick = function() {
           b2.classList.toggle('win');
-          if (b2.classList.contains('win')) b1.classList.add('play');
+          if (b2.classList.contains('win')) row.classList.add('play');
           else if (bSpec) bSpec.classList.remove('spec');
         };
         if (bSpec) {
           bSpec.onclick = function() {
             bSpec.classList.toggle('spec');
             if (bSpec.classList.contains('spec')) {
-              b1.classList.add('play');
+              row.classList.add('play');
               b2.classList.add('win');
             }
           };
@@ -1343,7 +2006,7 @@
     var diffWins = { easy: 0, medium: 0, hard: 0 };
     for (var j = 0; j < pm.length; j++) {
       var m = pm.at(j), mpAll = parts.filter(function(x) { return x.match_id === m.id; });
-      var dayKey = new Date(m.played_at).toISOString().slice(0, 10);
+      var dayKey = new Date(new Date(m.played_at).getTime() + 3 * 3600000).toISOString().slice(0, 10);
       dayCounts[dayKey] = (dayCounts[dayKey] || 0) + 1;
       if (dayCounts[dayKey] >= 3) marathon = true;
       gamePlays[m.game_id] = (gamePlays[m.game_id] || 0) + 1;
@@ -1488,7 +2151,19 @@
         body: JSON.stringify({ action: 'sendMessage', chat_id: chatId, text: txt, initData: getInitData() })
       });
       var data = await res.json();
-      if (!data.ok) showErr('Чат Telegram (' + chatId + '): ' + data.description);
+      if (data.migrated_to && data.migrated_to !== chatId) {
+        chatId = data.migrated_to;
+        await reload();
+        alert('ℹ️ Чат обновился до супергруппы!\nВсе данные перенесены автоматически.\n\nОбновите закреплённую ссылку в группе (новый ID: ' + chatId + ').');
+      }
+      if (!data.ok) {
+        var dLow = String(data.description || '').toLowerCase();
+        if (dLow.indexOf('kicked') !== -1 || dLow.indexOf('not a member') !== -1) {
+          showErr('⚠️ Партия сохранена, но бот удалён из чата и не смог отправить отчёт. Верните бота в группу.');
+        } else {
+          showErr('Чат Telegram (' + chatId + '): ' + data.description);
+        }
+      }
     } catch (e) { showErr('Ошибка отправки в Telegram: ' + e.message); }
   }
 
@@ -1664,7 +2339,7 @@
       if (!matchDiffFilter(m.game_id, df)) return false;
       if (gf !== 'all' && String(m.game_id) !== gf) return false;
       if (!matchPlayersFilter(m.id, selArr, compMode.hist)) return false;
-      var mDay = new Date(m.played_at).toISOString().slice(0, 10);
+      var mDay = new Date(new Date(m.played_at).getTime() + 3 * 3600000).toISOString().slice(0, 10);
       if (dFrom && mDay < dFrom) return false;
       if (dTo && mDay > dTo) return false;
       return true;
@@ -1694,8 +2369,9 @@
         }).join(', ');
       }
       var nt = m.notes ? '<div class="hint" style="margin-top:6px;font-style:italic;">&#128221; ' + esc(m.notes) + '</div>' : '';
-      var btns = staff ? ('<button type="button" class="small" onclick="openEditMatch(' + m.id + ')">&#9999;&#65039;</button><button type="button" class="small" style="color:red;" onclick="delMatch(' + m.id + ')">&#128465;</button>') : '';
-      return '<div class="card" style="cursor:pointer;" onclick="openViewMatch(' + m.id + ')"><div style="display:flex;justify-content:space-between;align-items:center;"><b>' + (g ? esc(gameLabel(g)) : 'Игра') + '</b><div style="display:flex;gap:6px;align-items:center;" onclick="event.stopPropagation()"><span class="hint">' + d + '</span>' + btns + '</div></div><div style="font-size:14px;margin-top:4px;">' + pt + '</div>' + nt + '</div>';
+      var btns = staff ? ('<button type="button" class="small" onclick="event.stopPropagation();openEditMatch(' + m.id + ')">&#9999;&#65039;</button><button type="button" class="small" style="color:red;" onclick="event.stopPropagation();delMatch(' + m.id + ')">&#128465;</button>') : '';
+      return '<div class="card" style="cursor:pointer;" onclick="openViewMatch(' + m.id + ')"><div style="display:flex;justify-content:space-between;align-items:center;"><b>' + (g ? esc(gameLabel(g)) : 'Игра') + '</b><div style="display:flex;gap:6px;align-items:center;"><span class="hint">' + d + '</span>' + btns + '</div></div><div style="font-size:14px;margin-top:4px;">' + pt + '</div>' + nt + '</div>';
+
     }).join('');
   }
 
@@ -1768,8 +2444,10 @@
       }
       return 0;
     });
-    var addBox = document.getElementById('add-player-box');
-    if (addBox) addBox.style.display = staff ? 'block' : 'none';
+    var mngBtn = document.getElementById('players-manage-btn');
+    var mngDrawer = document.getElementById('players-manage-drawer');
+    if (mngBtn) mngBtn.style.display = staff ? 'inline-block' : 'none';
+    if (!staff && mngDrawer) mngDrawer.classList.remove('open');
 
     if (!list.length) {
       box.innerHTML = '<div class="card">Игроков пока нет.</div>';
@@ -1826,8 +2504,13 @@
     var st = calcStats(pid);
     document.getElementById('m-name').textContent = (p.avatar || '🎲') + ' ' + p.name;
 
+    var accStatus = p.tg_user_id
+      ? '<div class="hint" style="margin-bottom:8px;">&#128241; Реальный аккаунт (Telegram)</div>'
+      : '<div class="hint" style="margin-bottom:8px;">&#128221; Добавлен вручную</div>';
+
     document.getElementById('m-summary').innerHTML =
       roleProfileBadge(p.role) +
+      accStatus +
       '<div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px;">' +
         '<span class="badge">Игр: ' + st.played + '</span>' +
         '<span class="badge">Побед: ' + st.wins + '</span>' +

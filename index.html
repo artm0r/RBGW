@@ -1549,7 +1549,7 @@
     var diffWins = { easy: 0, medium: 0, hard: 0 };
     for (var j = 0; j < pm.length; j++) {
       var m = pm.at(j), mpAll = parts.filter(function(x) { return x.match_id === m.id; });
-      var dayKey = new Date(m.played_at).toISOString().slice(0, 10);
+      var dayKey = new Date(new Date(m.played_at).getTime() + 3 * 3600000).toISOString().slice(0, 10);
       dayCounts[dayKey] = (dayCounts[dayKey] || 0) + 1;
       if (dayCounts[dayKey] >= 3) marathon = true;
       gamePlays[m.game_id] = (gamePlays[m.game_id] || 0) + 1;
@@ -1882,7 +1882,7 @@
       if (!matchDiffFilter(m.game_id, df)) return false;
       if (gf !== 'all' && String(m.game_id) !== gf) return false;
       if (!matchPlayersFilter(m.id, selArr, compMode.hist)) return false;
-      var mDay = new Date(m.played_at).toISOString().slice(0, 10);
+      var mDay = new Date(new Date(m.played_at).getTime() + 3 * 3600000).toISOString().slice(0, 10);
       if (dFrom && mDay < dFrom) return false;
       if (dTo && mDay > dTo) return false;
       return true;

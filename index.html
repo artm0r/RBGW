@@ -328,7 +328,7 @@
         </div>
       </div>
 
-      <div>
+      <div style="margin-bottom:12px;">
         <div style="font-size:13px;font-weight:600;margin-bottom:6px;">&#128273; Гостевой код (для друзей вне чата)</div>
         <div class="inline" style="margin-bottom:4px;">
           <input type="text" id="room-guest-pass" placeholder="Не задан (вход только для чата)">
@@ -336,7 +336,12 @@
         </div>
         <div class="hint" id="room-pass-status">Если поле пустое — войти могут только участники группы.</div>
       </div>
+
+      <div>
+        <button type="button" class="small" style="width:100%;padding:9px;font-weight:600;" onclick="copyRoomInviteLink()">&#128279; Скопировать актуальную ссылку для чата</button>
+      </div>
     </div>
+
 
     <div id="players-list"></div>
   </div>
@@ -794,6 +799,14 @@
       }
       st.textContent = val ? ('✅ Код сохранён: «' + val + '»') : '✅ Код очищен (вход только для участников группы)';
     } catch (e) { alert('Ошибка сохранения кода: ' + e.message); }
+  }
+
+  function copyRoomInviteLink() {
+    var link = 'https://t.me' + '/rabogawibot' + '/myapp?startapp=' + chatId;
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(link);
+    }
+    alert('✅ Актуальная ссылка скопирована:\n' + link + '\n\nЗакрепите её в групповом чате.');
   }
 
   var splashStart = Date.now();

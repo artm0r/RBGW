@@ -1121,8 +1121,9 @@
     { name: 'Фиолетовый', hex: '#a855f7', txt: '#ffffff' },
     { name: 'Оранжевый', hex: '#f97316', txt: '#ffffff' },
     { name: 'Чёрный', hex: '#18181b', txt: '#ffffff' },
-    { name: 'Белый', hex: '#f8fafc', txt: '#0f172a' }
+    { name: 'Синий', hex: '#2563eb', txt: '#ffffff' }
   ];
+
   var wheelSlices = [], wheelAssigned = {}, wheelAngle = 0, wheelSpinning = false;
 
   function openWheelModal() {
@@ -1210,7 +1211,7 @@
     } else if (n === 1) {
       var c1 = WHEEL_PALETTE[wheelSlices[0]];
       svg.innerHTML = '<circle cx="100" cy="100" r="98" fill="' + c1.hex + '" style="cursor:pointer;" onclick="cycleSliceColor(0)"/>' +
-        '<text x="100" y="104" text-anchor="middle" fill="' + c1.txt + '" font-size="15" font-weight="800" pointer-events="none">' + c1.name + '</text>';
+        '<circle cx="100" cy="100" r="14" fill="var(--bg)" stroke="var(--brd)" stroke-width="2" pointer-events="none"/>';
     } else {
       var cx = 100, cy = 100, r = 98, step = 360 / n, paths = '';
       for (var i = 0; i < n; i++) {
@@ -1221,15 +1222,7 @@
         var x2 = cx + r * Math.cos(a2), y2 = cy + r * Math.sin(a2);
         var large = step > 180 ? 1 : 0;
         var d = 'M ' + cx + ' ' + cy + ' L ' + x1.toFixed(2) + ' ' + y1.toFixed(2) + ' A ' + r + ' ' + r + ' 0 ' + large + ' 1 ' + x2.toFixed(2) + ' ' + y2.toFixed(2) + ' Z';
-        var midDeg = i * step + step / 2;
-        var midRad = (midDeg - 90) * Math.PI / 180;
-        var tx = cx + (r * 0.62) * Math.cos(midRad);
-        var ty = cy + (r * 0.62) * Math.sin(midRad);
-        var rot = midDeg > 90 && midDeg < 270 ? midDeg + 180 : midDeg;
         paths += '<path d="' + d + '" fill="' + cObj.hex + '" stroke="rgba(0,0,0,0.22)" stroke-width="1.2" style="cursor:pointer;" onclick="cycleSliceColor(' + i + ')"/>';
-        if (n <= 8) {
-          paths += '<text x="' + tx.toFixed(1) + '" y="' + ty.toFixed(1) + '" fill="' + cObj.txt + '" font-size="' + (n >= 7 ? '10' : '11.5') + '" font-weight="800" text-anchor="middle" dominant-baseline="middle" transform="rotate(' + rot.toFixed(1) + ' ' + tx.toFixed(1) + ' ' + ty.toFixed(1) + ')" pointer-events="none">' + cObj.name + '</text>';
-        }
       }
       paths += '<circle cx="100" cy="100" r="14" fill="var(--bg)" stroke="var(--brd)" stroke-width="2" pointer-events="none"/>';
       svg.innerHTML = paths;

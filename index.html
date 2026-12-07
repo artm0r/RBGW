@@ -925,6 +925,7 @@
     var pool = getTableList();
     if (pool.length < 2) return alert('Выберите минимум 2 игроков за столом!');
     if (spinTimer) clearInterval(spinTimer);
+    tableElim = []; renderTableScores();
     var box = document.getElementById('table-rand-box');
     document.getElementById('table-elim-bar').style.display = 'none';
     box.style.display = 'block'; box.classList.remove('done');
@@ -979,6 +980,8 @@
   function makeTeamsTable() {
     var pool = getTableList().slice();
     if (pool.length < 2) return alert('Выберите минимум 2 игроков за столом!');
+    if (spinTimer) { clearInterval(spinTimer); spinTimer = null; }
+    tableElim = []; renderTableScores();
     for (var i = pool.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = pool.at(i); pool[i] = pool.at(j); pool[j] = t; }
     var mid = Math.ceil(pool.length / 2);
     var t1 = pool.slice(0, mid).map(function(p) { return (p.avatar || '🎲') + ' ' + p.name; }).join(', ');
@@ -988,6 +991,7 @@
     box.style.display = 'block'; box.classList.add('done');
     box.innerHTML = '<div style="font-size:14px;text-align:left;"><b>&#128309; Команда 1:</b> ' + t1 + '<br><br><b>&#128308; Команда 2:</b> ' + t2 + '</div>';
   }
+
   function renderTableScores() {
     var box = document.getElementById('table-scores-list'), pool = getTableList();
     if (!pool.length) { box.innerHTML = '<p class="hint">Выберите игроков сверху</p>'; return; }

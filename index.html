@@ -842,6 +842,16 @@
       var authData = await joinRoom('');
       if (authData.migrated_to) chatId = authData.migrated_to;
       if (authData.ok && authData.jwt) userJwt = authData.jwt;
+      if (authData.chat_not_found) {
+        document.querySelectorAll('.tab').forEach(function(t) { t.classList.remove('active'); });
+        document.querySelector('.nav').style.display = 'none';
+        document.getElementById('guest-gate').style.display = 'block';
+        document.querySelector('#guest-gate h2').textContent = 'Комната не найдена';
+        document.getElementById('guest-gate-msg').textContent = authData.description || 'Такой комнаты не существует или бот не добавлен в этот чат.';
+        document.getElementById('guest-pass-box').style.display = 'none';
+        hideSplash();
+        return;
+      }
       if (authData.need_password) {
         document.querySelectorAll('.tab').forEach(function(t) { t.classList.remove('active'); });
         document.querySelector('.nav').style.display = 'none';

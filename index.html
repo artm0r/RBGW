@@ -827,6 +827,7 @@
         return;
       }
       var authData = await joinRoom('');
+      if (authData.migrated_to) chatId = authData.migrated_to;
       if (authData.ok && authData.jwt) userJwt = authData.jwt;
       if (authData.need_password) {
         document.querySelectorAll('.tab').forEach(function(t) { t.classList.remove('active'); });
@@ -1670,6 +1671,11 @@
         body: JSON.stringify({ action: 'sendMessage', chat_id: chatId, text: txt, initData: getInitData() })
       });
       var data = await res.json();
+      if (data.migrated_to && data.migrated_to !== chatId) {
+        chatId = data.migrated_to;
+        await reload();
+        alert('ℹ️ Чат обновился до супергруппы!\nВсе данные перенесены автоматически.\n\nОбновите закреплённую ссылку в группе (новый ID: ' + chatId + ').');
+      }
       if (!data.ok) showErr('Чат Telegram (' + chatId + '): ' + data.description);
     } catch (e) { showErr('Ошибка отправки в Telegram: ' + e.message); }
   }

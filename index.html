@@ -78,6 +78,13 @@
     .calc-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 8px 0 12px; }
     .calc-btn { padding: 12px; border-radius: 10px; border: 1px solid var(--brd); background: var(--sec); color: var(--txt); font-size: 18px; font-weight: 600; cursor: pointer; }
     .elim-out { text-decoration: line-through; opacity: 0.45; }
+    .wheel-wrap { position: relative; width: 230px; height: 230px; margin: 12px auto 14px; }
+    .wheel-ptr { position: absolute; top: -11px; left: 50%; transform: translateX(-50%); width: 0; height: 0; border-left: 11px solid transparent; border-right: 11px solid transparent; border-top: 20px solid var(--txt); z-index: 5; filter: drop-shadow(0 2px 3px rgba(0,0,0,0.4)); }
+    .wheel-svg { width: 100%; height: 100%; border-radius: 50%; box-shadow: 0 6px 20px rgba(0,0,0,0.22); border: 3px solid var(--brd); transition: transform 2.4s cubic-bezier(0.15, 0.85, 0.2, 1); display: block; }
+    .wheel-p-row { display: flex; align-items: center; justify-content: space-between; padding: 9px 12px; background: var(--sec); border-radius: 10px; margin-bottom: 6px; cursor: pointer; border: 1.5px solid transparent; transition: all 0.15s; }
+    .wheel-p-row:active { transform: scale(0.98); }
+    .wheel-p-row.done { opacity: 0.85; cursor: default; }
+    .color-pill { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 12px; font-size: 12px; font-weight: 700; border: 1px solid rgba(128,128,128,0.3); }
     .hint { font-size: 12px; color: var(--hint); }
     .inline { display: flex; gap: 8px; margin-bottom: 10px; } .inline input { margin-bottom: 0; }
     .err { background: #fee2e2; color: #991b1b; padding: 10px; border-radius: 10px; font-size: 13px; margin-bottom: 10px; display: none; }
@@ -205,10 +212,11 @@
     </div>
 
     <div class="card">
-      <div style="display:flex;gap:6px;margin-bottom:8px;">
-        <button type="button" class="small" style="flex:1;" onclick="spinFirstTable()">&#127922; Кто первый</button>
-        <button type="button" class="small" style="flex:1;" onclick="spinElimTable()">&#128165; Выбывание</button>
-        <button type="button" class="small" style="flex:1;" onclick="makeTeamsTable()">&#9876;&#65039; Команды</button>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:8px;">
+        <button type="button" class="small" onclick="spinFirstTable()">&#127922; Кто первый</button>
+        <button type="button" class="small" onclick="spinElimTable()">&#128165; Выбывание</button>
+        <button type="button" class="small" onclick="makeTeamsTable()">&#9876;&#65039; Команды</button>
+        <button type="button" class="small" onclick="openWheelModal()">&#127905; Колесо цветов</button>
       </div>
       <div id="table-rand-box" class="roulette" style="display:none;"></div>
       <div id="table-elim-bar" style="display:none;justify-content:space-between;align-items:center;margin-top:6px;">
@@ -509,6 +517,29 @@
       <input type="text" id="em-notes" placeholder="Заметка">
       <div id="em-players" style="margin-bottom:10px;"></div>
       <button type="button" class="primary" id="em-save-btn" onclick="saveMatchEdit()">Сохранить изменения</button>
+    </div>
+  </div>
+
+  <div id="wheel-modal" class="modal" onclick="if(event.target===this && !wheelSpinning)this.classList.remove('open')">
+    <div class="modal-box">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+        <h3>&#127905; Колесо цветов</h3>
+        <button type="button" class="small" onclick="if(!wheelSpinning)document.getElementById('wheel-modal').classList.remove('open')">X</button>
+      </div>
+      <div style="display:flex;justify-content:space-between;align-items:center;background:var(--sec);padding:8px 10px;border-radius:10px;">
+        <span style="font-size:13px;font-weight:600;">Цветов: <b id="wheel-cnt-lbl">4</b></span>
+        <div style="display:flex;gap:6px;">
+          <button type="button" class="small" id="wheel-dec-btn" onclick="changeWheelCount(-1)">&#8722;</button>
+          <button type="button" class="small" id="wheel-inc-btn" onclick="changeWheelCount(1)">+</button>
+          <button type="button" class="small" onclick="resetWheelState()">Сбросить</button>
+        </div>
+      </div>
+      <div class="hint" style="text-align:center;margin-top:6px;">Нажмите на сектор, чтобы сменить цвет &bull; Нажмите на игрока, чтобы крутить</div>
+      <div class="wheel-wrap">
+        <div class="wheel-ptr"></div>
+        <svg id="wheel-svg" class="wheel-svg" viewBox="0 0 200 200"></svg>
+      </div>
+      <div id="wheel-players-list"></div>
     </div>
   </div>
 
@@ -1080,6 +1111,181 @@
     document.getElementById('table-elim-bar').style.display = 'none';
     box.style.display = 'block'; box.classList.add('done');
     box.innerHTML = '<div style="font-size:14px;text-align:left;"><b>&#128309; Команда 1:</b> ' + t1 + '<br><br><b>&#128308; Команда 2:</b> ' + t2 + '</div>';
+  }
+
+  var WHEEL_PALETTE = [
+    { name: 'Красный', hex: '#ef4444', txt: '#ffffff' },
+    { name: 'Зелёный', hex: '#22c55e', txt: '#ffffff' },
+    { name: 'Жёлтый', hex: '#eab308', txt: '#18181b' },
+    { name: 'Голубой', hex: '#38bdf8', txt: '#0f172a' },
+    { name: 'Фиолетовый', hex: '#a855f7', txt: '#ffffff' },
+    { name: 'Оранжевый', hex: '#f97316', txt: '#ffffff' },
+    { name: 'Чёрный', hex: '#18181b', txt: '#ffffff' },
+    { name: 'Белый', hex: '#f8fafc', txt: '#0f172a' }
+  ];
+  var wheelSlices = [], wheelAssigned = {}, wheelAngle = 0, wheelSpinning = false;
+
+  function openWheelModal() {
+    var pool = getTableList();
+    if (pool.length < 2) return alert('Выберите минимум 2 игроков за столом!');
+    if (spinTimer) { clearInterval(spinTimer); spinTimer = null; }
+    tableElim = []; renderTableScores();
+    document.getElementById('table-rand-box').style.display = 'none';
+    document.getElementById('table-elim-bar').style.display = 'none';
+
+    var needReset = !wheelSlices.length && !Object.keys(wheelAssigned).length;
+    var poolIds = new Set(pool.map(function(p) { return p.id; }));
+    var hasForeign = Object.keys(wheelAssigned).some(function(pid) { return !poolIds.has(Number(pid)); });
+    if (needReset || hasForeign) {
+      resetWheelState();
+    } else {
+      renderWheelView();
+    }
+    document.getElementById('wheel-modal').classList.add('open');
+  }
+
+  function resetWheelState() {
+    if (wheelSpinning) return;
+    var pool = getTableList();
+    var cnt = Math.min(8, Math.max(2, pool.length));
+    wheelSlices = [];
+    for (var i = 0; i < cnt; i++) wheelSlices.push(i);
+    wheelAssigned = {};
+    wheelAngle = 0;
+    var svg = document.getElementById('wheel-svg');
+    if (svg) {
+      svg.style.transition = 'none';
+      svg.style.transform = 'rotate(0deg)';
+    }
+    renderWheelView();
+  }
+
+  function changeWheelCount(delta) {
+    if (wheelSpinning) return;
+    if (Object.keys(wheelAssigned).length > 0) {
+      if (!confirm('Жеребьёвка уже началась. Сбросить и изменить количество цветов?')) return;
+    }
+    var pool = getTableList();
+    var curTotal = wheelSlices.length + Object.keys(wheelAssigned).length;
+    if (curTotal < 2) curTotal = Math.min(8, Math.max(2, pool.length));
+    var next = Math.min(8, Math.max(2, curTotal + delta));
+    wheelSlices = [];
+    for (var i = 0; i < next; i++) wheelSlices.push(i);
+    wheelAssigned = {};
+    wheelAngle = 0;
+    var svg = document.getElementById('wheel-svg');
+    if (svg) {
+      svg.style.transition = 'none';
+      svg.style.transform = 'rotate(0deg)';
+    }
+    renderWheelView();
+  }
+
+  function cycleSliceColor(sliceIdx) {
+    if (wheelSpinning) return;
+    var used = new Set(wheelSlices);
+    Object.keys(wheelAssigned).forEach(function(pid) { used.add(wheelAssigned[pid]); });
+    var curColor = wheelSlices[sliceIdx];
+    for (var step = 1; step <= WHEEL_PALETTE.length; step++) {
+      var cand = (curColor + step) % WHEEL_PALETTE.length;
+      if (!used.has(cand)) {
+        wheelSlices[sliceIdx] = cand;
+        break;
+      }
+    }
+    renderWheelView();
+  }
+
+  function renderWheelView() {
+    var pool = getTableList();
+    var totalColors = wheelSlices.length + Object.keys(wheelAssigned).length;
+    document.getElementById('wheel-cnt-lbl').textContent = totalColors;
+    document.getElementById('wheel-dec-btn').disabled = totalColors <= 2;
+    document.getElementById('wheel-inc-btn').disabled = totalColors >= 8;
+
+    var svg = document.getElementById('wheel-svg');
+    var n = wheelSlices.length;
+    if (n === 0) {
+      svg.innerHTML = '<circle cx="100" cy="100" r="98" fill="var(--sec)"/><text x="100" y="104" text-anchor="middle" fill="var(--hint)" font-size="13" font-weight="700">Все цвета разыграны!</text>';
+    } else if (n === 1) {
+      var c1 = WHEEL_PALETTE[wheelSlices[0]];
+      svg.innerHTML = '<circle cx="100" cy="100" r="98" fill="' + c1.hex + '" style="cursor:pointer;" onclick="cycleSliceColor(0)"/>' +
+        '<text x="100" y="104" text-anchor="middle" fill="' + c1.txt + '" font-size="15" font-weight="800" pointer-events="none">' + c1.name + '</text>';
+    } else {
+      var cx = 100, cy = 100, r = 98, step = 360 / n, paths = '';
+      for (var i = 0; i < n; i++) {
+        var cObj = WHEEL_PALETTE[wheelSlices[i]];
+        var a1 = (i * step - 90) * Math.PI / 180;
+        var a2 = ((i + 1) * step - 90) * Math.PI / 180;
+        var x1 = cx + r * Math.cos(a1), y1 = cy + r * Math.sin(a1);
+        var x2 = cx + r * Math.cos(a2), y2 = cy + r * Math.sin(a2);
+        var large = step > 180 ? 1 : 0;
+        var d = 'M ' + cx + ' ' + cy + ' L ' + x1.toFixed(2) + ' ' + y1.toFixed(2) + ' A ' + r + ' ' + r + ' 0 ' + large + ' 1 ' + x2.toFixed(2) + ' ' + y2.toFixed(2) + ' Z';
+        var midDeg = i * step + step / 2;
+        var midRad = (midDeg - 90) * Math.PI / 180;
+        var tx = cx + (r * 0.62) * Math.cos(midRad);
+        var ty = cy + (r * 0.62) * Math.sin(midRad);
+        var rot = midDeg > 90 && midDeg < 270 ? midDeg + 180 : midDeg;
+        paths += '<path d="' + d + '" fill="' + cObj.hex + '" stroke="rgba(0,0,0,0.22)" stroke-width="1.2" style="cursor:pointer;" onclick="cycleSliceColor(' + i + ')"/>';
+        if (n <= 8) {
+          paths += '<text x="' + tx.toFixed(1) + '" y="' + ty.toFixed(1) + '" fill="' + cObj.txt + '" font-size="' + (n >= 7 ? '10' : '11.5') + '" font-weight="800" text-anchor="middle" dominant-baseline="middle" transform="rotate(' + rot.toFixed(1) + ' ' + tx.toFixed(1) + ' ' + ty.toFixed(1) + ')" pointer-events="none">' + cObj.name + '</text>';
+        }
+      }
+      paths += '<circle cx="100" cy="100" r="14" fill="var(--bg)" stroke="var(--brd)" stroke-width="2" pointer-events="none"/>';
+      svg.innerHTML = paths;
+    }
+
+    var pBox = document.getElementById('wheel-players-list');
+    pBox.innerHTML = pool.map(function(p) {
+      var hasColor = wheelAssigned.hasOwnProperty(p.id);
+      if (hasColor) {
+        var col = WHEEL_PALETTE[wheelAssigned[p.id]];
+        return '<div class="wheel-p-row done" style="border-color:' + col.hex + ';">' +
+          '<span><b>' + (p.avatar || '🎲') + ' ' + esc(p.name) + '</b></span>' +
+          '<span class="color-pill" style="background:' + col.hex + ';color:' + col.txt + ';">' + col.name + '</span>' +
+        '</div>';
+      }
+      var canSpin = !wheelSpinning && wheelSlices.length > 0;
+      var hintTxt = wheelSlices.length > 0 ? '<span class="hint" style="color:var(--btn);font-weight:600;">Крутить &#127905;</span>' : '<span class="hint">Нет цветов</span>';
+      return '<div class="wheel-p-row" onclick="' + (canSpin ? ('spinWheelForPlayer(' + p.id + ')') : '') + '">' +
+        '<span>' + (p.avatar || '🎲') + ' ' + esc(p.name) + '</span>' + hintTxt +
+      '</div>';
+    }).join('');
+  }
+
+  function spinWheelForPlayer(pid) {
+    if (wheelSpinning || !wheelSlices.length || wheelAssigned.hasOwnProperty(pid)) return;
+    wheelSpinning = true;
+    renderWheelView();
+
+    var n = wheelSlices.length;
+    var winIdx = Math.floor(Math.random() * n);
+    var step = 360 / n;
+    var sliceCenter = winIdx * step + step / 2;
+    var jitter = (Math.random() - 0.5) * (step * 0.55);
+    var targetMod = (360 - ((sliceCenter + jitter) % 360) + 360) % 360;
+    var curMod = ((wheelAngle % 360) + 360) % 360;
+    var delta = (targetMod - curMod + 360) % 360;
+    wheelAngle += 1440 + delta;
+
+    var svg = document.getElementById('wheel-svg');
+    svg.style.transition = 'transform 2.4s cubic-bezier(0.15, 0.85, 0.2, 1)';
+    svg.style.transform = 'rotate(' + wheelAngle + 'deg)';
+
+    setTimeout(function() {
+      var chosenColor = wheelSlices[winIdx];
+      wheelAssigned[pid] = chosenColor;
+      wheelSlices.splice(winIdx, 1);
+      wheelSpinning = false;
+
+      var sdk = window.Telegram && window.Telegram.WebApp;
+      if (sdk && sdk.HapticFeedback) sdk.HapticFeedback.impactOccurred('medium');
+
+      wheelAngle = 0;
+      svg.style.transition = 'none';
+      svg.style.transform = 'rotate(0deg)';
+      renderWheelView();
+    }, 2450);
   }
 
   function renderTableScores() {

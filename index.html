@@ -1625,7 +1625,6 @@
     inp.value = ''; await reload();
   }
 
-  // ====== НАЧАЛО ВСТАВКИ ======
   function renderAvPicker() {
     var box = document.getElementById('av-picker'); box.innerHTML = '';
     AVATARS.forEach(function(av) {
@@ -1758,7 +1757,6 @@
     document.getElementById('edit-modal').classList.remove('open');
     await reload();
   }
-  // ====== КОНЕЦ ВСТАВКИ ======
 
   function placeMedal(pl) {
     if (pl === 1) return '🥇';

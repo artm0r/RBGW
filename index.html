@@ -900,7 +900,6 @@
   }
 
   async function finishInit() {
-    await loadRoomSettings();
     await reload();
     if (tg.openBoard) goTab('leaderboard');
     checkAchs(true);
@@ -1237,9 +1236,20 @@
       api('players?chat_id=eq.' + q + '&order=name.asc'),
       api('matches?chat_id=eq.' + q + '&order=played_at.desc'),
       api('match_participants'),
-      api('player_achievements')
+      api('player_achievements'),
+      api('room_settings?chat_id=eq.' + q).catch(function() { return []; })
     ]);
     games = res.at(0) || []; players = res.at(1) || []; matches = res.at(2) || [];
+    var rsRows = res.at(5) || [];
+    if (rsRows.length) {
+      var r = rsRows.at(0);
+      roomCfg.pinned_game_id = r.pinned_game_id || null;
+      roomCfg.rosters = Array.isArray(r.rosters) ? r.rosters : [];
+      roomCfg.pinned_roster_id = r.pinned_roster_id || null;
+      roomCfg.guest_password = r.guest_password || '';
+    } else {
+      roomCfg = { pinned_game_id: null, rosters: [], pinned_roster_id: null, guest_password: '' };
+    }
     var mIds = new Set(matches.map(function(m) { return m.id; }));
     parts = (res.at(3) || []).filter(function(mp) { return mIds.has(mp.match_id); });
     var pIds = new Set(players.map(function(p) { return p.id; }));

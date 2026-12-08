@@ -572,9 +572,9 @@
       <button type="button" class="small" style="width:100%;padding:10px;font-weight:600;margin-bottom:10px;" onclick="copyRoomInviteLink()">&#128279; Скопировать актуальную ссылку для чата</button>
 
       <div class="card" id="manage-pass-card" style="padding:10px;display:none;">
-        <div style="font-size:13px;font-weight:600;margin-bottom:6px;">&#128273; Гостевой код (для друзей вне чата)</div>
+        <div style="font-size:13px;font-weight:600;margin-bottom:6px;">&#128273; Гостевой код</div>
         <div class="inline" style="margin-bottom:4px;">
-          <input type="text" id="room-guest-pass" placeholder="Не задан (вход только для чата)">
+          <input type="text" id="room-guest-pass" placeholder="Новый код...">
           <button type="button" class="small" onclick="saveRoomPassword()">Сохранить</button>
         </div>
         <div class="hint" id="room-pass-status">Если поле пустое — войти могут только участники группы.</div>
@@ -590,7 +590,7 @@
 
         <div style="font-size:13px;font-weight:600;margin:10px 0 6px;padding-top:10px;border-top:1px solid var(--brd);">&#128101; Составы клуба</div>
         <div id="roster-form-box">
-          <input type="text" id="new-roster-name" placeholder="Название состава" style="margin-bottom:6px;">
+          <input type="text" id="new-roster-name" placeholder="Название состава..." style="margin-bottom:6px;">
           <div id="new-roster-chips" style="margin-bottom:6px;"></div>
           <div style="display:flex;gap:6px;margin-bottom:8px;">
             <button type="button" class="small" id="save-roster-btn" style="flex:1;padding:8px;font-weight:600;" onclick="saveRosterForm()">+ Создать состав</button>
@@ -664,7 +664,7 @@
 
   var tg = getTgInfo(), chatId = tg.chatId; var userJwt = '';
   var games = [], players = [], matches = [], parts = [], achs = [];
-  var roomCfg = { pinned_game_id: null, rosters: [], pinned_roster_id: null };
+  var roomCfg = { pinned_game_id: null, rosters: [], pinned_roster_id: null, guest_password: '' };
   var defaultsApplied = false, newRosterPlayers = new Set(), editingRosterId = null;
   var selectedBoardPlayers = new Set(), selectedHistPlayers = new Set();
   var boardMode = 'wins';
@@ -898,10 +898,9 @@
         roomCfg.pinned_game_id = r.pinned_game_id || null;
         roomCfg.rosters = Array.isArray(r.rosters) ? r.rosters : [];
         roomCfg.pinned_roster_id = r.pinned_roster_id || null;
-        var passInp = document.getElementById('room-guest-pass');
-        if (passInp && isStaff()) passInp.value = r.guest_password || '';
+        roomCfg.guest_password = r.guest_password || '';
       } else {
-        roomCfg = { pinned_game_id: null, rosters: [], pinned_roster_id: null };
+        roomCfg = { pinned_game_id: null, rosters: [], pinned_roster_id: null, guest_password: '' };
       }
     } catch (e) {}
   }
@@ -947,7 +946,11 @@
     var pinView = document.getElementById('pin-game-view-box');
     var rForm = document.getElementById('roster-form-box');
 
-    if (passCard) passCard.style.display = staff ? 'block' : 'none';
+    if (passCard) {
+      passCard.style.display = staff ? 'block' : 'none';
+      var passInp = document.getElementById('room-guest-pass');
+      if (passInp && staff) passInp.value = roomCfg.guest_password || '';
+    }
     if (addCard) addCard.style.display = staff ? 'block' : 'none';
     if (pinEdit) pinEdit.style.display = staff ? 'flex' : 'none';
     if (pinView) pinView.style.display = staff ? 'none' : 'inline-block';
@@ -1114,6 +1117,7 @@
       } else {
         await api('room_settings', 'POST', [{ chat_id: chatId, guest_password: val || null }]);
       }
+      roomCfg.guest_password = val || '';
       st.textContent = val ? ('✅ Код сохранён: «' + val + '»') : '✅ Код очищен (вход только для участников группы)';
     } catch (e) { alert('Ошибка сохранения кода: ' + e.message); }
   }
@@ -2106,7 +2110,7 @@
 
     var head = document.createElement('div');
     head.style.cssText = 'display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;';
-    head.innerHTML = '<span class="hint">Кто играл? (нажмите на игрока)</span>' +
+    head.innerHTML = '<span class="hint">Кто играл?</span>' +
       '<div style="display:flex;gap:6px;">' +
         '<button type="button" class="small" style="padding:4px 8px;font-size:12px;" onclick="setAllCheckPlayers(\'' + boxId + '\',true)">Все</button>' +
         '<button type="button" class="small" style="padding:4px 8px;font-size:12px;" onclick="setAllCheckPlayers(\'' + boxId + '\',false)">Сброс</button>' +

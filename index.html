@@ -680,7 +680,12 @@
       if (!u) { try { u = JSON.parse(inner.get('user')); } catch (e) {} }
       if (!room) room = inner.get('start_param');
     }
-    return { user: u, chatId: room || 'default_room' };
+    var openBoard = false;
+    if (room && String(room).endsWith('_table')) {
+      room = String(room).slice(0, -6);
+      openBoard = true;
+    }
+    return { user: u, chatId: room || 'default_room', openBoard: openBoard };
   }
 
   var tg = getTgInfo(), chatId = tg.chatId; var userJwt = '';
@@ -897,6 +902,7 @@
   async function finishInit() {
     await loadRoomSettings();
     await reload();
+    if (tg.openBoard) goTab('leaderboard');
     checkAchs(true);
   }
 
@@ -2619,6 +2625,9 @@
 
   function mentionTgPlayer(p) {
     var nm = esc(p.name);
+    if (p.username) {
+      return '<a href="https://t.me' + '/' + encodeURIComponent(String(p.username)) + '">' + nm + '</a>';
+    }
     if (p.tg_user_id) {
       return '<a href="tg://user?id=' + encodeURIComponent(String(p.tg_user_id)) + '">' + nm + '</a>';
     }
@@ -2656,7 +2665,7 @@
         var specTag = s.is_special ? (' (⚡ ' + (specCond || 'спец-условие') + ')') : '';
         return icon + ' ' + mention + specTag;
       }).filter(Boolean);
-      txt += '\n' + rowsWl.join('\n');
+      txt += '\n<b>Итоги партии:</b>\n' + rowsWl.join('\n');
     }
 
     if (notesVal) txt += '\n\n📝 <b>Заметка:</b> <i>' + esc(notesVal) + '</i>';

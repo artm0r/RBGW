@@ -334,48 +334,8 @@
   <div id="tab-players" class="tab">
     <div class="tab-head">
       <h2>&#128101; Игроки компании</h2>
-      <button type="button" class="small filter-btn" id="players-manage-btn" style="display:none;" onclick="togglePlayersManage()">&#9881;&#65039; Управление</button>
+      <button type="button" class="small" id="players-manage-btn" style="display:none;" onclick="openPlayersManageModal()">&#9881;&#65039; Управление</button>
     </div>
-
-    <div id="players-manage-drawer" class="filter-drawer">
-      <div style="margin-bottom:12px;">
-        <div style="font-size:13px;font-weight:600;margin-bottom:6px;">&#10133; Добавить игрока вручную</div>
-        <div class="inline" style="margin-bottom:0;">
-          <input type="text" id="new-player" placeholder="Имя нового друга...">
-          <button type="button" class="small" onclick="addPlayer()">+ Добавить</button>
-        </div>
-      </div>
-
-      <div style="margin-bottom:12px;">
-        <div style="font-size:13px;font-weight:600;margin-bottom:6px;">&#128273; Гостевой код (для друзей вне чата)</div>
-        <div class="inline" style="margin-bottom:4px;">
-          <input type="text" id="room-guest-pass" placeholder="Не задан (вход только для чата)">
-          <button type="button" class="small" onclick="saveRoomPassword()">Сохранить</button>
-        </div>
-        <div class="hint" id="room-pass-status">Если поле пустое — войти могут только участники группы.</div>
-      </div>
-
-      <div style="margin-bottom:12px;padding-top:10px;border-top:1px solid var(--brd);">
-        <div style="font-size:13px;font-weight:600;margin-bottom:6px;">&#128204; Настолка по умолчанию в таблице</div>
-        <div class="inline" style="margin-bottom:0;">
-          <select id="pin-game-sel" style="margin-bottom:0;"><option value="">Не закреплена (все игры)</option></select>
-          <button type="button" class="small" onclick="savePinnedGame()">Сохранить</button>
-        </div>
-      </div>
-
-      <div style="margin-bottom:12px;padding-top:10px;border-top:1px solid var(--brd);">
-        <div style="font-size:13px;font-weight:600;margin-bottom:6px;">&#128101; Составы клуба</div>
-        <input type="text" id="new-roster-name" placeholder="Название состава (напр. Основной)..." style="margin-bottom:6px;">
-        <div id="new-roster-chips" style="margin-bottom:6px;"></div>
-        <button type="button" class="small" style="width:100%;padding:8px;font-weight:600;margin-bottom:8px;" onclick="createRoster()">+ Создать состав</button>
-        <div id="rosters-manage-list"></div>
-      </div>
-
-      <div>
-        <button type="button" class="small" style="width:100%;padding:9px;font-weight:600;" onclick="copyRoomInviteLink()">&#128279; Скопировать актуальную ссылку для чата</button>
-      </div>
-    </div>
-
     <div id="players-list"></div>
   </div>
 
@@ -599,6 +559,49 @@
       </div>
       <div class="hint" style="margin-bottom:6px;">Нажмите на игрока, чтобы выбить или вернуть вручную:</div>
       <div id="elim-players-list"></div>
+    </div>
+  </div>
+
+  <div id="players-manage-modal" class="modal" onclick="if(event.target===this)this.classList.remove('open')">
+    <div class="modal-box">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+        <h3>&#9881;&#65039; Управление клубом</h3>
+        <button type="button" class="small" onclick="document.getElementById('players-manage-modal').classList.remove('open')">X</button>
+      </div>
+
+      <div class="card" style="padding:10px;">
+        <div style="font-size:13px;font-weight:600;margin-bottom:6px;">&#10133; Добавить игрока вручную</div>
+        <div class="inline" style="margin-bottom:0;">
+          <input type="text" id="new-player" placeholder="Имя нового друга...">
+          <button type="button" class="small" onclick="addPlayer()">+ Добавить</button>
+        </div>
+      </div>
+
+      <div class="card" style="padding:10px;">
+        <div style="font-size:13px;font-weight:600;margin-bottom:6px;">&#128204; Настолка по умолчанию</div>
+        <div class="inline" style="margin-bottom:6px;">
+          <select id="pin-game-sel" style="margin-bottom:0;"><option value="">Не закреплена</option></select>
+          <button type="button" class="small" onclick="savePinnedGame()">Сохранить</button>
+        </div>
+
+        <div style="font-size:13px;font-weight:600;margin:10px 0 6px;padding-top:10px;border-top:1px solid var(--brd);">&#128101; Составы клуба</div>
+        <input type="text" id="new-roster-name" placeholder="Название состава" style="margin-bottom:6px;">
+        <div id="new-roster-chips" style="margin-bottom:6px;"></div>
+        <button type="button" class="small" style="width:100%;padding:8px;font-weight:600;margin-bottom:8px;" onclick="createRoster()">+ Создать состав</button>
+        <div id="rosters-manage-list" style="margin-bottom:6px;"></div>
+        <div class="hint">&#128161; Закреплённые игра и состав открываются в таблице при входе в бота, но в фильтрах всегда можно выбрать общий зачёт или другие варианты.</div>
+      </div>
+
+      <div class="card" style="padding:10px;">
+        <div style="font-size:13px;font-weight:600;margin-bottom:6px;">&#128273; Гостевой код (для друзей вне чата)</div>
+        <div class="inline" style="margin-bottom:4px;">
+          <input type="text" id="room-guest-pass" placeholder="Не задан (вход только для чата)">
+          <button type="button" class="small" onclick="saveRoomPassword()">Сохранить</button>
+        </div>
+        <div class="hint" id="room-pass-status">Если поле пустое — войти могут только участники группы.</div>
+      </div>
+
+      <button type="button" class="small" style="width:100%;padding:10px;font-weight:600;" onclick="copyRoomInviteLink()">&#128279; Скопировать актуальную ссылку для чата</button>
     </div>
   </div>
 
@@ -870,11 +873,10 @@
     checkAchs(true);
   }
 
-  function togglePlayersManage() {
-    var dr = document.getElementById('players-manage-drawer');
-    var btn = document.getElementById('players-manage-btn');
-    var isOpen = dr.classList.toggle('open');
-    if (btn) btn.classList.toggle('active', isOpen);
+  function openPlayersManageModal() {
+    if (!isStaff()) return;
+    renderRoomManageControls();
+    document.getElementById('players-manage-modal').classList.add('open');
   }
 
   async function loadRoomSettings() {
@@ -929,7 +931,7 @@
   function renderRoomManageControls() {
     var pinSel = document.getElementById('pin-game-sel');
     if (pinSel) {
-      pinSel.innerHTML = '<option value="">Не закреплена (все игры)</option>';
+      pinSel.innerHTML = '<option value="">Не закреплена</option>';
       games.forEach(function(g) { pinSel.add(new Option(gameLabel(g), g.id)); });
       pinSel.value = roomCfg.pinned_game_id ? String(roomCfg.pinned_game_id) : '';
     }
@@ -2412,11 +2414,11 @@
       if (!sel) return;
       if (!roomCfg.rosters.length) {
         sel.style.display = 'none';
-        sel.innerHTML = '<option value="">Составы клуба...</option>';
+        sel.innerHTML = '<option value="">Все игроки</option>';
         return;
       }
       sel.style.display = 'block';
-      sel.innerHTML = '<option value="">Выбрать состав клуба...</option>';
+      sel.innerHTML = '<option value="">Все игроки</option>';
       roomCfg.rosters.forEach(function(r) {
         var lbl = (scope === 'board' && String(roomCfg.pinned_roster_id) === String(r.id)) ? ('📌 ' + r.name) : r.name;
         sel.add(new Option(lbl, r.id));
@@ -2433,10 +2435,16 @@
 
   function onRosterSelect(scope) {
     var sel = document.getElementById(scope + '-roster');
-    if (!sel || !sel.value) return;
+    if (!sel) return;
+    var targetSet = scope === 'board' ? selectedBoardPlayers : selectedHistPlayers;
+    if (!sel.value) {
+      targetSet.clear();
+      if (scope === 'board') renderBoardChips(); else renderHistChips();
+      setCompMode(scope, 'strict');
+      return;
+    }
     var ros = roomCfg.rosters.find(function(x) { return String(x.id) === String(sel.value); });
     if (!ros) return;
-    var targetSet = scope === 'board' ? selectedBoardPlayers : selectedHistPlayers;
     var validIds = new Set(activePlayers().map(function(p) { return p.id; }));
     targetSet.clear();
     (ros.player_ids || []).forEach(function(id) { if (validIds.has(id)) targetSet.add(id); });
@@ -2653,9 +2661,9 @@
       return 0;
     });
     var mngBtn = document.getElementById('players-manage-btn');
-    var mngDrawer = document.getElementById('players-manage-drawer');
+    var mngModal = document.getElementById('players-manage-modal');
     if (mngBtn) mngBtn.style.display = staff ? 'inline-block' : 'none';
-    if (!staff && mngDrawer) mngDrawer.classList.remove('open');
+    if (!staff && mngModal) mngModal.classList.remove('open');
 
     if (!list.length) {
       box.innerHTML = '<div class="card">Игроков пока нет.</div>';

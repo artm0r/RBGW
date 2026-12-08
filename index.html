@@ -1739,40 +1739,54 @@
   function spinWheelForAll() {
     if (wheelSpinning || !wheelSlices.length) return;
     var pool = getTableList();
-    var unassigned = pool.filter(function(p) { return !wheelAssigned.hasOwnProperty(p.id); });
-    if (!unassigned.length) return;
+    var queue = pool.filter(function(p) { return !wheelAssigned.hasOwnProperty(p.id); });
+    if (!queue.length) return;
 
     wheelSpinning = true;
     renderWheelView();
 
-    wheelAngle += 1440 + Math.floor(Math.random() * 360);
-    var svg = document.getElementById('wheel-svg');
-    svg.style.transition = 'transform 2.4s cubic-bezier(0.15, 0.85, 0.2, 1)';
-    svg.style.transform = 'rotate(' + wheelAngle + 'deg)';
-
-    setTimeout(function() {
-      var shuffledColors = wheelSlices.slice();
-      for (var i = shuffledColors.length - 1; i > 0; i--) {
-        var j = Math.floor(Math.random() * (i + 1));
-        var tmp = shuffledColors[i]; shuffledColors[i] = shuffledColors[j]; shuffledColors[j] = tmp;
+    function spinNextInQueue() {
+      if (!queue.length || !wheelSlices.length) {
+        wheelSpinning = false;
+        renderWheelView();
+        return;
       }
-      var count = Math.min(unassigned.length, shuffledColors.length);
-      var usedCols = new Set();
-      for (var k = 0; k < count; k++) {
-        wheelAssigned[unassigned[k].id] = shuffledColors[k];
-        usedCols.add(shuffledColors[k]);
-      }
-      wheelSlices = wheelSlices.filter(function(c) { return !usedCols.has(c); });
-      wheelSpinning = false;
+      var targetPlayer = queue.shift();
+      var n = wheelSlices.length;
+      var winIdx = Math.floor(Math.random() * n);
+      var step = 360 / n;
+      var sliceCenter = winIdx * step + step / 2;
+      var jitter = (Math.random() - 0.5) * (step * 0.5);
+      var targetMod = (360 - ((sliceCenter + jitter) % 360) + 360) % 360;
+      wheelAngle = 720 + targetMod;
 
-      var sdk = window.Telegram && window.Telegram.WebApp;
-      if (sdk && sdk.HapticFeedback) sdk.HapticFeedback.impactOccurred('medium');
+      var svg = document.getElementById('wheel-svg');
+      svg.style.transition = 'transform 0.85s cubic-bezier(0.15, 0.85, 0.2, 1)';
+      svg.style.transform = 'rotate(' + wheelAngle + 'deg)';
 
-      wheelAngle = 0;
-      svg.style.transition = 'none';
-      svg.style.transform = 'rotate(0deg)';
-      renderWheelView();
-    }, 2450);
+      setTimeout(function() {
+        var chosenColor = wheelSlices[winIdx];
+        wheelAssigned[targetPlayer.id] = chosenColor;
+        wheelSlices.splice(winIdx, 1);
+
+        var sdk = window.Telegram && window.Telegram.WebApp;
+        if (sdk && sdk.HapticFeedback) sdk.HapticFeedback.impactOccurred('light');
+
+        wheelAngle = 0;
+        svg.style.transition = 'none';
+        svg.style.transform = 'rotate(0deg)';
+        renderWheelView();
+
+        if (queue.length > 0 && wheelSlices.length > 0) {
+          setTimeout(spinNextInQueue, 260);
+        } else {
+          wheelSpinning = false;
+          renderWheelView();
+        }
+      }, 880);
+    }
+
+    spinNextInQueue();
   }
 
   function spinWheelForPlayer(pid) {

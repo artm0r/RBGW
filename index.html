@@ -3219,10 +3219,14 @@
         var sWins = metaParts[1] || '?';
         var map = SEASON_MAP[seasonType] || SEASON_MAP.winter;
 
+        var wNum = Number(sWins);
+        var wLabel = !isNaN(wNum)
+          ? (wNum % 10 === 1 && wNum % 100 !== 11 ? wNum + ' победа' : (wNum % 10 >= 2 && wNum % 10 <= 4 && (wNum % 100 < 10 || wNum % 100 >= 20) ? wNum + ' победы' : wNum + ' побед'))
+          : (esc(sWins) + ' побед');
         sHtml += '<div class="ach-season ' + map.cls + '">' +
           '<div style="font-size:28px;">' + map.icon + '</div>' +
           '<div><div class="title">' + map.icon + ' Чемпион сезона: ' + esc(sTitle) + '</div>' +
-          '<div class="sub">(' + esc(sWins) + ' побед)</div></div></div>';
+          '<div class="sub">(' + wLabel + ')</div></div></div>';
       });
     }
     document.getElementById('m-season-list').innerHTML = sHtml;

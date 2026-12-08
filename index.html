@@ -569,12 +569,15 @@
         <button type="button" class="small" onclick="document.getElementById('players-manage-modal').classList.remove('open')">X</button>
       </div>
 
+      <button type="button" class="small" style="width:100%;padding:10px;font-weight:600;margin-bottom:10px;" onclick="copyRoomInviteLink()">&#128279; Скопировать актуальную ссылку для чата</button>
+
       <div class="card" style="padding:10px;">
-        <div style="font-size:13px;font-weight:600;margin-bottom:6px;">&#10133; Добавить игрока вручную</div>
-        <div class="inline" style="margin-bottom:0;">
-          <input type="text" id="new-player" placeholder="Имя нового друга...">
-          <button type="button" class="small" onclick="addPlayer()">+ Добавить</button>
+        <div style="font-size:13px;font-weight:600;margin-bottom:6px;">&#128273; Гостевой код (для друзей вне чата)</div>
+        <div class="inline" style="margin-bottom:4px;">
+          <input type="text" id="room-guest-pass" placeholder="Не задан (вход только для чата)">
+          <button type="button" class="small" onclick="saveRoomPassword()">Сохранить</button>
         </div>
+        <div class="hint" id="room-pass-status">Если поле пустое — войти могут только участники группы.</div>
       </div>
 
       <div class="card" style="padding:10px;">
@@ -592,16 +595,13 @@
         <div class="hint">&#128161; Закреплённые игра и состав открываются в таблице при входе в бота, но в фильтрах всегда можно выбрать общий зачёт или другие варианты.</div>
       </div>
 
-      <div class="card" style="padding:10px;">
-        <div style="font-size:13px;font-weight:600;margin-bottom:6px;">&#128273; Гостевой код (для друзей вне чата)</div>
-        <div class="inline" style="margin-bottom:4px;">
-          <input type="text" id="room-guest-pass" placeholder="Не задан (вход только для чата)">
-          <button type="button" class="small" onclick="saveRoomPassword()">Сохранить</button>
+      <div class="card" style="padding:10px;margin-bottom:0;">
+        <div style="font-size:13px;font-weight:600;margin-bottom:6px;">&#10133; Добавить игрока вручную</div>
+        <div class="inline" style="margin-bottom:0;">
+          <input type="text" id="new-player" placeholder="Имя нового друга...">
+          <button type="button" class="small" onclick="addPlayer()">+ Добавить</button>
         </div>
-        <div class="hint" id="room-pass-status">Если поле пустое — войти могут только участники группы.</div>
       </div>
-
-      <button type="button" class="small" style="width:100%;padding:10px;font-weight:600;" onclick="copyRoomInviteLink()">&#128279; Скопировать актуальную ссылку для чата</button>
     </div>
   </div>
 
@@ -2375,8 +2375,22 @@
     });
   }
 
-  function renderBoardChips() { renderChipSet('board-p-chips', selectedBoardPlayers, function() { renderBoardChips(); renderBoard(); }); }
-  function renderHistChips() { renderChipSet('hist-p-chips', selectedHistPlayers, function() { renderHistChips(); renderHist(); }); }
+  function renderBoardChips() {
+    renderChipSet('board-p-chips', selectedBoardPlayers, function() {
+      var br = document.getElementById('board-roster');
+      if (br) br.value = '';
+      renderBoardChips();
+      renderBoard();
+    });
+  }
+  function renderHistChips() {
+    renderChipSet('hist-p-chips', selectedHistPlayers, function() {
+      var hr = document.getElementById('hist-roster');
+      if (hr) hr.value = '';
+      renderHistChips();
+      renderHist();
+    });
+  }
 
   function setBoardMode(mode) {
     boardMode = mode;

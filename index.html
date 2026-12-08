@@ -192,7 +192,7 @@
     <h2>➕ Записать партию</h2>
     <div class="card">
       <div class="inline">
-        <select id="match-game" onchange="renderCheck()" style="margin-bottom:0;"><option value="">Добавьте игру через ⚙️</option></select>
+        <select id="match-game" onchange="onMatchGameChange()" style="margin-bottom:0;"><option value="">Добавьте игру через ⚙️</option></select>
         <button type="button" class="small" onclick="openGamesModal()">⚙️</button>
       </div>
       <input type="datetime-local" id="match-date">
@@ -481,6 +481,7 @@
       <p id="vm-date" class="hint" style="margin-bottom:10px;"></p>
       <div id="vm-players" style="margin-bottom:10px;"></div>
       <div id="vm-notes" class="card" style="display:none;font-style:italic;font-size:14px;"></div>
+      <div id="vm-audit" class="hint" style="display:none;margin-top:8px;padding-top:8px;border-top:1px solid var(--brd);line-height:1.5;"></div>
     </div>
   </div>
 
@@ -523,6 +524,7 @@
         <svg id="wheel-svg" class="wheel-svg" viewBox="0 0 200 200"></svg>
       </div>
       <div id="wheel-players-list"></div>
+      <button type="button" class="primary" id="wheel-all-btn" style="display:none;margin-top:10px;padding:11px;font-size:15px;" onclick="spinWheelForAll()">&#127922; Раздать всем сразу</button>
     </div>
   </div>
 
@@ -1720,6 +1722,57 @@
         '<span>' + (p.avatar || '🎲') + ' ' + esc(p.name) + '</span>' + hintTxt +
       '</div>';
     }).join('');
+
+    var unassigned = pool.filter(function(p) { return !wheelAssigned.hasOwnProperty(p.id); });
+    var allBtn = document.getElementById('wheel-all-btn');
+    if (allBtn) {
+      if (unassigned.length > 0 && wheelSlices.length > 0) {
+        allBtn.style.display = 'block';
+        allBtn.disabled = wheelSpinning;
+        allBtn.textContent = wheelSpinning ? 'Крутим колесо...' : '🎲 Раздать всем сразу';
+      } else {
+        allBtn.style.display = 'none';
+      }
+    }
+  }
+
+  function spinWheelForAll() {
+    if (wheelSpinning || !wheelSlices.length) return;
+    var pool = getTableList();
+    var unassigned = pool.filter(function(p) { return !wheelAssigned.hasOwnProperty(p.id); });
+    if (!unassigned.length) return;
+
+    wheelSpinning = true;
+    renderWheelView();
+
+    wheelAngle += 1440 + Math.floor(Math.random() * 360);
+    var svg = document.getElementById('wheel-svg');
+    svg.style.transition = 'transform 2.4s cubic-bezier(0.15, 0.85, 0.2, 1)';
+    svg.style.transform = 'rotate(' + wheelAngle + 'deg)';
+
+    setTimeout(function() {
+      var shuffledColors = wheelSlices.slice();
+      for (var i = shuffledColors.length - 1; i > 0; i--) {
+        var j = Math.floor(Math.random() * (i + 1));
+        var tmp = shuffledColors[i]; shuffledColors[i] = shuffledColors[j]; shuffledColors[j] = tmp;
+      }
+      var count = Math.min(unassigned.length, shuffledColors.length);
+      var usedCols = new Set();
+      for (var k = 0; k < count; k++) {
+        wheelAssigned[unassigned[k].id] = shuffledColors[k];
+        usedCols.add(shuffledColors[k]);
+      }
+      wheelSlices = wheelSlices.filter(function(c) { return !usedCols.has(c); });
+      wheelSpinning = false;
+
+      var sdk = window.Telegram && window.Telegram.WebApp;
+      if (sdk && sdk.HapticFeedback) sdk.HapticFeedback.impactOccurred('medium');
+
+      wheelAngle = 0;
+      svg.style.transition = 'none';
+      svg.style.transform = 'rotate(0deg)';
+      renderWheelView();
+    }, 2450);
   }
 
   function spinWheelForPlayer(pid) {
@@ -2118,6 +2171,37 @@
     recalcPlacesPreview(boxId);
   }
 
+  function onMatchGameChange() {
+    var gid = document.getElementById('match-game').value;
+    var nextG = games.find(function(x) { return String(x.id) === String(gid); });
+    if (!nextG) { renderCheck(); return; }
+
+    var nextIsPoints = nextG.win_type === 'points';
+    var hasScoreInputs = Boolean(document.querySelector('#p-check .score-inp'));
+    var hasWinBtns = Boolean(document.querySelector('#p-check .bw'));
+    var sameType = (nextIsPoints && hasScoreInputs) || (!nextIsPoints && hasWinBtns);
+
+    if (!sameType) {
+      renderCheck();
+      return;
+    }
+
+    var kept = [];
+    document.querySelectorAll('#p-check .p-row').forEach(function(r) {
+      if (!r.classList.contains('play')) return;
+      var pid = Number(r.dataset.id);
+      if (nextIsPoints) {
+        var raw = r.querySelector('.score-inp').value.trim();
+        var sc = (raw === '' || raw === '-') ? null : Number(raw);
+        kept.push({ player_id: pid, score: (sc != null && !isNaN(sc)) ? sc : null, is_special: false });
+      } else {
+        var isWin = r.querySelector('.bw').classList.contains('win');
+        kept.push({ player_id: pid, is_winner: isWin, is_special: false });
+      }
+    });
+    renderCheck('p-check', kept.length ? kept : null);
+  }
+
   function renderCheck(targetId, presetParts) {
     var boxId = targetId || 'p-check';
     var box = document.getElementById(boxId); box.innerHTML = '';
@@ -2246,7 +2330,16 @@
     var btn = document.getElementById('save-btn'); btn.disabled = true; btn.textContent = 'Сохранение...';
     var notesVal = document.getElementById('match-notes').value.trim();
     try {
-      var m = await api('matches', 'POST', [{ chat_id: chatId, game_id: Number(gid), played_at: new Date(document.getElementById('match-date').value).toISOString(), notes: notesVal || null }]);
+      var me = mePlayer();
+      var authorName = me ? me.name : (tg.user ? ([tg.user.first_name, tg.user.last_name].filter(Boolean).join(' ') || tg.user.username) : null);
+      var m = await api('matches', 'POST', [{
+        chat_id: chatId,
+        game_id: Number(gid),
+        played_at: new Date(document.getElementById('match-date').value).toISOString(),
+        notes: notesVal || null,
+        created_by: authorName || null,
+        created_at: new Date().toISOString()
+      }]);     
       var mid = m.at(0).id;
       await api('match_participants', 'POST', sel.map(function(s) {
         return { match_id: mid, player_id: s.player_id, is_winner: s.is_winner, score: s.score, place: s.place, is_special: s.is_special };
@@ -2525,11 +2618,11 @@
       if (!sel) return;
       if (!roomCfg.rosters.length) {
         sel.style.display = 'none';
-        sel.innerHTML = '<option value="">Все игроки</option>';
+        sel.innerHTML = '<option value="">Состав не выбран</option>';
         return;
       }
       sel.style.display = 'block';
-      sel.innerHTML = '<option value="">Все игроки</option>';
+      sel.innerHTML = '<option value="">Состав не выбран</option>';
       roomCfg.rosters.forEach(function(r) {
         var lbl = (scope === 'board' && String(roomCfg.pinned_roster_id) === String(r.id)) ? ('📌 ' + r.name) : r.name;
         sel.add(new Option(lbl, r.id));
@@ -2725,6 +2818,38 @@
     }).join('');
     var nb = document.getElementById('vm-notes');
     if (m.notes) { nb.style.display = 'block'; nb.textContent = '📝 ' + m.notes; } else { nb.style.display = 'none'; }
+
+    var ab = document.getElementById('vm-audit');
+    var fmtMsk = function(iso) {
+      return new Date(iso).toLocaleString('ru-RU', {
+        timeZone: 'Europe/Moscow',
+        day: 'numeric',
+        month: 'short',
+        year: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit'
+      }) + ' МСК';
+    };
+    var auditLines = [];
+    if (m.created_by || m.created_at) {
+      var cParts = [];
+      if (m.created_by) cParts.push(esc(m.created_by));
+      if (m.created_at) cParts.push(fmtMsk(m.created_at));
+      auditLines.push('&#9997;&#65039; Записал: ' + cParts.join(' &bull; '));
+    }
+    if (m.updated_at) {
+      var uParts = [];
+      if (m.updated_by) uParts.push(esc(m.updated_by));
+      uParts.push(fmtMsk(m.updated_at));
+      auditLines.push('&#9999;&#65039; Изменено: ' + uParts.join(' &bull; '));
+    }
+    if (auditLines.length) {
+      ab.style.display = 'block';
+      ab.innerHTML = auditLines.join('<br>');
+    } else {
+      ab.style.display = 'none';
+    }
+
     document.getElementById('view-match-modal').classList.add('open');
   }
 
@@ -2750,7 +2875,15 @@
     if (!sel.length) return alert('Выберите хотя бы одного игрока!');
     var btn = document.getElementById('em-save-btn'); btn.disabled = true;
     try {
-      await api('matches?id=eq.' + editingMatchId, 'PATCH', { game_id: Number(gid), played_at: new Date(document.getElementById('em-date').value).toISOString(), notes: document.getElementById('em-notes').value.trim() || null });
+      var meEd = mePlayer();
+      var editorName = meEd ? meEd.name : (tg.user ? ([tg.user.first_name, tg.user.last_name].filter(Boolean).join(' ') || tg.user.username) : null);
+      await api('matches?id=eq.' + editingMatchId, 'PATCH', {
+        game_id: Number(gid),
+        played_at: new Date(document.getElementById('em-date').value).toISOString(),
+        notes: document.getElementById('em-notes').value.trim() || null,
+        updated_at: new Date().toISOString(),
+        updated_by: editorName || null
+      });
       await api('match_participants?match_id=eq.' + editingMatchId, 'DELETE');
       await api('match_participants', 'POST', sel.map(function(s) {
         return { match_id: editingMatchId, player_id: s.player_id, is_winner: s.is_winner, score: s.score, place: s.place, is_special: s.is_special };

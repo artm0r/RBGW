@@ -2624,13 +2624,11 @@
   }
 
   function mentionTgPlayer(p) {
-    var nm = esc(p.name);
     if (p.username) {
-      return '<a href="https://t.me' + '/' + encodeURIComponent(String(p.username)) + '">' + nm + '</a>';
+      return '@' + esc(p.username);
     }
-    if (p.tg_user_id) {
-      return '<a href="tg://user?id=' + encodeURIComponent(String(p.tg_user_id)) + '">' + nm + '</a>';
-    }
+    return esc(p.name);
+  }
     return nm;
   }
 

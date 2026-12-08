@@ -2589,13 +2589,13 @@
             await api('player_achievements', 'POST', [{ player_id: p.id, achievement_code: a.code, meta: metaVal }]);
             changed = true;
             var tName = a.tiers ? a.title + ' ' + ROMAN.at(lvl) : (a.code === 'monopolist' ? a.title + ' (' + st.monoName + ')' : a.title);
-            if (!silent) res.push({ player: p, title: tName });
+            if (!silent) res.push({ player: p, title: tName, icon: a.icon });
           } catch (e) {}
         } else if (a.tiers && lvl !== prevLvl) {
           try {
             await api('player_achievements?id=eq.' + ex.id, 'PATCH', { meta: String(lvl) });
             changed = true;
-            if (!silent && lvl > prevLvl) res.push({ player: p, title: a.title + ' ' + ROMAN.at(lvl) });
+            if (!silent && lvl > prevLvl) res.push({ player: p, title: a.title + ' ' + ROMAN.at(lvl), icon: a.icon });
           } catch (e) {}
         }
       }
@@ -2617,6 +2617,14 @@
     return n + ' очков';
   }
 
+  function mentionTgPlayer(p) {
+    var nm = esc(p.name);
+    if (p.tg_user_id) {
+      return '<a href="tg://user?id=' + encodeURIComponent(String(p.tg_user_id)) + '">' + nm + '</a>';
+    }
+    return nm;
+  }
+
   async function notifyTg(gid, sel, unlocked, notesVal) {
     if (String(chatId).indexOf('-') !== 0) return;
     var g = games.find(function(x) { return x.id === gid; });
@@ -2630,7 +2638,7 @@
       var rows = sel.map(function(s) {
         var p = players.find(function(x) { return x.id === s.player_id; });
         if (!p) return '';
-        var mention = p.username ? '@' + esc(p.username) : esc(p.name);
+        var mention = mentionTgPlayer(p);
         if (s.is_winner) mention = '<b>' + mention + '</b>';
         var medal = placeMedal(s.place);
         var specTag = s.is_special ? (' (⚡ ' + (specCond || 'спец-условие') + ')') : '';
@@ -2638,20 +2646,26 @@
       }).filter(Boolean);
       txt += '\n<b>Итоги партии:</b>\n' + rows.join('\n');
     } else {
-      var w = sel.filter(function(s) { return s.is_winner; }).map(function(s) {
+      var sortedSel = sortWinnersFirst(sel);
+      var rowsWl = sortedSel.map(function(s) {
         var p = players.find(function(x) { return x.id === s.player_id; });
         if (!p) return '';
-        var mention = p.username ? '@' + esc(p.username) : esc(p.name);
+        var mention = mentionTgPlayer(p);
+        if (s.is_winner) mention = '<b>' + mention + '</b>';
+        var icon = s.is_winner ? '🏆' : '💀';
         var specTag = s.is_special ? (' (⚡ ' + (specCond || 'спец-условие') + ')') : '';
-        return mention + specTag;
+        return icon + ' ' + mention + specTag;
       }).filter(Boolean);
-      var all = sel.map(function(s) { var p = players.find(function(x) { return x.id === s.player_id; }); return p ? esc(p.name) : ''; }).filter(Boolean).join(', ');
-      var wLabel = w.length > 1 ? 'Победители: ' : 'Победитель: ';
-      txt += wLabel + (w.length ? w.join(', ') : 'Никто') + '\nУчастники: ' + all;
+      txt += '\n' + rowsWl.join('\n');
     }
 
     if (notesVal) txt += '\n\n📝 <b>Заметка:</b> <i>' + esc(notesVal) + '</i>';
-    if (unlocked.length) txt += '\n\n<b>🏆 Новые достижения:</b>\n' + unlocked.map(function(u) { return '• ' + esc(u.player.name) + ': <b>' + esc(u.title) + '</b>'; }).join('\n');
+    if (unlocked.length) {
+      txt += '\n\n<b>🏆 Новые достижения:</b>\n' + unlocked.map(function(u) {
+        var ic = u.icon ? (u.icon + ' ') : '';
+        return '• ' + esc(u.player.name) + ': ' + ic + '<b>' + esc(u.title) + '</b>';
+      }).join('\n');
+    }
     var tags = [];
     if (g && toTag(g.name)) tags.push(toTag(g.name));
     winList.forEach(function(p) { var t = toTag(p.name); if (t) tags.push(t); });
@@ -2660,7 +2674,7 @@
       var res = await fetch(SUPABASE_URL.trim() + '/functions/v1/tg-proxy', {
         method: 'POST',
         headers: { 'apikey': SUPABASE_KEY.trim(), 'Authorization': 'Bearer ' + SUPABASE_KEY.trim(), 'Content-Type': 'application/json' },
-        body: JSON.stringify({ action: 'sendMessage', chat_id: chatId, text: txt, initData: getInitData() })
+        body: JSON.stringify({ action: 'sendMessage', chat_id: chatId, text: txt, initData: getInitData(), with_table_btn: true })
       });
       var data = await res.json();
       if (data.migrated_to && data.migrated_to !== chatId) {

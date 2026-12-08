@@ -982,7 +982,14 @@
       if (!roomCfg.rosters.length) {
         rList.innerHTML = '<div class="hint">Составов пока нет.</div>';
       } else {
-        rList.innerHTML = roomCfg.rosters.map(function(r) {
+        var sortedRosters = roomCfg.rosters.slice().sort(function(a, b) {
+          var aPin = String(roomCfg.pinned_roster_id) === String(a.id);
+          var bPin = String(roomCfg.pinned_roster_id) === String(b.id);
+          if (aPin && !bPin) return -1;
+          if (!aPin && bPin) return 1;
+          return String(a.name || '').localeCompare(String(b.name || ''), 'ru');
+        });
+        rList.innerHTML = sortedRosters.map(function(r) {
           var isPin = String(roomCfg.pinned_roster_id) === String(r.id);
           var names = (r.player_ids || []).map(function(pid) {
             var pl = players.find(function(x) { return x.id === pid; });

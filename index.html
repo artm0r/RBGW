@@ -995,7 +995,7 @@
                 '<button type="button" class="small" style="padding:4px 8px;" onclick="startEditRoster(\'' + r.id + '\')" title="Изменить">&#9999;&#65039;</button>' +
                 '<button type="button" class="small" style="padding:4px 8px;color:red;" onclick="deleteRoster(\'' + r.id + '\')" title="Удалить">&#128465;</button>' +
               '</div>')
-            : (isPin ? '<span class="badge" style="color:var(--btn);">📌 Закреплён</span>' : '');
+            : (isPin ? '<span class="badge" style="color:var(--btn);white-space:nowrap;flex-shrink:0;">📌 Закреплён</span>' : '');
           return '<div class="p-row" style="margin-bottom:6px;">' +
             '<div style="padding-right:6px;"><b>' + (isPin && staff ? '📌 ' : '') + esc(r.name) + '</b><div class="hint">' + (names || 'Нет игроков') + '</div></div>' +
             rightBtns +
@@ -1033,6 +1033,10 @@
       await upsertRoomSettings({ pinned_game_id: gid });
       roomCfg.pinned_game_id = gid;
       document.getElementById('filter-game').value = gid ? String(gid) : 'all';
+      if (gid) {
+        document.getElementById('match-game').value = String(gid);
+        renderCheck();
+      }
       renderBoard();
       alert(gid ? '✅ Настолка закреплена по умолчанию!' : '✅ Закреп настолки снят.');
     } catch (e) { alert('Ошибка сохранения: ' + e.message); }
@@ -1213,9 +1217,19 @@
     applyRoomDefaults();
     fillFilterRosters();
 
-    var mg = document.getElementById('match-game'); mg.innerHTML = '';
-    if (games.length) { games.forEach(function(g) { mg.add(new Option(gameLabel(g), g.id)); }); }
-    else { mg.add(new Option('Добавьте игру через ⚙️', '')); }
+    var mg = document.getElementById('match-game');
+    var prevMatchGame = mg.value;
+    mg.innerHTML = '';
+    if (games.length) {
+      games.forEach(function(g) { mg.add(new Option(gameLabel(g), g.id)); });
+      if (prevMatchGame && games.some(function(g) { return String(g.id) === String(prevMatchGame); })) {
+        mg.value = prevMatchGame;
+      } else if (roomCfg.pinned_game_id && games.some(function(g) { return String(g.id) === String(roomCfg.pinned_game_id); })) {
+        mg.value = String(roomCfg.pinned_game_id);
+      }
+    } else {
+      mg.add(new Option('Добавьте игру через ⚙️', ''));
+    }
 
     renderTableTab(); renderBoardChips(); renderHistChips(); renderBoard(); renderCheck(); renderHist(); renderPlayersTab(); renderRoomManageControls();
   }

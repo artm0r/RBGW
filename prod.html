@@ -83,6 +83,11 @@
     .elim-card.out { opacity: 0.48; background: var(--bg); border-color: var(--brd); }
     .elim-card.out .elim-name { text-decoration: line-through; }
     .elim-card.win { opacity: 1; border-color: #eab308; background: rgba(234, 179, 8, 0.12); }
+    .dice-row { display: flex; align-items: center; justify-content: space-between; padding: 10px 12px; background: var(--sec); border-radius: 10px; margin-bottom: 6px; border: 1.5px solid transparent; transition: all 0.2s; }
+    .dice-row.lead { border-color: #eab308; background: rgba(234, 179, 8, 0.12); }
+    .dice-row.tie { border-color: var(--btn); background: rgba(59, 130, 246, 0.1); }
+    .dice-box { min-width: 42px; height: 36px; display: inline-flex; align-items: center; justify-content: center; background: var(--bg); border: 1.5px solid var(--brd); border-radius: 9px; font-weight: 800; font-size: 16px; font-variant-numeric: tabular-nums; }
+    .dice-row.lead .dice-box { border-color: #eab308; color: #eab308; }
     .wheel-wrap { position: relative; width: 230px; height: 230px; margin: 12px auto 14px; }
     .wheel-ptr { position: absolute; top: -16px; left: 50%; transform: translateX(-50%); width: 32px; height: 36px; z-index: 10; pointer-events: none; filter: drop-shadow(0 3px 5px rgba(0,0,0,0.45)); }
     .wheel-svg { width: 100%; height: 100%; border-radius: 50%; box-shadow: 0 6px 20px rgba(0,0,0,0.22); border: 3px solid var(--brd); transition: transform 2.4s cubic-bezier(0.15, 0.85, 0.2, 1); display: block; }
@@ -146,7 +151,7 @@
 
   <div class="card">
     <b>Шаг 1. Добавьте бота в группу</b>
-    <p class="hint" style="margin-top:4px;">Откройте ваш групповой чат с друзьями в Telegram и добавьте туда <b>@RBGWbot</b> как участника.</p>
+    <p class="hint" style="margin-top:4px;">Откройте ваш групповой чат с друзьями в Telegram и добавьте туда <b>@rabogawibot</b> как участника.</p>
   </div>
 
   <div class="card">
@@ -192,7 +197,7 @@
     <h2>➕ Записать партию</h2>
     <div class="card">
       <div class="inline">
-        <select id="match-game" onchange="renderCheck()" style="margin-bottom:0;"><option value="">Добавьте игру через ⚙️</option></select>
+        <select id="match-game" onchange="onMatchGameChange()" style="margin-bottom:0;"><option value="">Добавьте игру через ⚙️</option></select>
         <button type="button" class="small" onclick="openGamesModal()">⚙️</button>
       </div>
       <input type="datetime-local" id="match-date">
@@ -218,12 +223,11 @@
 
     <div class="card">
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">
-        <button type="button" class="small" onclick="spinFirstTable()">&#127922; Кто первый</button>
+        <button type="button" class="small" onclick="openFirstModal()">&#127922; Кто первый</button>
         <button type="button" class="small" onclick="openWheelModal()">&#127905; Колесо цветов</button>
         <button type="button" class="small" onclick="openTeamsModal()">&#9876;&#65039; Команды</button>
         <button type="button" class="small" onclick="openElimModal()">&#128165; Выбывание</button>
       </div>
-      <div id="table-rand-box" class="roulette" style="display:none;margin-top:8px;margin-bottom:0;"></div>
     </div>
 
     <div class="card">
@@ -281,6 +285,7 @@
         <option value="hard">&#128308; Тяжёлая</option>
       </select>
       <select id="filter-game" onchange="renderBoard()"><option value="all">Все настольные игры</option></select>
+      <select id="board-roster" onchange="onRosterSelect('board')" style="display:none;"><option value="">Составы клуба...</option></select>
       <div class="filter-block">
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;gap:6px;">
           <span class="hint">Состав:</span>
@@ -310,6 +315,7 @@
         <option value="hard">&#128308; Тяжёлая</option>
       </select>
       <select id="hist-game" onchange="renderHist()"><option value="all">Все настольные игры</option></select>
+      <select id="hist-roster" onchange="onRosterSelect('hist')" style="display:none;"><option value="">Составы клуба...</option></select>
       <div class="filter-block">
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;gap:6px;">
           <span class="hint">Состав:</span>
@@ -332,33 +338,8 @@
   <div id="tab-players" class="tab">
     <div class="tab-head">
       <h2>&#128101; Игроки компании</h2>
-      <button type="button" class="small filter-btn" id="players-manage-btn" style="display:none;" onclick="togglePlayersManage()">&#9881;&#65039; Управление</button>
+      <button type="button" class="small" id="players-manage-btn" onclick="openPlayersManageModal()">&#9881;&#65039; Управление</button>
     </div>
-
-    <div id="players-manage-drawer" class="filter-drawer">
-      <div style="margin-bottom:12px;">
-        <div style="font-size:13px;font-weight:600;margin-bottom:6px;">&#10133; Добавить игрока вручную</div>
-        <div class="inline" style="margin-bottom:0;">
-          <input type="text" id="new-player" placeholder="Имя нового друга...">
-          <button type="button" class="small" onclick="addPlayer()">+ Добавить</button>
-        </div>
-      </div>
-
-      <div style="margin-bottom:12px;">
-        <div style="font-size:13px;font-weight:600;margin-bottom:6px;">&#128273; Гостевой код (для друзей вне чата)</div>
-        <div class="inline" style="margin-bottom:4px;">
-          <input type="text" id="room-guest-pass" placeholder="Не задан (вход только для чата)">
-          <button type="button" class="small" onclick="saveRoomPassword()">Сохранить</button>
-        </div>
-        <div class="hint" id="room-pass-status">Если поле пустое — войти могут только участники группы.</div>
-      </div>
-
-      <div>
-        <button type="button" class="small" style="width:100%;padding:9px;font-weight:600;" onclick="copyRoomInviteLink()">&#128279; Скопировать актуальную ссылку для чата</button>
-      </div>
-    </div>
-
-
     <div id="players-list"></div>
   </div>
 
@@ -504,6 +485,7 @@
       <p id="vm-date" class="hint" style="margin-bottom:10px;"></p>
       <div id="vm-players" style="margin-bottom:10px;"></div>
       <div id="vm-notes" class="card" style="display:none;font-style:italic;font-size:14px;"></div>
+      <div id="vm-audit" class="hint" style="display:none;margin-top:8px;padding-top:8px;border-top:1px solid var(--brd);line-height:1.5;"></div>
     </div>
   </div>
 
@@ -521,11 +503,11 @@
     </div>
   </div>
 
-  <div id="wheel-modal" class="modal" onclick="if(event.target===this && !wheelSpinning)this.classList.remove('open')">
+  <div id="wheel-modal" class="modal" onclick="if(event.target===this)closeWheelModal()">
     <div class="modal-box">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
         <h3>&#127905; Колесо цветов</h3>
-        <button type="button" class="small" onclick="if(!wheelSpinning)document.getElementById('wheel-modal').classList.remove('open')">X</button>
+        <button type="button" class="small" onclick="closeWheelModal()">X</button>
       </div>
       <div style="display:flex;justify-content:space-between;align-items:center;background:var(--sec);padding:8px 10px;border-radius:10px;">
         <span style="font-size:13px;font-weight:600;">Цветов: <b id="wheel-cnt-lbl">4</b></span>
@@ -546,14 +528,15 @@
         <svg id="wheel-svg" class="wheel-svg" viewBox="0 0 200 200"></svg>
       </div>
       <div id="wheel-players-list"></div>
+      <button type="button" class="primary" id="wheel-all-btn" style="display:none;margin-top:10px;padding:11px;font-size:15px;" onclick="spinWheelForAll()">&#127922; Раздать всем сразу</button>
     </div>
   </div>
 
-  <div id="teams-modal" class="modal" onclick="if(event.target===this)this.classList.remove('open')">
+  <div id="teams-modal" class="modal" onclick="if(event.target===this)closeTeamsModal()">
     <div class="modal-box">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
         <h3>&#9876;&#65039; Команды</h3>
-        <button type="button" class="small" onclick="document.getElementById('teams-modal').classList.remove('open')">X</button>
+        <button type="button" class="small" onclick="closeTeamsModal()">X</button>
       </div>
       <div style="display:flex;align-items:center;justify-content:space-between;background:var(--sec);padding:8px 10px;border-radius:10px;margin-bottom:10px;">
         <span style="font-size:13px;font-weight:600;">Количество команд:</span>
@@ -569,11 +552,11 @@
     </div>
   </div>
 
-  <div id="elim-modal" class="modal" onclick="if(event.target===this && !elimSpinning)this.classList.remove('open')">
+  <div id="elim-modal" class="modal" onclick="if(event.target===this)closeElimModal()">
     <div class="modal-box">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
         <h3>&#128165; Арена выбывания</h3>
-        <button type="button" class="small" onclick="if(!elimSpinning)document.getElementById('elim-modal').classList.remove('open')">X</button>
+        <button type="button" class="small" onclick="closeElimModal()">X</button>
       </div>
       <div id="elim-drum-box" class="roulette" style="margin-bottom:10px;">Нажмите «Выбить игрока»</div>
       <div style="display:flex;gap:8px;margin-bottom:10px;">
@@ -582,6 +565,70 @@
       </div>
       <div class="hint" style="margin-bottom:6px;">Нажмите на игрока, чтобы выбить или вернуть вручную:</div>
       <div id="elim-players-list"></div>
+    </div>
+  </div>
+
+  <div id="first-modal" class="modal" onclick="if(event.target===this)closeFirstModal()">
+    <div class="modal-box">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+        <h3>&#127922; Кто ходит первым</h3>
+        <button type="button" class="small" onclick="closeFirstModal()">X</button>
+      </div>
+      <div id="first-status-hint" class="hint" style="margin-bottom:10px;">Бросьте кубик d20, чтобы определить очерёдность хода.</div>
+      <div style="display:flex;gap:8px;margin-bottom:10px;">
+        <button type="button" class="primary" id="first-roll-btn" style="flex:2;" onclick="rollFirstDice(false)">&#127922; Бросить кубики</button>
+        <button type="button" class="small" id="first-tie-btn" style="display:none;flex:1;border-color:var(--btn);color:var(--btn);font-weight:600;" onclick="rollFirstDice(true)">&#9876;&#65039; Ничья</button>
+      </div>
+      <div id="first-players-list"></div>
+    </div>
+  </div>
+
+  <div id="players-manage-modal" class="modal" onclick="if(event.target===this)closePlayersManageModal()">
+    <div class="modal-box">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+        <h3>&#9881;&#65039; Управление клубом</h3>
+        <button type="button" class="small" onclick="closePlayersManageModal()">X</button>
+      </div>
+
+      <button type="button" class="small" style="width:100%;padding:10px;font-weight:600;margin-bottom:10px;" onclick="copyRoomInviteLink()">&#128279; Скопировать актуальную ссылку для чата</button>
+
+      <div class="card" id="manage-pass-card" style="padding:10px;display:none;">
+        <div style="font-size:13px;font-weight:600;margin-bottom:6px;">&#128273; Гостевой код</div>
+        <div class="inline" style="margin-bottom:4px;">
+          <input type="text" id="room-guest-pass" placeholder="Новый код...">
+          <button type="button" class="small" onclick="saveRoomPassword()">Сохранить</button>
+        </div>
+        <div class="hint" id="room-pass-status">Если поле пустое — войти могут только участники группы.</div>
+      </div>
+
+      <div class="card" style="padding:10px;">
+        <div style="font-size:13px;font-weight:600;margin-bottom:6px;">&#128204; Настолка по умолчанию</div>
+        <div class="inline" id="pin-game-edit-box" style="margin-bottom:6px;">
+          <select id="pin-game-sel" style="margin-bottom:0;"><option value="">Не закреплена</option></select>
+          <button type="button" class="small" onclick="savePinnedGame()">Сохранить</button>
+        </div>
+        <div id="pin-game-view-box" class="badge" style="display:none;margin-bottom:6px;padding:8px 10px;"></div>
+
+        <div style="font-size:13px;font-weight:600;margin:10px 0 6px;padding-top:10px;border-top:1px solid var(--brd);">&#128101; Составы клуба</div>
+        <div id="roster-form-box">
+          <input type="text" id="new-roster-name" placeholder="Название состава..." style="margin-bottom:6px;">
+          <div id="new-roster-chips" style="margin-bottom:6px;"></div>
+          <div style="display:flex;gap:6px;margin-bottom:8px;">
+            <button type="button" class="small" id="save-roster-btn" style="flex:1;padding:8px;font-weight:600;" onclick="saveRosterForm()">+ Создать состав</button>
+            <button type="button" class="small" id="cancel-roster-btn" style="display:none;padding:8px;" onclick="cancelEditRoster()">Отмена</button>
+          </div>
+        </div>
+        <div id="rosters-manage-list" style="margin-bottom:6px;"></div>
+        <div class="hint">&#128161; Закреплённые игра и состав открываются в таблице при входе в бота, но в фильтрах всегда можно выбрать общий зачёт или другие варианты.</div>
+      </div>
+
+      <div class="card" id="manage-add-player-card" style="padding:10px;margin-bottom:0;display:none;">
+        <div style="font-size:13px;font-weight:600;margin-bottom:6px;">&#10133; Добавить игрока вручную</div>
+        <div class="inline" style="margin-bottom:0;">
+          <input type="text" id="new-player" placeholder="Имя нового друга...">
+          <button type="button" class="small" onclick="addPlayer()">+ Добавить</button>
+        </div>
+      </div>
     </div>
   </div>
 
@@ -633,11 +680,18 @@
       if (!u) { try { u = JSON.parse(inner.get('user')); } catch (e) {} }
       if (!room) room = inner.get('start_param');
     }
-    return { user: u, chatId: room || 'default_room' };
+    var openBoard = false;
+    if (room && String(room).endsWith('_table')) {
+      room = String(room).slice(0, -6);
+      openBoard = true;
+    }
+    return { user: u, chatId: room || 'default_room', openBoard: openBoard };
   }
 
   var tg = getTgInfo(), chatId = tg.chatId; var userJwt = '';
   var games = [], players = [], matches = [], parts = [], achs = [];
+  var roomCfg = { pinned_game_id: null, rosters: [], pinned_roster_id: null, guest_password: '' };
+  var defaultsApplied = false, newRosterPlayers = new Set(), editingRosterId = null;
   var selectedBoardPlayers = new Set(), selectedHistPlayers = new Set();
   var boardMode = 'wins';
   var compMode = { board: 'strict', hist: 'strict' };
@@ -735,7 +789,7 @@
     var clean = String(cid || '').trim();
     var box = document.getElementById('invite-result');
     if (clean.indexOf('-') !== 0 || clean.length < 5) { box.style.display = 'none'; return; }
-    document.getElementById('generated-link').value = 'https://t.me' + '/RBGWbot' + '/myapp?startapp=' + clean;
+    document.getElementById('generated-link').value = 'https://t.me' + '/rabogawibot' + '/myapp?startapp=' + clean;
     box.style.display = 'block';
   }
 
@@ -847,23 +901,246 @@
 
   async function finishInit() {
     await reload();
-    await loadRoomPassword();
+    if (tg.openBoard) goTab('leaderboard');
     checkAchs(true);
   }
 
-  function togglePlayersManage() {
-    var dr = document.getElementById('players-manage-drawer');
-    var btn = document.getElementById('players-manage-btn');
-    var isOpen = dr.classList.toggle('open');
-    if (btn) btn.classList.toggle('active', isOpen);
+  function openPlayersManageModal() {
+    cancelEditRoster();
+    renderRoomManageControls();
+    document.getElementById('players-manage-modal').classList.add('open');
   }
 
-  async function loadRoomPassword() {
-    if (!isStaff()) return;
+  function closePlayersManageModal() {
+    cancelEditRoster();
+    document.getElementById('players-manage-modal').classList.remove('open');
+  }
+
+  async function loadRoomSettings() {
     try {
       var rows = await api('room_settings?chat_id=eq.' + encodeURIComponent(chatId));
-      document.getElementById('room-guest-pass').value = (rows.length && rows.at(0).guest_password) ? rows.at(0).guest_password : '';
+      if (rows.length) {
+        var r = rows.at(0);
+        roomCfg.pinned_game_id = r.pinned_game_id || null;
+        roomCfg.rosters = Array.isArray(r.rosters) ? r.rosters : [];
+        roomCfg.pinned_roster_id = r.pinned_roster_id || null;
+        roomCfg.guest_password = r.guest_password || '';
+      } else {
+        roomCfg = { pinned_game_id: null, rosters: [], pinned_roster_id: null, guest_password: '' };
+      }
     } catch (e) {}
+  }
+
+  async function upsertRoomSettings(patchObj) {
+    var rows = await api('room_settings?chat_id=eq.' + encodeURIComponent(chatId));
+    if (rows.length) {
+      await api('room_settings?chat_id=eq.' + encodeURIComponent(chatId), 'PATCH', patchObj);
+    } else {
+      await api('room_settings', 'POST', [Object.assign({ chat_id: chatId }, patchObj)]);
+    }
+  }
+
+  function applyRoomDefaults() {
+    if (defaultsApplied) return;
+    defaultsApplied = true;
+    if (roomCfg.pinned_game_id && games.some(function(g) { return String(g.id) === String(roomCfg.pinned_game_id); })) {
+      var fg = document.getElementById('filter-game');
+      if (fg) fg.value = String(roomCfg.pinned_game_id);
+    }
+    if (roomCfg.pinned_roster_id) {
+      var ros = roomCfg.rosters.find(function(x) { return String(x.id) === String(roomCfg.pinned_roster_id); });
+      if (ros && Array.isArray(ros.player_ids)) {
+        var validIds = new Set(activePlayers().map(function(p) { return p.id; }));
+        selectedBoardPlayers.clear();
+        ros.player_ids.forEach(function(id) { if (validIds.has(id)) selectedBoardPlayers.add(id); });
+        compMode.board = 'strict';
+        var bStrict = document.getElementById('board-comp-strict');
+        var bAny = document.getElementById('board-comp-any');
+        if (bStrict && bAny) {
+          bStrict.style.cssText = 'padding:4px 8px;font-size:12px;background:var(--btn);color:#fff;border-color:var(--btn);';
+          bAny.style.cssText = 'padding:4px 8px;font-size:12px;';
+        }
+      }
+    }
+  }
+
+  function renderRoomManageControls() {
+    var staff = isStaff();
+    var passCard = document.getElementById('manage-pass-card');
+    var addCard = document.getElementById('manage-add-player-card');
+    var pinEdit = document.getElementById('pin-game-edit-box');
+    var pinView = document.getElementById('pin-game-view-box');
+    var rForm = document.getElementById('roster-form-box');
+
+    if (passCard) {
+      passCard.style.display = staff ? 'block' : 'none';
+      var passInp = document.getElementById('room-guest-pass');
+      if (passInp && staff) passInp.value = roomCfg.guest_password || '';
+    }
+    if (addCard) addCard.style.display = staff ? 'block' : 'none';
+    if (pinEdit) pinEdit.style.display = staff ? 'flex' : 'none';
+    if (pinView) pinView.style.display = staff ? 'none' : 'inline-block';
+    if (rForm) rForm.style.display = staff ? 'block' : 'none';
+
+    var pinSel = document.getElementById('pin-game-sel');
+    if (pinSel) {
+      pinSel.innerHTML = '<option value="">Не закреплена</option>';
+      games.forEach(function(g) { pinSel.add(new Option(gameLabel(g), g.id)); });
+      pinSel.value = roomCfg.pinned_game_id ? String(roomCfg.pinned_game_id) : '';
+    }
+    if (pinView) {
+      var pg = roomCfg.pinned_game_id ? games.find(function(g) { return String(g.id) === String(roomCfg.pinned_game_id); }) : null;
+      pinView.textContent = pg ? gameLabel(pg) : 'Не закреплена';
+    }
+
+    var chipsBox = document.getElementById('new-roster-chips');
+    if (chipsBox && staff) {
+      renderChipSet('new-roster-chips', newRosterPlayers, function() { renderRoomManageControls(); });
+    }
+
+    var saveBtn = document.getElementById('save-roster-btn');
+    var cancelBtn = document.getElementById('cancel-roster-btn');
+    if (saveBtn) saveBtn.textContent = editingRosterId ? '💾 Сохранить состав' : '+ Создать состав';
+    if (cancelBtn) cancelBtn.style.display = editingRosterId ? 'inline-block' : 'none';
+
+    var rList = document.getElementById('rosters-manage-list');
+    if (rList) {
+      if (!roomCfg.rosters.length) {
+        rList.innerHTML = '<div class="hint">Составов пока нет.</div>';
+      } else {
+        var sortedRosters = roomCfg.rosters.slice().sort(function(a, b) {
+          var aPin = String(roomCfg.pinned_roster_id) === String(a.id);
+          var bPin = String(roomCfg.pinned_roster_id) === String(b.id);
+          if (aPin && !bPin) return -1;
+          if (!aPin && bPin) return 1;
+          return String(a.name || '').localeCompare(String(b.name || ''), 'ru');
+        });
+        rList.innerHTML = sortedRosters.map(function(r) {
+          var isPin = String(roomCfg.pinned_roster_id) === String(r.id);
+          var names = (r.player_ids || []).map(function(pid) {
+            var pl = players.find(function(x) { return x.id === pid; });
+            return pl ? esc(pl.name) : '';
+          }).filter(Boolean).join(', ');
+          var pinBtnStyle = isPin ? 'background:var(--btn);color:#fff;border-color:var(--btn);font-weight:600;' : '';
+          var rightBtns = staff
+            ? ('<div style="display:flex;gap:4px;">' +
+                '<button type="button" class="small" style="padding:4px 8px;' + pinBtnStyle + '" onclick="togglePinRoster(\'' + r.id + '\')" title="Закрепить в таблице">&#128204;</button>' +
+                '<button type="button" class="small" style="padding:4px 8px;" onclick="startEditRoster(\'' + r.id + '\')" title="Изменить">&#9999;&#65039;</button>' +
+                '<button type="button" class="small" style="padding:4px 8px;color:red;" onclick="deleteRoster(\'' + r.id + '\')" title="Удалить">&#128465;</button>' +
+              '</div>')
+            : (isPin ? '<span class="badge" style="color:var(--btn);white-space:nowrap;flex-shrink:0;">📌 Закреплён</span>' : '');
+          return '<div class="p-row" style="margin-bottom:6px;">' +
+            '<div style="padding-right:6px;"><b>' + (isPin && staff ? '📌 ' : '') + esc(r.name) + '</b><div class="hint">' + (names || 'Нет игроков') + '</div></div>' +
+            rightBtns +
+          '</div>';
+        }).join('');
+      }
+    }
+  }
+
+  function startEditRoster(rid) {
+    if (!isStaff()) return;
+    var r = roomCfg.rosters.find(function(x) { return String(x.id) === String(rid); });
+    if (!r) return;
+    editingRosterId = r.id;
+    document.getElementById('new-roster-name').value = r.name;
+    var validIds = new Set(activePlayers().map(function(p) { return p.id; }));
+    newRosterPlayers.clear();
+    (r.player_ids || []).forEach(function(id) { if (validIds.has(id)) newRosterPlayers.add(id); });
+    renderRoomManageControls();
+  }
+
+  function cancelEditRoster() {
+    editingRosterId = null;
+    var nmInp = document.getElementById('new-roster-name');
+    if (nmInp) nmInp.value = '';
+    newRosterPlayers.clear();
+    renderRoomManageControls();
+  }
+
+  async function savePinnedGame() {
+    if (!isStaff()) return;
+    var val = document.getElementById('pin-game-sel').value;
+    var gid = val ? Number(val) : null;
+    try {
+      await upsertRoomSettings({ pinned_game_id: gid });
+      roomCfg.pinned_game_id = gid;
+      document.getElementById('filter-game').value = gid ? String(gid) : 'all';
+      if (gid) {
+        document.getElementById('match-game').value = String(gid);
+        renderCheck();
+      }
+      renderBoard();
+      alert(gid ? '✅ Настолка закреплена по умолчанию!' : '✅ Закреп настолки снят.');
+    } catch (e) { alert('Ошибка сохранения: ' + e.message); }
+  }
+
+  async function saveRosterForm() {
+    if (!isStaff()) return;
+    var nmInp = document.getElementById('new-roster-name');
+    var nm = nmInp.value.trim();
+    if (!nm) return alert('Введите название состава!');
+    var ids = Array.from(newRosterPlayers);
+    if (!ids.length) return alert('Выберите хотя бы одного игрока для состава!');
+
+    var nextRosters;
+    if (editingRosterId) {
+      nextRosters = roomCfg.rosters.map(function(r) {
+        return String(r.id) === String(editingRosterId) ? { id: r.id, name: nm, player_ids: ids } : r;
+      });
+    } else {
+      nextRosters = roomCfg.rosters.concat([{ id: 'r_' + Date.now(), name: nm, player_ids: ids }]);
+    }
+
+    try {
+      await upsertRoomSettings({ rosters: nextRosters });
+      roomCfg.rosters = nextRosters;
+      if (editingRosterId && String(roomCfg.pinned_roster_id) === String(editingRosterId)) {
+        selectedBoardPlayers.clear();
+        ids.forEach(function(id) { selectedBoardPlayers.add(id); });
+        renderBoardChips();
+        setCompMode('board', 'strict');
+      }
+      cancelEditRoster();
+      fillFilterRosters();
+    } catch (e) { alert('Ошибка сохранения состава: ' + e.message); }
+  }
+
+  async function togglePinRoster(rid) {
+    if (!isStaff()) return;
+    var nextPin = String(roomCfg.pinned_roster_id) === String(rid) ? null : rid;
+    try {
+      await upsertRoomSettings({ pinned_roster_id: nextPin });
+      roomCfg.pinned_roster_id = nextPin;
+      if (nextPin) {
+        var ros = roomCfg.rosters.find(function(x) { return String(x.id) === String(nextPin); });
+        if (ros) {
+          selectedBoardPlayers.clear();
+          (ros.player_ids || []).forEach(function(id) { selectedBoardPlayers.add(id); });
+          renderBoardChips();
+          setCompMode('board', 'strict');
+        }
+      } else {
+        selectedBoardPlayers.clear();
+        renderBoardChips();
+        renderBoard();
+      }
+      renderRoomManageControls();
+      fillFilterRosters();
+    } catch (e) { alert('Ошибка: ' + e.message); }
+  }
+
+  async function deleteRoster(rid) {
+    if (!isStaff() || !confirm('Удалить этот состав?')) return;
+    var nextRosters = roomCfg.rosters.filter(function(x) { return String(x.id) !== String(rid); });
+    var nextPin = String(roomCfg.pinned_roster_id) === String(rid) ? null : roomCfg.pinned_roster_id;
+    try {
+      await upsertRoomSettings({ rosters: nextRosters, pinned_roster_id: nextPin });
+      roomCfg.rosters = nextRosters;
+      roomCfg.pinned_roster_id = nextPin;
+      renderRoomManageControls();
+      fillFilterRosters();
+    } catch (e) { alert('Ошибка удаления: ' + e.message); }
   }
 
   async function saveRoomPassword() {
@@ -877,12 +1154,13 @@
       } else {
         await api('room_settings', 'POST', [{ chat_id: chatId, guest_password: val || null }]);
       }
+      roomCfg.guest_password = val || '';
       st.textContent = val ? ('✅ Код сохранён: «' + val + '»') : '✅ Код очищен (вход только для участников группы)';
     } catch (e) { alert('Ошибка сохранения кода: ' + e.message); }
   }
 
   function copyRoomInviteLink() {
-    var link = 'https://t.me' + '/RBGWbot' + '/myapp?startapp=' + chatId;
+    var link = 'https://t.me' + '/rabogawibot' + '/myapp?startapp=' + chatId;
     if (navigator.clipboard && navigator.clipboard.writeText) {
       navigator.clipboard.writeText(link);
     }
@@ -958,9 +1236,20 @@
       api('players?chat_id=eq.' + q + '&order=name.asc'),
       api('matches?chat_id=eq.' + q + '&order=played_at.desc'),
       api('match_participants'),
-      api('player_achievements')
+      api('player_achievements'),
+      api('room_settings?chat_id=eq.' + q).catch(function() { return []; })
     ]);
     games = res.at(0) || []; players = res.at(1) || []; matches = res.at(2) || [];
+    var rsRows = res.at(5) || [];
+    if (rsRows.length) {
+      var r = rsRows.at(0);
+      roomCfg.pinned_game_id = r.pinned_game_id || null;
+      roomCfg.rosters = Array.isArray(r.rosters) ? r.rosters : [];
+      roomCfg.pinned_roster_id = r.pinned_roster_id || null;
+      roomCfg.guest_password = r.guest_password || '';
+    } else {
+      roomCfg = { pinned_game_id: null, rosters: [], pinned_roster_id: null, guest_password: '' };
+    }
     var mIds = new Set(matches.map(function(m) { return m.id; }));
     parts = (res.at(3) || []).filter(function(mp) { return mIds.has(mp.match_id); });
     var pIds = new Set(players.map(function(p) { return p.id; }));
@@ -969,13 +1258,26 @@
     updateSeasonOptions();
     fillFilterGames('board');
     fillFilterGames('hist');
+    applyRoomDefaults();
+    fillFilterRosters();
 
-    var mg = document.getElementById('match-game'); mg.innerHTML = '';
-    if (games.length) { games.forEach(function(g) { mg.add(new Option(gameLabel(g), g.id)); }); }
-    else { mg.add(new Option('Добавьте игру через ⚙️', '')); }
+    var mg = document.getElementById('match-game');
+    var prevMatchGame = mg.value;
+    mg.innerHTML = '';
+    if (games.length) {
+      games.forEach(function(g) { mg.add(new Option(gameLabel(g), g.id)); });
+      if (prevMatchGame && games.some(function(g) { return String(g.id) === String(prevMatchGame); })) {
+        mg.value = prevMatchGame;
+      } else if (roomCfg.pinned_game_id && games.some(function(g) { return String(g.id) === String(roomCfg.pinned_game_id); })) {
+        mg.value = String(roomCfg.pinned_game_id);
+      }
+    } else {
+      mg.add(new Option('Добавьте игру через ⚙️', ''));
+    }
 
-    renderTableTab(); renderBoardChips(); renderHistChips(); renderBoard(); renderCheck(); renderHist(); renderPlayersTab();
+    renderTableTab(); renderBoardChips(); renderHistChips(); renderBoard(); renderCheck(); renderHist(); renderPlayersTab(); renderRoomManageControls();
   }
+
   function activePlayers() { return players.filter(function(p) { return !p.is_archived; }); }
 
   async function addGame() {
@@ -1062,6 +1364,18 @@
     document.getElementById('tab-btn-season').classList.toggle('active', tab === 'season');
   }
 
+  function resetAllTableModals() {
+    teamsResult = [];
+    teamSlots = [];
+    tableElim = [];
+    elimLastOut = null;
+    wheelSlices = [];
+    wheelAssigned = {};
+    wheelAngle = 0;
+    firstRolls = {};
+    firstTieIds = [];
+  }
+
   function renderTableTab() {
     var box = document.getElementById('table-p-chips'); box.innerHTML = '';
     activePlayers().forEach(function(p) {
@@ -1069,10 +1383,9 @@
       sp.className = 'chip' + (tablePlayers.has(p.id) ? ' sel' : '');
       sp.textContent = (p.avatar || '🎲') + ' ' + p.name;
       sp.onclick = function() {
-        if (tablePlayers.has(p.id)) {
-          tablePlayers.delete(p.id);
-          tableElim = tableElim.filter(function(id) { return id !== p.id; });
-        } else tablePlayers.add(p.id);
+        if (tablePlayers.has(p.id)) tablePlayers.delete(p.id);
+        else tablePlayers.add(p.id);
+        resetAllTableModals();
         renderTableTab();
       };
       box.appendChild(sp);
@@ -1080,23 +1393,122 @@
     renderTableScores();
   }
 
-  function tableSelectAll() { activePlayers().forEach(function(p) { tablePlayers.add(p.id); }); renderTableTab(); }
-  function tableClearAll() { tablePlayers.clear(); tableElim = []; document.getElementById('table-rand-box').style.display = 'none'; renderTableTab(); }
+  function tableSelectAll() { activePlayers().forEach(function(p) { tablePlayers.add(p.id); }); resetAllTableModals(); renderTableTab(); }
+  function tableClearAll() { tablePlayers.clear(); resetAllTableModals(); renderTableTab(); }
   function getTableList() { return activePlayers().filter(function(p) { return tablePlayers.has(p.id); }); }
 
-  function spinFirstTable() {
+  var firstRolls = {}, firstTieIds = [], firstRolling = false;
+
+  function openFirstModal() {
     var pool = getTableList();
     if (pool.length < 2) return alert('Выберите минимум 2 игроков за столом!');
-    if (spinTimer) clearInterval(spinTimer);
-    var box = document.getElementById('table-rand-box');
-    box.style.display = 'block'; box.classList.remove('done');
+    firstRolls = {};
+    firstTieIds = [];
+    renderFirstModal();
+    document.getElementById('first-modal').classList.add('open');
+  }
+
+  function closeFirstModal() {
+    if (firstRolling) return;
+    firstRolls = {};
+    firstTieIds = [];
+    document.getElementById('first-modal').classList.remove('open');
+  }
+
+  function rollFirstDice(onlyTie) {
+    if (firstRolling) return;
+    var pool = getTableList();
+    if (pool.length < 2) return;
+    var targets = (onlyTie && firstTieIds.length > 1)
+      ? pool.filter(function(p) { return firstTieIds.indexOf(p.id) !== -1; })
+      : pool;
+    if (!onlyTie) {
+      firstRolls = {};
+      firstTieIds = [];
+    }
+
+    firstRolling = true;
+    renderFirstModal();
+
     var ticks = 0;
-    spinTimer = setInterval(function() {
-      var rnd = pool.at(Math.floor(Math.random() * pool.length));
-      box.innerHTML = (rnd.avatar || '🎲') + ' ' + esc(rnd.name);
+    var timer = setInterval(function() {
+      targets.forEach(function(p) {
+        firstRolls[p.id] = Math.floor(Math.random() * 20) + 1;
+      });
       ticks++;
-      if (ticks >= 16) { clearInterval(spinTimer); spinTimer = null; box.classList.add('done'); box.innerHTML = '&#127922; Первым ходит: ' + (rnd.avatar || '🎲') + ' ' + esc(rnd.name); }
-    }, 80);
+      renderFirstModal(true);
+      if (ticks >= 14) {
+        clearInterval(timer);
+        targets.forEach(function(p) {
+          firstRolls[p.id] = Math.floor(Math.random() * 20) + 1;
+        });
+        var maxVal = 0;
+        pool.forEach(function(p) {
+          var v = firstRolls[p.id] || 0;
+          if (v > maxVal) maxVal = v;
+        });
+        var leaders = pool.filter(function(p) { return (firstRolls[p.id] || 0) === maxVal; });
+        firstTieIds = leaders.length > 1 ? leaders.map(function(p) { return p.id; }) : [];
+        firstRolling = false;
+        var sdk = window.Telegram && window.Telegram.WebApp;
+        if (sdk && sdk.HapticFeedback) sdk.HapticFeedback.impactOccurred('medium');
+        renderFirstModal(false);
+      }
+    }, 75);
+  }
+
+  function renderFirstModal(isAnimating) {
+    var pool = getTableList().slice();
+    var hasRolls = Object.keys(firstRolls).length > 0;
+    var maxVal = 0;
+    if (hasRolls) {
+      pool.forEach(function(p) {
+        var v = firstRolls[p.id] || 0;
+        if (v > maxVal) maxVal = v;
+      });
+      if (!isAnimating) {
+        pool.sort(function(a, b) { return (firstRolls[b.id] || 0) - (firstRolls[a.id] || 0); });
+      }
+    }
+
+    var rollBtn = document.getElementById('first-roll-btn');
+    var tieBtn = document.getElementById('first-tie-btn');
+    var hintEl = document.getElementById('first-status-hint');
+
+    if (rollBtn) {
+      rollBtn.disabled = firstRolling;
+      rollBtn.textContent = firstRolling ? 'Бросаем...' : (hasRolls ? '🎲 Перебросить все' : '🎲 Бросить кубики');
+    }
+    if (tieBtn) {
+      tieBtn.style.display = (!firstRolling && firstTieIds.length > 1) ? 'inline-block' : 'none';
+    }
+    if (hintEl) {
+      if (firstRolling) hintEl.textContent = 'Кубики крутятся...';
+      else if (!hasRolls) hintEl.textContent = 'Бросьте кубик d20, чтобы определить очерёдность хода.';
+      else if (firstTieIds.length > 1) hintEl.innerHTML = 'Ничья за первое место (' + maxVal + ')! Нажмите <b>«Ничья»</b> для переброса лидеров.';
+      else {
+        var winner = pool[0];
+        hintEl.innerHTML = '&#128081; Первым ходит: <b>' + esc(winner.name) + '</b>';
+      }
+    }
+
+    var listBox = document.getElementById('first-players-list');
+    listBox.innerHTML = pool.map(function(p, idx) {
+      var val = firstRolls[p.id];
+      var isLead = hasRolls && !isAnimating && val === maxVal && firstTieIds.length <= 1;
+      var isTie = hasRolls && !isAnimating && firstTieIds.indexOf(p.id) !== -1;
+      var cls = 'dice-row' + (isLead ? ' lead' : '') + (isTie ? ' tie' : '');
+      var subTag = '';
+      if (hasRolls && !isAnimating) {
+        if (isLead) subTag = '<span style="font-size:12px;color:#eab308;font-weight:700;margin-left:6px;">&#128081; 1-й ход</span>';
+        else if (isTie) subTag = '<span style="font-size:12px;color:var(--btn);font-weight:600;margin-left:6px;">&#9876;&#65039; Ничья</span>';
+        else subTag = '<span class="hint" style="margin-left:6px;">#' + (idx + 1) + '</span>';
+      }
+      return '<div class="' + cls + '">' +
+        '<div><b>' + (p.avatar || '🎲') + ' ' + esc(p.name) + '</b>' + subTag + '</div>' +
+        '<span class="dice-box">' + (val != null ? val : '—') + '</span>' +
+      '</div>';
+    }).join('');
   }
 
   var TEAM_THEMES = [
@@ -1120,6 +1532,12 @@
     }
     renderTeamsModal();
     document.getElementById('teams-modal').classList.add('open');
+  }
+
+  function closeTeamsModal() {
+    teamsResult = [];
+    teamSlots = [];
+    document.getElementById('teams-modal').classList.remove('open');
   }
 
   function distributeTeamSlots(totalPlayers, cnt) {
@@ -1234,6 +1652,13 @@
     document.getElementById('elim-modal').classList.add('open');
   }
 
+  function closeElimModal() {
+    if (elimSpinning) return;
+    tableElim = [];
+    elimLastOut = null;
+    document.getElementById('elim-modal').classList.remove('open');
+  }
+
   function resetElimModal() {
     if (elimSpinning) return;
     tableElim = [];
@@ -1342,18 +1767,16 @@
   function openWheelModal() {
     var pool = getTableList();
     if (pool.length < 2) return alert('Выберите минимум 2 игроков за столом!');
-    if (spinTimer) { clearInterval(spinTimer); spinTimer = null; }
-    document.getElementById('table-rand-box').style.display = 'none';
-
-    var needReset = !wheelSlices.length && !Object.keys(wheelAssigned).length;
-    var poolIds = new Set(pool.map(function(p) { return p.id; }));
-    var hasForeign = Object.keys(wheelAssigned).some(function(pid) { return !poolIds.has(Number(pid)); });
-    if (needReset || hasForeign) {
-      resetWheelState();
-    } else {
-      renderWheelView();
-    }
+    resetWheelState();
     document.getElementById('wheel-modal').classList.add('open');
+  }
+
+  function closeWheelModal() {
+    if (wheelSpinning) return;
+    wheelSlices = [];
+    wheelAssigned = {};
+    wheelAngle = 0;
+    document.getElementById('wheel-modal').classList.remove('open');
   }
 
   function resetWheelState() {
@@ -1455,6 +1878,71 @@
         '<span>' + (p.avatar || '🎲') + ' ' + esc(p.name) + '</span>' + hintTxt +
       '</div>';
     }).join('');
+
+    var unassigned = pool.filter(function(p) { return !wheelAssigned.hasOwnProperty(p.id); });
+    var allBtn = document.getElementById('wheel-all-btn');
+    if (allBtn) {
+      if (unassigned.length > 0 && wheelSlices.length > 0) {
+        allBtn.style.display = 'block';
+        allBtn.disabled = wheelSpinning;
+        allBtn.textContent = wheelSpinning ? 'Крутим колесо...' : '🎲 Раздать всем сразу';
+      } else {
+        allBtn.style.display = 'none';
+      }
+    }
+  }
+
+  function spinWheelForAll() {
+    if (wheelSpinning || !wheelSlices.length) return;
+    var pool = getTableList();
+    var queue = pool.filter(function(p) { return !wheelAssigned.hasOwnProperty(p.id); });
+    if (!queue.length) return;
+
+    wheelSpinning = true;
+    renderWheelView();
+
+    function spinNextInQueue() {
+      if (!queue.length || !wheelSlices.length) {
+        wheelSpinning = false;
+        renderWheelView();
+        return;
+      }
+      var targetPlayer = queue.shift();
+      var n = wheelSlices.length;
+      var winIdx = Math.floor(Math.random() * n);
+      var step = 360 / n;
+      var sliceCenter = winIdx * step + step / 2;
+      var jitter = (Math.random() - 0.5) * (step * 0.5);
+      var targetMod = (360 - ((sliceCenter + jitter) % 360) + 360) % 360;
+      wheelAngle = 720 + targetMod;
+
+      var svg = document.getElementById('wheel-svg');
+      svg.style.transition = 'transform 0.85s cubic-bezier(0.15, 0.85, 0.2, 1)';
+      svg.style.transform = 'rotate(' + wheelAngle + 'deg)';
+
+      setTimeout(function() {
+        var chosenColor = wheelSlices[winIdx];
+        wheelAssigned[targetPlayer.id] = chosenColor;
+        wheelSlices.splice(winIdx, 1);
+
+        var sdk = window.Telegram && window.Telegram.WebApp;
+        if (sdk && sdk.HapticFeedback) sdk.HapticFeedback.impactOccurred('light');
+
+        wheelAngle = 0;
+        svg.style.transition = 'none';
+        svg.style.transform = 'rotate(0deg)';
+        renderWheelView();
+
+        if (queue.length > 0 && wheelSlices.length > 0) {
+          setTimeout(spinNextInQueue, 260);
+        } else {
+          wheelSpinning = false;
+          renderWheelView();
+        }
+      }, 880);
+    }
+
+    spinNextInQueue();
   }
 
   function spinWheelForPlayer(pid) {
@@ -1853,6 +2341,37 @@
     recalcPlacesPreview(boxId);
   }
 
+  function onMatchGameChange() {
+    var gid = document.getElementById('match-game').value;
+    var nextG = games.find(function(x) { return String(x.id) === String(gid); });
+    if (!nextG) { renderCheck(); return; }
+
+    var nextIsPoints = nextG.win_type === 'points';
+    var hasScoreInputs = Boolean(document.querySelector('#p-check .score-inp'));
+    var hasWinBtns = Boolean(document.querySelector('#p-check .bw'));
+    var sameType = (nextIsPoints && hasScoreInputs) || (!nextIsPoints && hasWinBtns);
+
+    if (!sameType) {
+      renderCheck();
+      return;
+    }
+
+    var kept = [];
+    document.querySelectorAll('#p-check .p-row').forEach(function(r) {
+      if (!r.classList.contains('play')) return;
+      var pid = Number(r.dataset.id);
+      if (nextIsPoints) {
+        var raw = r.querySelector('.score-inp').value.trim();
+        var sc = (raw === '' || raw === '-') ? null : Number(raw);
+        kept.push({ player_id: pid, score: (sc != null && !isNaN(sc)) ? sc : null, is_special: false });
+      } else {
+        var isWin = r.querySelector('.bw').classList.contains('win');
+        kept.push({ player_id: pid, is_winner: isWin, is_special: false });
+      }
+    });
+    renderCheck('p-check', kept.length ? kept : null);
+  }
+
   function renderCheck(targetId, presetParts) {
     var boxId = targetId || 'p-check';
     var box = document.getElementById(boxId); box.innerHTML = '';
@@ -1866,7 +2385,7 @@
 
     var head = document.createElement('div');
     head.style.cssText = 'display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;';
-    head.innerHTML = '<span class="hint">Кто играл? (нажмите на игрока)</span>' +
+    head.innerHTML = '<span class="hint">Кто играл?</span>' +
       '<div style="display:flex;gap:6px;">' +
         '<button type="button" class="small" style="padding:4px 8px;font-size:12px;" onclick="setAllCheckPlayers(\'' + boxId + '\',true)">Все</button>' +
         '<button type="button" class="small" style="padding:4px 8px;font-size:12px;" onclick="setAllCheckPlayers(\'' + boxId + '\',false)">Сброс</button>' +
@@ -1981,7 +2500,16 @@
     var btn = document.getElementById('save-btn'); btn.disabled = true; btn.textContent = 'Сохранение...';
     var notesVal = document.getElementById('match-notes').value.trim();
     try {
-      var m = await api('matches', 'POST', [{ chat_id: chatId, game_id: Number(gid), played_at: new Date(document.getElementById('match-date').value).toISOString(), notes: notesVal || null }]);
+      var me = mePlayer();
+      var authorName = me ? me.name : (tg.user ? ([tg.user.first_name, tg.user.last_name].filter(Boolean).join(' ') || tg.user.username) : null);
+      var m = await api('matches', 'POST', [{
+        chat_id: chatId,
+        game_id: Number(gid),
+        played_at: new Date(document.getElementById('match-date').value).toISOString(),
+        notes: notesVal || null,
+        created_by: authorName || null,
+        created_at: new Date().toISOString()
+      }]);     
       var mid = m.at(0).id;
       await api('match_participants', 'POST', sel.map(function(s) {
         return { match_id: mid, player_id: s.player_id, is_winner: s.is_winner, score: s.score, place: s.place, is_special: s.is_special };
@@ -2077,13 +2605,13 @@
             await api('player_achievements', 'POST', [{ player_id: p.id, achievement_code: a.code, meta: metaVal }]);
             changed = true;
             var tName = a.tiers ? a.title + ' ' + ROMAN.at(lvl) : (a.code === 'monopolist' ? a.title + ' (' + st.monoName + ')' : a.title);
-            if (!silent) res.push({ player: p, title: tName });
+            if (!silent) res.push({ player: p, title: tName, icon: a.icon });
           } catch (e) {}
         } else if (a.tiers && lvl !== prevLvl) {
           try {
             await api('player_achievements?id=eq.' + ex.id, 'PATCH', { meta: String(lvl) });
             changed = true;
-            if (!silent && lvl > prevLvl) res.push({ player: p, title: a.title + ' ' + ROMAN.at(lvl) });
+            if (!silent && lvl > prevLvl) res.push({ player: p, title: a.title + ' ' + ROMAN.at(lvl), icon: a.icon });
           } catch (e) {}
         }
       }
@@ -2105,6 +2633,13 @@
     return n + ' очков';
   }
 
+  function mentionTgPlayer(p) {
+    if (p.username) {
+      return '@' + esc(p.username);
+    }
+    return esc(p.name);
+  }
+
   async function notifyTg(gid, sel, unlocked, notesVal) {
     if (String(chatId).indexOf('-') !== 0) return;
     var g = games.find(function(x) { return x.id === gid; });
@@ -2118,7 +2653,7 @@
       var rows = sel.map(function(s) {
         var p = players.find(function(x) { return x.id === s.player_id; });
         if (!p) return '';
-        var mention = p.username ? '@' + esc(p.username) : esc(p.name);
+        var mention = mentionTgPlayer(p);
         if (s.is_winner) mention = '<b>' + mention + '</b>';
         var medal = placeMedal(s.place);
         var specTag = s.is_special ? (' (⚡ ' + (specCond || 'спец-условие') + ')') : '';
@@ -2126,20 +2661,26 @@
       }).filter(Boolean);
       txt += '\n<b>Итоги партии:</b>\n' + rows.join('\n');
     } else {
-      var w = sel.filter(function(s) { return s.is_winner; }).map(function(s) {
+      var sortedSel = sortWinnersFirst(sel);
+      var rowsWl = sortedSel.map(function(s) {
         var p = players.find(function(x) { return x.id === s.player_id; });
         if (!p) return '';
-        var mention = p.username ? '@' + esc(p.username) : esc(p.name);
+        var mention = mentionTgPlayer(p);
+        if (s.is_winner) mention = '<b>' + mention + '</b>';
+        var icon = s.is_winner ? '🏆' : '💀';
         var specTag = s.is_special ? (' (⚡ ' + (specCond || 'спец-условие') + ')') : '';
-        return mention + specTag;
+        return icon + ' ' + mention + specTag;
       }).filter(Boolean);
-      var all = sel.map(function(s) { var p = players.find(function(x) { return x.id === s.player_id; }); return p ? esc(p.name) : ''; }).filter(Boolean).join(', ');
-      var wLabel = w.length > 1 ? 'Победители: ' : 'Победитель: ';
-      txt += wLabel + (w.length ? w.join(', ') : 'Никто') + '\nУчастники: ' + all;
+      txt += '\n<b>Итоги партии:</b>\n' + rowsWl.join('\n');
     }
 
     if (notesVal) txt += '\n\n📝 <b>Заметка:</b> <i>' + esc(notesVal) + '</i>';
-    if (unlocked.length) txt += '\n\n<b>🏆 Новые достижения:</b>\n' + unlocked.map(function(u) { return '• ' + esc(u.player.name) + ': <b>' + esc(u.title) + '</b>'; }).join('\n');
+    if (unlocked.length) {
+      txt += '\n\n<b>🏆 Новые достижения:</b>\n' + unlocked.map(function(u) {
+        var ic = u.icon ? (u.icon + ' ') : '';
+        return '• ' + esc(u.player.name) + ': ' + ic + '<b>' + esc(u.title) + '</b>';
+      }).join('\n');
+    }
     var tags = [];
     if (g && toTag(g.name)) tags.push(toTag(g.name));
     winList.forEach(function(p) { var t = toTag(p.name); if (t) tags.push(t); });
@@ -2148,7 +2689,7 @@
       var res = await fetch(SUPABASE_URL.trim() + '/functions/v1/tg-proxy', {
         method: 'POST',
         headers: { 'apikey': SUPABASE_KEY.trim(), 'Authorization': 'Bearer ' + SUPABASE_KEY.trim(), 'Content-Type': 'application/json' },
-        body: JSON.stringify({ action: 'sendMessage', chat_id: chatId, text: txt, initData: getInitData() })
+        body: JSON.stringify({ action: 'sendMessage', chat_id: chatId, text: txt, initData: getInitData(), with_table_btn: true })
       });
       var data = await res.json();
       if (data.migrated_to && data.migrated_to !== chatId) {
@@ -2207,8 +2748,22 @@
     });
   }
 
-  function renderBoardChips() { renderChipSet('board-p-chips', selectedBoardPlayers, function() { renderBoardChips(); renderBoard(); }); }
-  function renderHistChips() { renderChipSet('hist-p-chips', selectedHistPlayers, function() { renderHistChips(); renderHist(); }); }
+  function renderBoardChips() {
+    renderChipSet('board-p-chips', selectedBoardPlayers, function() {
+      var br = document.getElementById('board-roster');
+      if (br) br.value = '';
+      renderBoardChips();
+      renderBoard();
+    });
+  }
+  function renderHistChips() {
+    renderChipSet('hist-p-chips', selectedHistPlayers, function() {
+      var hr = document.getElementById('hist-roster');
+      if (hr) hr.value = '';
+      renderHistChips();
+      renderHist();
+    });
+  }
 
   function setBoardMode(mode) {
     boardMode = mode;
@@ -2240,11 +2795,57 @@
     if (scope === 'board') renderBoard(); else renderHist();
   }
 
+  function fillFilterRosters() {
+    ['board', 'hist'].forEach(function(scope) {
+      var sel = document.getElementById(scope + '-roster');
+      if (!sel) return;
+      if (!roomCfg.rosters.length) {
+        sel.style.display = 'none';
+        sel.innerHTML = '<option value="">Состав не выбран</option>';
+        return;
+      }
+      sel.style.display = 'block';
+      sel.innerHTML = '<option value="">Состав не выбран</option>';
+      roomCfg.rosters.forEach(function(r) {
+        var lbl = (scope === 'board' && String(roomCfg.pinned_roster_id) === String(r.id)) ? ('📌 ' + r.name) : r.name;
+        sel.add(new Option(lbl, r.id));
+      });
+      if (scope === 'board' && roomCfg.pinned_roster_id) {
+        var curArr = Array.from(selectedBoardPlayers).sort().join(',');
+        var pinObj = roomCfg.rosters.find(function(x) { return String(x.id) === String(roomCfg.pinned_roster_id); });
+        if (pinObj && (pinObj.player_ids || []).slice().sort().join(',') === curArr) {
+          sel.value = String(roomCfg.pinned_roster_id);
+        }
+      }
+    });
+  }
+
+  function onRosterSelect(scope) {
+    var sel = document.getElementById(scope + '-roster');
+    if (!sel) return;
+    var targetSet = scope === 'board' ? selectedBoardPlayers : selectedHistPlayers;
+    if (!sel.value) {
+      targetSet.clear();
+      if (scope === 'board') renderBoardChips(); else renderHistChips();
+      setCompMode(scope, 'strict');
+      return;
+    }
+    var ros = roomCfg.rosters.find(function(x) { return String(x.id) === String(sel.value); });
+    if (!ros) return;
+    var validIds = new Set(activePlayers().map(function(p) { return p.id; }));
+    targetSet.clear();
+    (ros.player_ids || []).forEach(function(id) { if (validIds.has(id)) targetSet.add(id); });
+    if (scope === 'board') renderBoardChips(); else renderHistChips();
+    setCompMode(scope, 'strict');
+  }
+
   function clearBoardFilters() {
     document.getElementById('filter-season').value = 'all';
     document.getElementById('filter-diff').value = 'all';
     fillFilterGames('board');
     document.getElementById('filter-game').value = 'all';
+    var br = document.getElementById('board-roster');
+    if (br) br.value = '';
     selectedBoardPlayers.clear(); renderBoardChips();
     setCompMode('board', 'strict');
   }
@@ -2316,6 +2917,8 @@
     document.getElementById('hist-diff').value = 'all';
     fillFilterGames('hist');
     document.getElementById('hist-game').value = 'all';
+    var hr = document.getElementById('hist-roster');
+    if (hr) hr.value = '';
     document.getElementById('hist-from').value = '';
     document.getElementById('hist-to').value = '';
     selectedHistPlayers.clear(); renderHistChips();
@@ -2398,6 +3001,38 @@
     }).join('');
     var nb = document.getElementById('vm-notes');
     if (m.notes) { nb.style.display = 'block'; nb.textContent = '📝 ' + m.notes; } else { nb.style.display = 'none'; }
+
+    var ab = document.getElementById('vm-audit');
+    var fmtMsk = function(iso) {
+      return new Date(iso).toLocaleString('ru-RU', {
+        timeZone: 'Europe/Moscow',
+        day: 'numeric',
+        month: 'short',
+        year: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit'
+      }) + ' МСК';
+    };
+    var auditLines = [];
+    if (m.created_by || m.created_at) {
+      var cParts = [];
+      if (m.created_by) cParts.push(esc(m.created_by));
+      if (m.created_at) cParts.push(fmtMsk(m.created_at));
+      auditLines.push('&#9997;&#65039; Записал: ' + cParts.join(' &bull; '));
+    }
+    if (m.updated_at) {
+      var uParts = [];
+      if (m.updated_by) uParts.push(esc(m.updated_by));
+      uParts.push(fmtMsk(m.updated_at));
+      auditLines.push('&#9999;&#65039; Изменено: ' + uParts.join(' &bull; '));
+    }
+    if (auditLines.length) {
+      ab.style.display = 'block';
+      ab.innerHTML = auditLines.join('<br>');
+    } else {
+      ab.style.display = 'none';
+    }
+
     document.getElementById('view-match-modal').classList.add('open');
   }
 
@@ -2423,7 +3058,15 @@
     if (!sel.length) return alert('Выберите хотя бы одного игрока!');
     var btn = document.getElementById('em-save-btn'); btn.disabled = true;
     try {
-      await api('matches?id=eq.' + editingMatchId, 'PATCH', { game_id: Number(gid), played_at: new Date(document.getElementById('em-date').value).toISOString(), notes: document.getElementById('em-notes').value.trim() || null });
+      var meEd = mePlayer();
+      var editorName = meEd ? meEd.name : (tg.user ? ([tg.user.first_name, tg.user.last_name].filter(Boolean).join(' ') || tg.user.username) : null);
+      await api('matches?id=eq.' + editingMatchId, 'PATCH', {
+        game_id: Number(gid),
+        played_at: new Date(document.getElementById('em-date').value).toISOString(),
+        notes: document.getElementById('em-notes').value.trim() || null,
+        updated_at: new Date().toISOString(),
+        updated_by: editorName || null
+      });
       await api('match_participants?match_id=eq.' + editingMatchId, 'DELETE');
       await api('match_participants', 'POST', sel.map(function(s) {
         return { match_id: editingMatchId, player_id: s.player_id, is_winner: s.is_winner, score: s.score, place: s.place, is_special: s.is_special };
@@ -2444,10 +3087,6 @@
       }
       return 0;
     });
-    var mngBtn = document.getElementById('players-manage-btn');
-    var mngDrawer = document.getElementById('players-manage-drawer');
-    if (mngBtn) mngBtn.style.display = staff ? 'inline-block' : 'none';
-    if (!staff && mngDrawer) mngDrawer.classList.remove('open');
 
     if (!list.length) {
       box.innerHTML = '<div class="card">Игроков пока нет.</div>';
@@ -2580,10 +3219,14 @@
         var sWins = metaParts[1] || '?';
         var map = SEASON_MAP[seasonType] || SEASON_MAP.winter;
 
+        var wNum = Number(sWins);
+        var wLabel = !isNaN(wNum)
+          ? (wNum % 10 === 1 && wNum % 100 !== 11 ? wNum + ' победа' : (wNum % 10 >= 2 && wNum % 10 <= 4 && (wNum % 100 < 10 || wNum % 100 >= 20) ? wNum + ' победы' : wNum + ' побед'))
+          : (esc(sWins) + ' побед');
         sHtml += '<div class="ach-season ' + map.cls + '">' +
           '<div style="font-size:28px;">' + map.icon + '</div>' +
           '<div><div class="title">' + map.icon + ' Чемпион сезона: ' + esc(sTitle) + '</div>' +
-          '<div class="sub">(' + esc(sWins) + ' побед)</div></div></div>';
+          '<div class="sub">(' + wLabel + ')</div></div></div>';
       });
     }
     document.getElementById('m-season-list').innerHTML = sHtml;

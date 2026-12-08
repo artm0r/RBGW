@@ -83,6 +83,11 @@
     .elim-card.out { opacity: 0.48; background: var(--bg); border-color: var(--brd); }
     .elim-card.out .elim-name { text-decoration: line-through; }
     .elim-card.win { opacity: 1; border-color: #eab308; background: rgba(234, 179, 8, 0.12); }
+    .dice-row { display: flex; align-items: center; justify-content: space-between; padding: 10px 12px; background: var(--sec); border-radius: 10px; margin-bottom: 6px; border: 1.5px solid transparent; transition: all 0.2s; }
+    .dice-row.lead { border-color: #eab308; background: rgba(234, 179, 8, 0.12); }
+    .dice-row.tie { border-color: var(--btn); background: rgba(59, 130, 246, 0.1); }
+    .dice-box { min-width: 42px; height: 36px; display: inline-flex; align-items: center; justify-content: center; background: var(--bg); border: 1.5px solid var(--brd); border-radius: 9px; font-weight: 800; font-size: 16px; font-variant-numeric: tabular-nums; }
+    .dice-row.lead .dice-box { border-color: #eab308; color: #eab308; }
     .wheel-wrap { position: relative; width: 230px; height: 230px; margin: 12px auto 14px; }
     .wheel-ptr { position: absolute; top: -16px; left: 50%; transform: translateX(-50%); width: 32px; height: 36px; z-index: 10; pointer-events: none; filter: drop-shadow(0 3px 5px rgba(0,0,0,0.45)); }
     .wheel-svg { width: 100%; height: 100%; border-radius: 50%; box-shadow: 0 6px 20px rgba(0,0,0,0.22); border: 3px solid var(--brd); transition: transform 2.4s cubic-bezier(0.15, 0.85, 0.2, 1); display: block; }
@@ -218,12 +223,11 @@
 
     <div class="card">
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">
-        <button type="button" class="small" onclick="spinFirstTable()">&#127922; Кто первый</button>
+        <button type="button" class="small" onclick="openFirstModal()">&#127922; Кто первый</button>
         <button type="button" class="small" onclick="openWheelModal()">&#127905; Колесо цветов</button>
         <button type="button" class="small" onclick="openTeamsModal()">&#9876;&#65039; Команды</button>
         <button type="button" class="small" onclick="openElimModal()">&#128165; Выбывание</button>
       </div>
-      <div id="table-rand-box" class="roulette" style="display:none;margin-top:8px;margin-bottom:0;"></div>
     </div>
 
     <div class="card">
@@ -499,11 +503,11 @@
     </div>
   </div>
 
-  <div id="wheel-modal" class="modal" onclick="if(event.target===this && !wheelSpinning)this.classList.remove('open')">
+  <div id="wheel-modal" class="modal" onclick="if(event.target===this)closeWheelModal()">
     <div class="modal-box">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
         <h3>&#127905; Колесо цветов</h3>
-        <button type="button" class="small" onclick="if(!wheelSpinning)document.getElementById('wheel-modal').classList.remove('open')">X</button>
+        <button type="button" class="small" onclick="closeWheelModal()">X</button>
       </div>
       <div style="display:flex;justify-content:space-between;align-items:center;background:var(--sec);padding:8px 10px;border-radius:10px;">
         <span style="font-size:13px;font-weight:600;">Цветов: <b id="wheel-cnt-lbl">4</b></span>
@@ -528,11 +532,11 @@
     </div>
   </div>
 
-  <div id="teams-modal" class="modal" onclick="if(event.target===this)this.classList.remove('open')">
+  <div id="teams-modal" class="modal" onclick="if(event.target===this)closeTeamsModal()">
     <div class="modal-box">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
         <h3>&#9876;&#65039; Команды</h3>
-        <button type="button" class="small" onclick="document.getElementById('teams-modal').classList.remove('open')">X</button>
+        <button type="button" class="small" onclick="closeTeamsModal()">X</button>
       </div>
       <div style="display:flex;align-items:center;justify-content:space-between;background:var(--sec);padding:8px 10px;border-radius:10px;margin-bottom:10px;">
         <span style="font-size:13px;font-weight:600;">Количество команд:</span>
@@ -548,12 +552,37 @@
     </div>
   </div>
 
-  <div id="elim-modal" class="modal" onclick="if(event.target===this && !elimSpinning)this.classList.remove('open')">
+  <div id="elim-modal" class="modal" onclick="if(event.target===this)closeElimModal()">
     <div class="modal-box">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
         <h3>&#128165; Арена выбывания</h3>
-        <button type="button" class="small" onclick="if(!elimSpinning)document.getElementById('elim-modal').classList.remove('open')">X</button>
+        <button type="button" class="small" onclick="closeElimModal()">X</button>
       </div>
+      <div id="elim-drum-box" class="roulette" style="margin-bottom:10px;">Нажмите «Выбить игрока»</div>
+      <div style="display:flex;gap:8px;margin-bottom:10px;">
+        <button type="button" class="primary" id="elim-spin-btn" style="flex:2;" onclick="spinElimModal()">&#128165; Выбить игрока</button>
+        <button type="button" class="small" style="flex:1;" onclick="resetElimModal()">&#128260; Сброс</button>
+      </div>
+      <div class="hint" style="margin-bottom:6px;">Нажмите на игрока, чтобы выбить или вернуть вручную:</div>
+      <div id="elim-players-list"></div>
+    </div>
+  </div>
+
+  <div id="first-modal" class="modal" onclick="if(event.target===this)closeFirstModal()">
+    <div class="modal-box">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+        <h3>&#127922; Кто ходит первым</h3>
+        <button type="button" class="small" onclick="closeFirstModal()">X</button>
+      </div>
+      <div id="first-status-hint" class="hint" style="margin-bottom:10px;">Бросьте кубик d20, чтобы определить очерёдность хода.</div>
+      <div style="display:flex;gap:8px;margin-bottom:10px;">
+        <button type="button" class="primary" id="first-roll-btn" style="flex:2;" onclick="rollFirstDice(false)">&#127922; Бросить кубики</button>
+        <button type="button" class="small" id="first-tie-btn" style="display:none;flex:1;border-color:var(--btn);color:var(--btn);font-weight:600;" onclick="rollFirstDice(true)">&#9876;&#65039; Ничья</button>
+      </div>
+      <div id="first-players-list"></div>
+    </div>
+  </div>
+
       <div id="elim-drum-box" class="roulette" style="margin-bottom:10px;">Нажмите «Выбить игрока»</div>
       <div style="display:flex;gap:8px;margin-bottom:10px;">
         <button type="button" class="primary" id="elim-spin-btn" style="flex:2;" onclick="spinElimModal()">&#128165; Выбить игрока</button>
@@ -1329,6 +1358,18 @@
     document.getElementById('tab-btn-season').classList.toggle('active', tab === 'season');
   }
 
+  function resetAllTableModals() {
+    teamsResult = [];
+    teamSlots = [];
+    tableElim = [];
+    elimLastOut = null;
+    wheelSlices = [];
+    wheelAssigned = {};
+    wheelAngle = 0;
+    firstRolls = {};
+    firstTieIds = [];
+  }
+
   function renderTableTab() {
     var box = document.getElementById('table-p-chips'); box.innerHTML = '';
     activePlayers().forEach(function(p) {
@@ -1336,10 +1377,9 @@
       sp.className = 'chip' + (tablePlayers.has(p.id) ? ' sel' : '');
       sp.textContent = (p.avatar || '🎲') + ' ' + p.name;
       sp.onclick = function() {
-        if (tablePlayers.has(p.id)) {
-          tablePlayers.delete(p.id);
-          tableElim = tableElim.filter(function(id) { return id !== p.id; });
-        } else tablePlayers.add(p.id);
+        if (tablePlayers.has(p.id)) tablePlayers.delete(p.id);
+        else tablePlayers.add(p.id);
+        resetAllTableModals();
         renderTableTab();
       };
       box.appendChild(sp);
@@ -1347,23 +1387,122 @@
     renderTableScores();
   }
 
-  function tableSelectAll() { activePlayers().forEach(function(p) { tablePlayers.add(p.id); }); renderTableTab(); }
-  function tableClearAll() { tablePlayers.clear(); tableElim = []; document.getElementById('table-rand-box').style.display = 'none'; renderTableTab(); }
+  function tableSelectAll() { activePlayers().forEach(function(p) { tablePlayers.add(p.id); }); resetAllTableModals(); renderTableTab(); }
+  function tableClearAll() { tablePlayers.clear(); resetAllTableModals(); renderTableTab(); }
   function getTableList() { return activePlayers().filter(function(p) { return tablePlayers.has(p.id); }); }
 
-  function spinFirstTable() {
+  var firstRolls = {}, firstTieIds = [], firstRolling = false;
+
+  function openFirstModal() {
     var pool = getTableList();
     if (pool.length < 2) return alert('Выберите минимум 2 игроков за столом!');
-    if (spinTimer) clearInterval(spinTimer);
-    var box = document.getElementById('table-rand-box');
-    box.style.display = 'block'; box.classList.remove('done');
+    firstRolls = {};
+    firstTieIds = [];
+    renderFirstModal();
+    document.getElementById('first-modal').classList.add('open');
+  }
+
+  function closeFirstModal() {
+    if (firstRolling) return;
+    firstRolls = {};
+    firstTieIds = [];
+    document.getElementById('first-modal').classList.remove('open');
+  }
+
+  function rollFirstDice(onlyTie) {
+    if (firstRolling) return;
+    var pool = getTableList();
+    if (pool.length < 2) return;
+    var targets = (onlyTie && firstTieIds.length > 1)
+      ? pool.filter(function(p) { return firstTieIds.indexOf(p.id) !== -1; })
+      : pool;
+    if (!onlyTie) {
+      firstRolls = {};
+      firstTieIds = [];
+    }
+
+    firstRolling = true;
+    renderFirstModal();
+
     var ticks = 0;
-    spinTimer = setInterval(function() {
-      var rnd = pool.at(Math.floor(Math.random() * pool.length));
-      box.innerHTML = (rnd.avatar || '🎲') + ' ' + esc(rnd.name);
+    var timer = setInterval(function() {
+      targets.forEach(function(p) {
+        firstRolls[p.id] = Math.floor(Math.random() * 20) + 1;
+      });
       ticks++;
-      if (ticks >= 16) { clearInterval(spinTimer); spinTimer = null; box.classList.add('done'); box.innerHTML = '&#127922; Первым ходит: ' + (rnd.avatar || '🎲') + ' ' + esc(rnd.name); }
-    }, 80);
+      renderFirstModal(true);
+      if (ticks >= 14) {
+        clearInterval(timer);
+        targets.forEach(function(p) {
+          firstRolls[p.id] = Math.floor(Math.random() * 20) + 1;
+        });
+        var maxVal = 0;
+        pool.forEach(function(p) {
+          var v = firstRolls[p.id] || 0;
+          if (v > maxVal) maxVal = v;
+        });
+        var leaders = pool.filter(function(p) { return (firstRolls[p.id] || 0) === maxVal; });
+        firstTieIds = leaders.length > 1 ? leaders.map(function(p) { return p.id; }) : [];
+        firstRolling = false;
+        var sdk = window.Telegram && window.Telegram.WebApp;
+        if (sdk && sdk.HapticFeedback) sdk.HapticFeedback.impactOccurred('medium');
+        renderFirstModal(false);
+      }
+    }, 75);
+  }
+
+  function renderFirstModal(isAnimating) {
+    var pool = getTableList().slice();
+    var hasRolls = Object.keys(firstRolls).length > 0;
+    var maxVal = 0;
+    if (hasRolls) {
+      pool.forEach(function(p) {
+        var v = firstRolls[p.id] || 0;
+        if (v > maxVal) maxVal = v;
+      });
+      if (!isAnimating) {
+        pool.sort(function(a, b) { return (firstRolls[b.id] || 0) - (firstRolls[a.id] || 0); });
+      }
+    }
+
+    var rollBtn = document.getElementById('first-roll-btn');
+    var tieBtn = document.getElementById('first-tie-btn');
+    var hintEl = document.getElementById('first-status-hint');
+
+    if (rollBtn) {
+      rollBtn.disabled = firstRolling;
+      rollBtn.textContent = firstRolling ? 'Бросаем...' : (hasRolls ? '🎲 Перебросить все' : '🎲 Бросить кубики');
+    }
+    if (tieBtn) {
+      tieBtn.style.display = (!firstRolling && firstTieIds.length > 1) ? 'inline-block' : 'none';
+    }
+    if (hintEl) {
+      if (firstRolling) hintEl.textContent = 'Кубики крутятся...';
+      else if (!hasRolls) hintEl.textContent = 'Бросьте кубик d20, чтобы определить очерёдность хода.';
+      else if (firstTieIds.length > 1) hintEl.innerHTML = 'Ничья за первое место (' + maxVal + ')! Нажмите <b>«Ничья»</b> для переброса лидеров.';
+      else {
+        var winner = pool[0];
+        hintEl.innerHTML = '&#128081; Первым ходит: <b>' + esc(winner.name) + '</b>';
+      }
+    }
+
+    var listBox = document.getElementById('first-players-list');
+    listBox.innerHTML = pool.map(function(p, idx) {
+      var val = firstRolls[p.id];
+      var isLead = hasRolls && !isAnimating && val === maxVal && firstTieIds.length <= 1;
+      var isTie = hasRolls && !isAnimating && firstTieIds.indexOf(p.id) !== -1;
+      var cls = 'dice-row' + (isLead ? ' lead' : '') + (isTie ? ' tie' : '');
+      var subTag = '';
+      if (hasRolls && !isAnimating) {
+        if (isLead) subTag = '<span style="font-size:12px;color:#eab308;font-weight:700;margin-left:6px;">&#128081; 1-й ход</span>';
+        else if (isTie) subTag = '<span style="font-size:12px;color:var(--btn);font-weight:600;margin-left:6px;">&#9876;&#65039; Ничья</span>';
+        else subTag = '<span class="hint" style="margin-left:6px;">#' + (idx + 1) + '</span>';
+      }
+      return '<div class="' + cls + '">' +
+        '<div><b>' + (p.avatar || '🎲') + ' ' + esc(p.name) + '</b>' + subTag + '</div>' +
+        '<span class="dice-box">' + (val != null ? val : '—') + '</span>' +
+      '</div>';
+    }).join('');
   }
 
   var TEAM_THEMES = [
@@ -1387,6 +1526,12 @@
     }
     renderTeamsModal();
     document.getElementById('teams-modal').classList.add('open');
+  }
+
+  function closeTeamsModal() {
+    teamsResult = [];
+    teamSlots = [];
+    document.getElementById('teams-modal').classList.remove('open');
   }
 
   function distributeTeamSlots(totalPlayers, cnt) {
@@ -1501,6 +1646,13 @@
     document.getElementById('elim-modal').classList.add('open');
   }
 
+  function closeElimModal() {
+    if (elimSpinning) return;
+    tableElim = [];
+    elimLastOut = null;
+    document.getElementById('elim-modal').classList.remove('open');
+  }
+
   function resetElimModal() {
     if (elimSpinning) return;
     tableElim = [];
@@ -1609,18 +1761,16 @@
   function openWheelModal() {
     var pool = getTableList();
     if (pool.length < 2) return alert('Выберите минимум 2 игроков за столом!');
-    if (spinTimer) { clearInterval(spinTimer); spinTimer = null; }
-    document.getElementById('table-rand-box').style.display = 'none';
-
-    var needReset = !wheelSlices.length && !Object.keys(wheelAssigned).length;
-    var poolIds = new Set(pool.map(function(p) { return p.id; }));
-    var hasForeign = Object.keys(wheelAssigned).some(function(pid) { return !poolIds.has(Number(pid)); });
-    if (needReset || hasForeign) {
-      resetWheelState();
-    } else {
-      renderWheelView();
-    }
+    resetWheelState();
     document.getElementById('wheel-modal').classList.add('open');
+  }
+
+  function closeWheelModal() {
+    if (wheelSpinning) return;
+    wheelSlices = [];
+    wheelAssigned = {};
+    wheelAngle = 0;
+    document.getElementById('wheel-modal').classList.remove('open');
   }
 
   function resetWheelState() {

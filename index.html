@@ -1354,6 +1354,7 @@
       var btns = staff ? ('<div style="display:flex;gap:6px;"><button type="button" class="small" onclick="openGameWizard(' + g.id + ')">&#9999;&#65039;</button><button type="button" class="small" style="color:red;" onclick="deleteGame(' + g.id + ')">&#128465;</button></div>') : '';
       return '<div class="row"><div><b>' + esc(g.name) + '</b><div class="hint">' + cnt + ' игр &bull; ' + dl + tl + ' &bull; ' + ml + sl + '</div></div>' + btns + '</div>';
     }).join('');
+  }
 
   var gwState = {
     editId: null,

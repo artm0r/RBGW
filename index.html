@@ -225,10 +225,7 @@
   <div id="tab-add" class="tab active">
     <h2>➕ Записать партию</h2>
     <div class="card">
-      <div class="inline">
-        <select id="match-game" onchange="onMatchGameChange()" style="margin-bottom:0;"><option value="">Добавьте игру через ⚙️</option></select>
-        <button type="button" class="small" onclick="openGamesModal()">⚙️</button>
-      </div>
+      <select id="match-game" onchange="onMatchGameChange()"><option value="">Добавьте игру во вкладке Клуб</option></select>
       <input type="datetime-local" id="match-date">
       <input type="text" id="match-notes" placeholder="Заметка">
     </div>
@@ -270,7 +267,7 @@
           <select id="table-points-game" style="margin-bottom:0;"></select>
           <button type="button" class="small" style="background:var(--btn);color:#fff;border-color:var(--btn);font-weight:600;" onclick="transferTableScores()">&#128229; В партию</button>
         </div>
-        <div id="table-no-points-hint" class="hint" style="display:none;">Добавьте игру с типом «Набор очков» на главной вкладке через ⚙️</div>
+        <div id="table-no-points-hint" class="hint" style="display:none;">Добавьте игру с типом «Набор очков» во вкладке «Клуб» → «Настолки»</div>
       </div>
     </div>
 
@@ -378,10 +375,20 @@
 
   <div id="tab-players" class="tab">
     <div class="tab-head">
-      <h2>&#128101; Игроки компании</h2>
+      <h2>&#127984; Клуб</h2>
       <button type="button" class="small" id="players-manage-btn" onclick="openPlayersManageModal()">&#9881;&#65039; Управление</button>
+      <button type="button" class="small" id="club-add-game-btn" style="display:none;background:var(--btn);color:#fff;border-color:var(--btn);font-weight:600;" onclick="openGameWizard(null)">+ Добавить</button>
     </div>
-    <div id="players-list"></div>
+    <div style="display:flex;gap:6px;margin-bottom:10px;">
+      <button type="button" class="small" id="btn-club-players" onclick="setClubSubtab('players')" style="flex:1;background:var(--btn);color:#fff;border-color:var(--btn);">&#128101; Игроки</button>
+      <button type="button" class="small" id="btn-club-games" onclick="setClubSubtab('games')" style="flex:1;">&#127922; Настолки</button>
+    </div>
+    <div id="club-sub-players">
+      <div id="players-list"></div>
+    </div>
+    <div id="club-sub-games" style="display:none;">
+      <div id="games-manage-list"></div>
+    </div>
   </div>
 
   <div id="p-modal" class="modal" onclick="if(event.target===this)this.classList.remove('open')">
@@ -460,17 +467,6 @@
         <button type="button" class="calc-btn" onclick="calcKey('0')">0</button>
         <button type="button" class="calc-btn" style="grid-column:span 2;background:var(--btn);color:#fff;border:none;" onclick="calcApply()">+ Прибавить</button>
       </div>
-    </div>
-  </div>
-
-  <div id="games-modal" class="modal" onclick="if(event.target===this)this.classList.remove('open')">
-    <div class="modal-box">
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
-        <h3>&#127922; Настольные игры</h3>
-        <button type="button" class="small" onclick="document.getElementById('games-modal').classList.remove('open')">X</button>
-      </div>
-      <button type="button" class="primary" id="btn-open-game-wiz" style="padding:10px;font-size:14px;margin-bottom:10px;" onclick="openGameWizard(null)">+ Добавить настольную игру</button>
-      <div id="games-manage-list"></div>
     </div>
   </div>
 
@@ -652,7 +648,7 @@
     <div class="nav-item" id="nav-table" onclick="goTab('table')">&#127922;<br>Стол</div>
     <div class="nav-item" id="nav-leaderboard" onclick="goTab('leaderboard')">&#127942;<br>Таблица</div>
     <div class="nav-item" id="nav-history" onclick="goTab('history')">&#128220;<br>История</div>
-    <div class="nav-item" id="nav-players" onclick="goTab('players')">&#128101;<br>Игроки</div>
+    <div class="nav-item" id="nav-players" onclick="goTab('players')">&#127984;<br>Клуб</div>
   </div>
 
 <script>
@@ -1292,10 +1288,10 @@
         mg.value = String(roomCfg.pinned_game_id);
       }
     } else {
-      mg.add(new Option('Добавьте игру через ⚙️', ''));
+      mg.add(new Option('Добавьте игру во вкладке Клуб', ''));
     }
 
-    renderTableTab(); renderBoardChips(); renderHistChips(); renderBoard(); renderCheck(); renderHist(); renderPlayersTab(); renderRoomManageControls();
+    renderTableTab(); renderBoardChips(); renderHistChips(); renderBoard(); renderCheck(); renderHist(); renderPlayersTab(); renderGamesList(); updateClubHeaderBtn(); renderRoomManageControls();
   }
 
   function activePlayers() { return players.filter(function(p) { return !p.is_archived; }); }
@@ -1314,24 +1310,50 @@
     return { label: icon + ' ' + cName, name: icon + ' ' + cName, color: base.color };
   }
 
-  function openGamesModal() {
-    var box = document.getElementById('games-manage-list'), staff = isStaff();
-    var addBtn = document.getElementById('btn-open-game-wiz');
-    if (addBtn) addBtn.style.display = staff ? 'block' : 'none';
-    if (!games.length) { box.innerHTML = '<div class="hint">Список настольных игр пуст.</div>'; }
-    else {
-      box.innerHTML = games.map(function(g) {
-        var cnt = matches.filter(function(m) { return m.game_id === g.id; }).length;
-        var dl = DIFF_LABELS[g.difficulty || 'medium'] || DIFF_LABELS.medium;
-        var tl = g.win_type === 'points' ? '🔢 Очки' : '⚔️ Победа';
-        var ml = getGameModes(g).map(function(m) { return MODE_ICONS_ONLY[m] || m; }).join(' ');
-        var sl = g.special_cond ? (' &bull; ⚡ ' + esc(g.special_cond)) : '';
-        var btns = staff ? ('<div style="display:flex;gap:6px;"><button type="button" class="small" onclick="openGameWizard(' + g.id + ')">&#9999;&#65039;</button><button type="button" class="small" style="color:red;" onclick="deleteGame(' + g.id + ')">&#128465;</button></div>') : '';
-        return '<div class="row"><div><b>' + esc(g.name) + '</b><div class="hint">' + cnt + ' игр &bull; ' + dl + ' &bull; ' + tl + ' &bull; ' + ml + sl + '</div></div>' + btns + '</div>';
-      }).join('');
-    }
-    document.getElementById('games-modal').classList.add('open');
+  var clubSubtab = 'players';
+
+  function updateClubHeaderBtn() {
+    var manageBtn = document.getElementById('players-manage-btn');
+    var addGameBtn = document.getElementById('club-add-game-btn');
+    if (manageBtn) manageBtn.style.display = clubSubtab === 'players' ? 'inline-block' : 'none';
+    if (addGameBtn) addGameBtn.style.display = (clubSubtab === 'games' && isStaff()) ? 'inline-block' : 'none';
   }
+
+  function setClubSubtab(sub) {
+    clubSubtab = sub;
+    var bPl = document.getElementById('btn-club-players');
+    var bGm = document.getElementById('btn-club-games');
+    var pBox = document.getElementById('club-sub-players');
+    var gBox = document.getElementById('club-sub-games');
+    var activeStyle = 'flex:1;background:var(--btn);color:#fff;border-color:var(--btn);';
+    var normalStyle = 'flex:1;';
+    if (bPl && bGm) {
+      bPl.style.cssText = sub === 'players' ? activeStyle : normalStyle;
+      bGm.style.cssText = sub === 'games' ? activeStyle : normalStyle;
+    }
+    if (pBox) pBox.style.display = sub === 'players' ? 'block' : 'none';
+    if (gBox) gBox.style.display = sub === 'games' ? 'block' : 'none';
+    updateClubHeaderBtn();
+  }
+
+  function renderGamesList() {
+    var box = document.getElementById('games-manage-list'), staff = isStaff();
+    if (!box) return;
+    if (!games.length) {
+      box.innerHTML = '<div class="card">Список настольных игр пока пуст.</div>';
+      return;
+    }
+    box.innerHTML = games.map(function(g) {
+      var cnt = matches.filter(function(m) { return m.game_id === g.id; }).length;
+      var dl = DIFF_LABELS[g.difficulty || 'medium'] || DIFF_LABELS.medium;
+      var gModes = getGameModes(g);
+      var onlyCoop = gModes.length === 1 && gModes[0] === 'coop';
+      var tl = onlyCoop ? '' : (' &bull; ' + (g.win_type === 'points' ? '🔢 Очки' : '⚔️ Победа'));
+      var ml = gModes.map(function(m) { return MODE_ICONS_ONLY[m] || m; }).join(' ');
+      var sl = g.special_cond ? (' &bull; ⚡ ' + esc(g.special_cond)) : '';
+      var btns = staff ? ('<div style="display:flex;gap:6px;"><button type="button" class="small" onclick="openGameWizard(' + g.id + ')">&#9999;&#65039;</button><button type="button" class="small" style="color:red;" onclick="deleteGame(' + g.id + ')">&#128465;</button></div>') : '';
+      return '<div class="row"><div><b>' + esc(g.name) + '</b><div class="hint">' + cnt + ' игр &bull; ' + dl + tl + ' &bull; ' + ml + sl + '</div></div>' + btns + '</div>';
+    }).join('');
 
   var gwState = {
     editId: null,
@@ -1356,8 +1378,10 @@
       steps.push('team_count');
       steps.push('team_names');
     }
-    steps.push('win_type');
-    if (!onlyCoop) steps.push('spec');
+    if (!onlyCoop) {
+      steps.push('win_type');
+      steps.push('spec');
+    }
     return steps;
   }
 
@@ -1543,6 +1567,7 @@
     var hasTeams = allModes.indexOf('teams') !== -1;
     var onlyCoop = allModes.length === 1 && allModes[0] === 'coop';
     var teamCfg = hasTeams ? { count: gwState.teamCount, names: gwState.teamNames.map(function(s) { return String(s || '').trim(); }) } : null;
+    var finalWinType = onlyCoop ? 'win_loss' : gwState.winType;
     var finalSpec = (!onlyCoop && gwState.hasSpec) ? gwState.specCond.trim() : null;
 
     var btn = document.getElementById('gw-next-btn');
@@ -1551,7 +1576,7 @@
       var payload = {
         name: gwState.name.trim(),
         difficulty: gwState.diff,
-        win_type: gwState.winType,
+        win_type: finalWinType,
         modes: allModes,
         team_cfg: teamCfg,
         special_cond: finalSpec
@@ -1560,7 +1585,6 @@
         await api('games?id=eq.' + gwState.editId, 'PATCH', payload);
         closeGameWizard();
         await reload();
-        openGamesModal();
       } else {
         var d = await api('games', 'POST', [Object.assign({ chat_id: chatId }, payload)]);
         closeGameWizard();
@@ -1569,7 +1593,6 @@
           document.getElementById('match-game').value = d.at(0).id;
           renderCheck();
         }
-        openGamesModal();
       }
     } catch (e) {
       alert('Ошибка: ' + e.message);
@@ -1586,8 +1609,9 @@
     if (!confirm('Удалить игру «' + (g ? g.name : '') + '» и все связанные с ней партии (' + cnt + ')?')) return;
     await api('matches?game_id=eq.' + gid, 'DELETE');
     await api('games?id=eq.' + gid, 'DELETE');
-    await reload(); await checkAchs(true); openGamesModal();
+    await reload(); await checkAchs(true);
   }
+
   function switchPlayerTab(tab) {
     document.getElementById('m-achs-regular').style.display = tab === 'regular' ? 'block' : 'none';
     document.getElementById('m-achs-season').style.display = tab === 'season' ? 'block' : 'none';
@@ -2778,7 +2802,7 @@
       var pid = Number(r.dataset.id);
       var isSpec = Boolean(r.querySelector('.bs') && r.querySelector('.bs').classList.contains('spec'));
       var sc = null;
-      if (isPoints) {
+      if (isPoints && st.mode !== 'coop') {
         var inp = r.querySelector('.score-inp');
         var raw = inp ? inp.value.trim() : '';
         var num = (raw === '' || raw === '-') ? 0 : Number(raw);
@@ -3084,7 +3108,9 @@
         bSpec.textContent = '⚡'; bSpec.title = g.special_cond;
       }
 
-      if (isPoints) {
+      if (st.mode === 'coop') {
+        row.onclick = function() { row.classList.toggle('play'); };
+      } else if (isPoints) {
         var inp = document.createElement('input'); inp.type = 'text'; inp.className = 'score-inp'; inp.placeholder = 'Очки';
         inp.value = (prev && prev.score != null) ? String(prev.score) : '';
         inp.oninput = function() { this.value = this.value.replace(/[^0-9-]/g, '').replace(/(?!^)-/g, ''); if (this.value !== '') row.classList.add('play'); recalcPlacesPreview(boxId); };
@@ -3092,8 +3118,6 @@
         row.onclick = function() { row.classList.toggle('play'); if (!row.classList.contains('play')) { inp.value = ''; if (bSpec) bSpec.classList.remove('spec'); } recalcPlacesPreview(boxId); };
         if (bSpec) { bSpec.onclick = function() { bSpec.classList.toggle('spec'); if (bSpec.classList.contains('spec')) row.classList.add('play'); recalcPlacesPreview(boxId); }; }
         btns.appendChild(inp); if (bSpec) btns.appendChild(bSpec); btns.appendChild(pTag);
-      } else if (st.mode === 'coop') {
-        row.onclick = function() { row.classList.toggle('play'); };
       } else {
         var b2 = document.createElement('button'); b2.type = 'button'; b2.className = 't-btn bw' + (prev && prev.is_winner ? ' win' : ''); b2.textContent = 'Победа';
         row.onclick = function() { row.classList.toggle('play'); if (!row.classList.contains('play')) { b2.classList.remove('win'); if (bSpec) bSpec.classList.remove('spec'); } };

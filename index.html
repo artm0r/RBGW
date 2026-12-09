@@ -438,15 +438,14 @@
             <option value="hard">&#128308; Тяжёлая</option>
           </select>
           <select id="new-game-type" style="margin-bottom:0;">
-            <option value="win_loss">&#9876;&#65039; Победа / поражение</option>
-            <option value="points">&#128290; Набор очков</option>
+            <option value="win_loss">&#9876;&#65039; Победа</option>
+            <option value="points">&#128290; Очки</option>
           </select>
         </div>
-        <div class="hint" style="margin-bottom:4px;">Режимы игры (можно выбрать несколько):</div>
-        <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:8px;font-size:13px;">
-          <label style="display:flex;align-items:center;gap:4px;"><input type="checkbox" id="new-gm-ffa" checked style="width:auto;margin:0;"> 👤 Каждый за себя</label>
-          <label style="display:flex;align-items:center;gap:4px;"><input type="checkbox" id="new-gm-teams" style="width:auto;margin:0;"> ⚔️ Команды</label>
-          <label style="display:flex;align-items:center;gap:4px;"><input type="checkbox" id="new-gm-coop" style="width:auto;margin:0;"> 🤝 Кооператив</label>
+        <div class="mode-bar" style="margin-bottom:8px;">
+          <div class="mode-pill active" id="new-gm-ffa" onclick="this.classList.toggle('active')">&#128100; Соло</div>
+          <div class="mode-pill" id="new-gm-teams" onclick="this.classList.toggle('active')">&#9876;&#65039; Команды</div>
+          <div class="mode-pill" id="new-gm-coop" onclick="this.classList.toggle('active')">&#129309; Кооп</div>
         </div>
         <label style="display:flex;align-items:center;gap:8px;font-size:13px;margin-bottom:8px;cursor:pointer;">
           <input type="checkbox" id="new-game-spec-chk" onchange="document.getElementById('new-game-spec').style.display=this.checked?'block':'none'" style="width:16px;height:16px;margin:0;">
@@ -472,14 +471,13 @@
         <option value="hard">&#128308; Тяжёлая</option>
       </select>
       <select id="eg-type">
-        <option value="win_loss">&#9876;&#65039; Победа / поражение</option>
-        <option value="points">&#128290; Набор очков</option>
+        <option value="win_loss">&#9876;&#65039; Победа</option>
+        <option value="points">&#128290; Очки</option>
       </select>
-      <div class="hint" style="margin-bottom:4px;">Режимы игры (можно выбрать несколько):</div>
-      <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:8px;font-size:13px;">
-        <label style="display:flex;align-items:center;gap:4px;"><input type="checkbox" id="eg-gm-ffa" style="width:auto;margin:0;"> 👤 Каждый за себя</label>
-        <label style="display:flex;align-items:center;gap:4px;"><input type="checkbox" id="eg-gm-teams" style="width:auto;margin:0;"> ⚔️ Команды</label>
-        <label style="display:flex;align-items:center;gap:4px;"><input type="checkbox" id="eg-gm-coop" style="width:auto;margin:0;"> 🤝 Кооператив</label>
+      <div class="mode-bar" style="margin-bottom:8px;">
+        <div class="mode-pill" id="eg-gm-ffa" onclick="this.classList.toggle('active')">&#128100; Соло</div>
+        <div class="mode-pill" id="eg-gm-teams" onclick="this.classList.toggle('active')">&#9876;&#65039; Команды</div>
+        <div class="mode-pill" id="eg-gm-coop" onclick="this.classList.toggle('active')">&#129309; Кооп</div>
       </div>
       <label style="display:flex;align-items:center;gap:8px;font-size:13px;margin-bottom:8px;cursor:pointer;">
         <input type="checkbox" id="eg-spec-chk" onchange="document.getElementById('eg-spec').style.display=this.checked?'block':'none'" style="width:16px;height:16px;margin:0;">
@@ -1330,11 +1328,12 @@
   function getGameModes(g) {
     return (g && Array.isArray(g.modes) && g.modes.length) ? g.modes : ['ffa'];
   }
+  var MODE_SHORT = { ffa: '👤 Соло', teams: '⚔️ Команды', coop: '🤝 Кооп' };
   function readModesCheckboxes(prefix) {
     var arr = [];
-    if (document.getElementById(prefix + '-gm-ffa').checked) arr.push('ffa');
-    if (document.getElementById(prefix + '-gm-teams').checked) arr.push('teams');
-    if (document.getElementById(prefix + '-gm-coop').checked) arr.push('coop');
+    if (document.getElementById(prefix + '-gm-ffa').classList.contains('active')) arr.push('ffa');
+    if (document.getElementById(prefix + '-gm-teams').classList.contains('active')) arr.push('teams');
+    if (document.getElementById(prefix + '-gm-coop').classList.contains('active')) arr.push('coop');
     return arr;
   }
 
@@ -1352,9 +1351,9 @@
     inp.value = '';
     document.getElementById('new-game-diff').value = 'medium';
     document.getElementById('new-game-type').value = 'win_loss';
-    document.getElementById('new-gm-ffa').checked = true;
-    document.getElementById('new-gm-teams').checked = false;
-    document.getElementById('new-gm-coop').checked = false;
+    document.getElementById('new-gm-ffa').classList.add('active');
+    document.getElementById('new-gm-teams').classList.remove('active');
+    document.getElementById('new-gm-coop').classList.remove('active');
     document.getElementById('new-game-spec-chk').checked = false;
     document.getElementById('new-game-spec').value = '';
     document.getElementById('new-game-spec').style.display = 'none';
@@ -1373,11 +1372,11 @@
       box.innerHTML = games.map(function(g) {
         var cnt = matches.filter(function(m) { return m.game_id === g.id; }).length;
         var dl = DIFF_LABELS[g.difficulty || 'medium'] || DIFF_LABELS.medium;
-        var tl = g.win_type === 'points' ? '🔢 Очки' : '⚔️ Победа/поражение';
-        var ml = getGameModes(g).map(function(m) { return MODE_NAMES[m] || m; }).join(', ');
+        var tl = g.win_type === 'points' ? '🔢 Очки' : '⚔️ Победа';
+        var ml = getGameModes(g).map(function(m) { return '<span class="badge" style="font-size:11px;padding:2px 6px;">' + (MODE_SHORT[m] || m) + '</span>'; }).join(' ');
         var sl = g.special_cond ? (' &bull; ⚡ ' + esc(g.special_cond)) : '';
         var btns = staff ? ('<div style="display:flex;gap:6px;"><button type="button" class="small" onclick="openEditGame(' + g.id + ')">&#9999;&#65039;</button><button type="button" class="small" style="color:red;" onclick="deleteGame(' + g.id + ')">&#128465;</button></div>') : '';
-        return '<div class="row"><div><b>' + esc(g.name) + '</b><div class="hint">Партий: ' + cnt + ' &bull; ' + dl + ' &bull; ' + tl + sl + '<br>Режимы: ' + ml + '</div></div>' + btns + '</div>';
+        return '<div class="row"><div><b>' + esc(g.name) + '</b><div class="hint">' + cnt + ' игр &bull; ' + dl + ' &bull; ' + tl + sl + '</div><div style="margin-top:4px;display:flex;gap:4px;flex-wrap:wrap;">' + ml + '</div></div>' + btns + '</div>';
       }).join('');
     }
     document.getElementById('games-modal').classList.add('open');
@@ -1392,9 +1391,9 @@
     document.getElementById('eg-diff').value = g.difficulty || 'medium';
     document.getElementById('eg-type').value = g.win_type || 'win_loss';
     var gm = getGameModes(g);
-    document.getElementById('eg-gm-ffa').checked = gm.indexOf('ffa') !== -1;
-    document.getElementById('eg-gm-teams').checked = gm.indexOf('teams') !== -1;
-    document.getElementById('eg-gm-coop').checked = gm.indexOf('coop') !== -1;
+    document.getElementById('eg-gm-ffa').classList.toggle('active', gm.indexOf('ffa') !== -1);
+    document.getElementById('eg-gm-teams').classList.toggle('active', gm.indexOf('teams') !== -1);
+    document.getElementById('eg-gm-coop').classList.toggle('active', gm.indexOf('coop') !== -1);
     var hasSpec = Boolean(g.special_cond);
     document.getElementById('eg-spec-chk').checked = hasSpec;
     document.getElementById('eg-spec').value = g.special_cond || '';

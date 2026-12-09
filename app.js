@@ -1,4 +1,4 @@
-var SUPABASE_URL = https://gkhvbonqqhfwagroujhv.supabase.co';
+var SUPABASE_URL = 'https://gkhvbonqqhfwagroujhv.supabase.co';
 var SUPABASE_KEY = 'sb_publishable_Q5ueMrGl1qnGp-5LoDZ5jg_nQZmDCj2';
 
 var db = null;

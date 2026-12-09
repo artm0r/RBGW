@@ -2703,11 +2703,18 @@
           teamTotals[t] = isNaN(numT) ? 0 : numT;
         }
       }
-      var tList = Array.from(activeTeams).map(function(t) { return { team: t, score: teamTotals[t] }; }).sort(function(a, b) { return b.score - a.score; });
-      var tPlaceMap = {}, curP = 1;
-      for (var i = 0; i < tList.length; i++) {
-        if (i > 0 && tList[i].score < tList[i - 1].score) curP++;
-        tPlaceMap[tList[i].team] = curP;
+      var tSpec = [], tNorm = [];
+      Array.from(activeTeams).forEach(function(t) {
+        if (st.specTeams[t]) tSpec.push({ team: t, score: teamTotals[t] });
+        else tNorm.push({ team: t, score: teamTotals[t] });
+      });
+      tNorm.sort(function(a, b) { return b.score - a.score; });
+      var tPlaceMap = {};
+      tSpec.forEach(function(x) { tPlaceMap[x.team] = 1; });
+      var curP = tSpec.length > 0 ? 2 : 1;
+      for (var i = 0; i < tNorm.length; i++) {
+        if (i > 0 && tNorm[i].score < tNorm[i - 1].score) curP++;
+        tPlaceMap[tNorm[i].team] = curP;
       }
       for (var k = 1; k <= st.teamCount; k++) {
         var badge = document.getElementById(boxId + '-tmedal-' + k);
@@ -2774,8 +2781,8 @@
       } else {
         var teamTotals = {};
         res.forEach(function(x) {
-          if (x.is_special) { x.place = 1; x.is_winner = true; }
-          else { x.place = tPlace[x.team] || 1; x.is_winner = (x.place === 1); }
+          if (!teamTotals.hasOwnProperty(x.team)) teamTotals[x.team] = 0;
+          if (st.teamScoreMode === 'player') teamTotals[x.team] += (x.score || 0);
         });
         if (st.teamScoreMode === 'team') {
           Object.keys(teamTotals).forEach(function(tKey) {
@@ -2786,13 +2793,24 @@
           });
           res.forEach(function(x) { x.score = teamTotals[x.team]; });
         }
-        var tSorted = Object.keys(teamTotals).map(function(k) { return { team: Number(k), total: teamTotals[k] }; }).sort(function(a, b) { return b.total - a.total; });
-        var tPlace = {}, curP = 1;
-        for (var i = 0; i < tSorted.length; i++) {
-          if (i > 0 && tSorted[i].total < tSorted[i - 1].total) curP++;
-          tPlace[tSorted[i].team] = curP;
+        var specTeamsList = [], normTeamsList = [];
+        Object.keys(teamTotals).forEach(function(k) {
+          var tNum = Number(k);
+          if (st.specTeams[tNum]) specTeamsList.push({ team: tNum, total: teamTotals[k] });
+          else normTeamsList.push({ team: tNum, total: teamTotals[k] });
+        });
+        normTeamsList.sort(function(a, b) { return b.total - a.total; });
+        var tPlace = {};
+        specTeamsList.forEach(function(x) { tPlace[x.team] = 1; });
+        var curP = specTeamsList.length > 0 ? 2 : 1;
+        for (var i = 0; i < normTeamsList.length; i++) {
+          if (i > 0 && normTeamsList[i].total < normTeamsList[i - 1].total) curP++;
+          tPlace[normTeamsList[i].team] = curP;
         }
-        res.forEach(function(x) { x.place = tPlace[x.team] || 1; x.is_winner = (x.place === 1); });
+        res.forEach(function(x) {
+          if (x.is_special) { x.place = 1; x.is_winner = true; }
+          else { x.place = tPlace[x.team] || 1; x.is_winner = (x.place === 1); }
+        });
         res.sort(function(a, b) { return a.place - b.place || a.team - b.team || ((b.score || 0) - (a.score || 0)); });
       }
       return res;

@@ -99,9 +99,9 @@
     .dice-box { min-width: 42px; height: 36px; display: inline-flex; align-items: center; justify-content: center; background: var(--bg); border: 1.5px solid var(--brd); border-radius: 9px; font-weight: 800; font-size: 16px; font-variant-numeric: tabular-nums; }
     .dice-row.lead .dice-box { border-color: #eab308; color: #eab308; }
     .mode-bar { display: flex; gap: 6px; margin-bottom: 10px; }
-    .mode-pill { flex: 1; padding: 7px 6px; border-radius: 9px; border: 1.5px solid var(--brd); background: var(--sec); color: var(--txt); font-size: 12px; font-weight: 600; text-align: center; cursor: pointer; }
+    .mode-pill { flex: 1; display: flex; align-items: center; justify-content: center; padding: 8px 6px; border-radius: 9px; border: 1.5px solid var(--brd); background: var(--sec); color: var(--txt); font-size: 12px; font-weight: 600; text-align: center; cursor: pointer; }
     .mode-pill.active { border-color: var(--btn); background: var(--btn); color: #fff; }
-    .team-badge-btn { padding: 4px 8px; border-radius: 8px; font-size: 12px; font-weight: 700; border: 1.5px solid var(--brd); background: var(--bg); color: var(--txt); cursor: pointer; margin-right: 6px; }
+    .team-badge-btn { padding: 4px 8px; border-radius: 8px; font-size: 12px; font-weight: 700; border: 1.5px solid var(--brd); background: var(--bg); color: var(--txt); cursor: pointer; margin-right: 6px; white-space: nowrap; flex-shrink: 0; }
     .coop-toggle-btn { width: 100%; padding: 11px; border-radius: 10px; border: 1.5px solid var(--brd); background: var(--sec); color: var(--txt); font-size: 14px; font-weight: 700; cursor: pointer; margin-bottom: 10px; }
     .coop-toggle-btn.win { border-color: #22c55e; background: rgba(34, 197, 94, 0.15); color: #22c55e; }
     .coop-toggle-btn.lose { border-color: #ef4444; background: rgba(239, 68, 68, 0.15); color: #ef4444; }
@@ -443,7 +443,7 @@
           </select>
         </div>
         <div class="mode-bar" style="margin-bottom:8px;">
-          <div class="mode-pill active" id="new-gm-ffa" onclick="this.classList.toggle('active')">&#128100; Соло</div>
+          <div class="mode-pill active" id="new-gm-ffa" onclick="this.classList.toggle('active')">&#128100; Против всех</div>
           <div class="mode-pill" id="new-gm-teams" onclick="this.classList.toggle('active')">&#9876;&#65039; Команды</div>
           <div class="mode-pill" id="new-gm-coop" onclick="this.classList.toggle('active')">&#129309; Кооп</div>
         </div>
@@ -475,7 +475,7 @@
         <option value="points">&#128290; Очки</option>
       </select>
       <div class="mode-bar" style="margin-bottom:8px;">
-        <div class="mode-pill" id="eg-gm-ffa" onclick="this.classList.toggle('active')">&#128100; Соло</div>
+        <div class="mode-pill" id="eg-gm-ffa" onclick="this.classList.toggle('active')">&#128100; Против всех</div>
         <div class="mode-pill" id="eg-gm-teams" onclick="this.classList.toggle('active')">&#9876;&#65039; Команды</div>
         <div class="mode-pill" id="eg-gm-coop" onclick="this.classList.toggle('active')">&#129309; Кооп</div>
       </div>
@@ -1324,11 +1324,11 @@
 
   function activePlayers() { return players.filter(function(p) { return !p.is_archived; }); }
 
-  var MODE_NAMES = { ffa: '👤 Каждый за себя', teams: '⚔️ Команды', coop: '🤝 Кооператив' };
+  var MODE_NAMES = { ffa: '👤 Против всех', teams: '⚔️ Команды', coop: '🤝 Кооператив' };
   function getGameModes(g) {
     return (g && Array.isArray(g.modes) && g.modes.length) ? g.modes : ['ffa'];
   }
-  var MODE_SHORT = { ffa: '👤 Соло', teams: '⚔️ Команды', coop: '🤝 Кооп' };
+  var MODE_SHORT = { ffa: '👤 Против всех', teams: '⚔️ Команды', coop: '🤝 Кооп' };
   function readModesCheckboxes(prefix) {
     var arr = [];
     if (document.getElementById(prefix + '-gm-ffa').classList.contains('active')) arr.push('ffa');
@@ -2636,6 +2636,14 @@
       box.appendChild(coopBtn);
     }
 
+    if (st.mode === 'teams') {
+      var tmHint = document.createElement('div');
+      tmHint.className = 'hint';
+      tmHint.style.cssText = 'margin-bottom:8px;color:var(--btn);font-weight:600;';
+      tmHint.innerHTML = '&#128161; Нажмите на <b>&#128309; К1</b> слева от имени, чтобы сменить команду';
+      box.appendChild(tmHint);
+    }
+
     if (st.mode === 'teams' && isPoints) {
       var tsBar = document.createElement('div');
       tsBar.style.cssText = 'display:flex;gap:6px;margin-bottom:8px;';
@@ -2693,7 +2701,25 @@
         var tmBtn = document.createElement('button'); tmBtn.type = 'button'; tmBtn.className = 'team-badge-btn';
         var updateTmBtn = function() { var mObj = MATCH_TEAM_META[Number(row.dataset.team || 1)]; tmBtn.textContent = mObj.label; tmBtn.style.borderColor = mObj.color; };
         updateTmBtn();
-        tmBtn.onclick = function(e) { e.stopPropagation(); row.classList.add('play'); row.dataset.team = String((Number(row.dataset.team || 1) % 4) + 1); updateTmBtn(); recalcPlacesPreview(boxId); };
+        tmBtn.onclick = function(e) {
+          e.stopPropagation();
+          row.classList.add('play');
+          var nextT = (Number(row.dataset.team || 1) % 4) + 1;
+          row.dataset.team = String(nextT);
+          updateTmBtn();
+          var myBw = row.querySelector('.bw');
+          if (myBw) {
+            var teamIsWin = false;
+            box.querySelectorAll('.p-row').forEach(function(oRow) {
+              if (oRow !== row && oRow.classList.contains('play') && Number(oRow.dataset.team || 1) === nextT) {
+                var ob = oRow.querySelector('.bw');
+                if (ob && ob.classList.contains('win')) teamIsWin = true;
+              }
+            });
+            myBw.classList.toggle('win', teamIsWin);
+          }
+          recalcPlacesPreview(boxId);
+        };
         leftWrap.appendChild(tmBtn);
       }
 
@@ -2724,7 +2750,23 @@
         if (bSpec) { bSpec.onclick = function() { bSpec.classList.toggle('spec'); if (bSpec.classList.contains('spec')) { row.classList.add('play'); if (!st.coopWin) toggleCoopOutcome(boxId); } }; btns.appendChild(bSpec); }
       } else {
         var b2 = document.createElement('button'); b2.type = 'button'; b2.className = 't-btn bw' + (prev && prev.is_winner ? ' win' : ''); b2.textContent = 'Победа';
-        row.onclick = function() { row.classList.toggle('play'); if (!row.classList.contains('play')) { b2.classList.remove('win'); if (bSpec) bSpec.classList.remove('spec'); } };
+        row.onclick = function() {
+          row.classList.toggle('play');
+          if (!row.classList.contains('play')) {
+            b2.classList.remove('win');
+            if (bSpec) bSpec.classList.remove('spec');
+          } else if (st.mode === 'teams') {
+            var myT = Number(row.dataset.team || 1);
+            var teamIsWin = false;
+            box.querySelectorAll('.p-row').forEach(function(oRow) {
+              if (oRow !== row && oRow.classList.contains('play') && Number(oRow.dataset.team || 1) === myT) {
+                var ob = oRow.querySelector('.bw');
+                if (ob && ob.classList.contains('win')) teamIsWin = true;
+              }
+            });
+            b2.classList.toggle('win', teamIsWin);
+          }
+        };
         b2.onclick = function() {
           var nextWin = !b2.classList.contains('win');
           if (st.mode === 'teams') {

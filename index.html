@@ -101,11 +101,12 @@
     .mode-bar { display: flex; gap: 4px; margin-bottom: 10px; background: var(--bg); padding: 3px; border-radius: 10px; border: 1px solid var(--brd); }
     .mode-pill { flex: 1; display: flex; align-items: center; justify-content: center; padding: 6px 4px; border-radius: 7px; border: none; background: transparent; color: var(--hint); font-size: 11px; font-weight: 600; white-space: nowrap; cursor: pointer; transition: all 0.15s; }
     .mode-pill.active { background: var(--btn); color: #fff; box-shadow: 0 1px 3px rgba(0,0,0,0.18); }
-    .m-team-box { background: var(--bg); border-radius: 12px; padding: 10px; margin-bottom: 8px; border: 1.5px solid var(--brd); border-left-width: 4px; }
-    .m-team-box.win { border-color: #eab308; background: rgba(234, 179, 8, 0.08); }
-    .m-team-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; padding-bottom: 6px; border-bottom: 1px solid var(--brd); }
-    .m-team-member { display: flex; align-items: center; justify-content: space-between; padding: 6px 8px; background: var(--sec); border-radius: 8px; margin-bottom: 5px; }
-    .m-team-member:last-child { margin-bottom: 0; }
+    .tm-summary { background: var(--bg); border-radius: 12px; padding: 8px 10px; margin-bottom: 10px; border: 1px solid var(--brd); }
+    .tm-sum-row { display: flex; align-items: center; justify-content: space-between; padding: 6px 8px; border-radius: 9px; background: var(--sec); margin-bottom: 6px; border-left: 4px solid var(--btn); gap: 8px; }
+    .tm-sum-row:last-child { margin-bottom: 0; }
+    .tm-sum-row.win { background: rgba(234, 179, 8, 0.14); outline: 1.5px solid #eab308; }
+    .tm-pill { padding: 5px 10px; border-radius: 8px; border: 1.5px solid var(--brd); background: var(--sec); color: var(--hint); font-size: 13px; font-weight: 700; cursor: pointer; transition: all 0.12s; }
+    .tm-pill.active { color: #fff; border-color: transparent; }
     .wiz-steps { display: flex; gap: 4px; margin-bottom: 12px; }
     .wiz-dot { flex: 1; height: 4px; border-radius: 3px; background: var(--brd); transition: background 0.2s; }
     .wiz-dot.done { background: var(--btn); }
@@ -2521,6 +2522,11 @@
     'em-players': { mode: 'ffa', teamCount: 2, teamScoreMode: 'player', coopWin: true, teamScores: { 1: '', 2: '', 3: '', 4: '' }, winTeams: {}, specTeams: {}, teamMembers: {} }
   };
 
+  var checkState = {
+    'p-check': { mode: 'ffa', teamCount: 2, coopWin: true, teamScores: { 1: '', 2: '', 3: '', 4: '' }, winTeams: {}, specTeams: {}, teamMembers: {} },
+    'em-players': { mode: 'ffa', teamCount: 2, coopWin: true, teamScores: { 1: '', 2: '', 3: '', 4: '' }, winTeams: {}, specTeams: {}, teamMembers: {} }
+  };
+
   function getCheckGame(boxId) {
     var selGid = boxId === 'em-players' ? document.getElementById('em-game').value : document.getElementById('match-game').value;
     return games.find(function(x) { return String(x.id) === String(selGid); });
@@ -2534,13 +2540,10 @@
         var pid = Number(pidStr);
         var tm = st.teamMembers[pid];
         if (!tm) return;
-        var inp = document.getElementById(boxId + '-pscore-' + pid);
-        var raw = inp ? inp.value.trim() : '';
-        var sc = (raw === '' || raw === '-') ? null : Number(raw);
         var isSpec = Boolean(st.specTeams[tm]);
         tRows.push({
           player_id: pid,
-          score: (sc != null && !isNaN(sc)) ? sc : null,
+          score: null,
           is_winner: Boolean(st.winTeams[tm]) || isSpec,
           is_special: isSpec,
           team: tm
@@ -2577,14 +2580,6 @@
     renderCheck(boxId, snap.length ? snap : null, true);
   }
 
-  function setTeamScoreMode(boxId, tMode) {
-    var st = checkState[boxId];
-    if (st.teamScoreMode === tMode) return;
-    var snap = snapshotCheckBox(boxId);
-    st.teamScoreMode = tMode;
-    renderCheck(boxId, snap.length ? snap : null, true);
-  }
-
   function toggleCoopOutcome(boxId) {
     var st = checkState[boxId];
     st.coopWin = !st.coopWin;
@@ -2595,41 +2590,22 @@
     }
   }
 
-  function toggleTeamMemberChip(boxId, pid) {
+  function setPlayerTeam(boxId, pid, tNum) {
     var st = checkState[boxId];
     var snap = snapshotCheckBox(boxId);
-    if (st.teamMembers[pid]) {
+    if (st.teamMembers[pid] === tNum) {
       delete st.teamMembers[pid];
       snap = snap.filter(function(x) { return x.player_id !== pid; });
     } else {
-      var counts = {};
-      for (var t = 1; t <= st.teamCount; t++) counts[t] = 0;
-      Object.keys(st.teamMembers).forEach(function(k) {
-        var tm = st.teamMembers[k];
-        if (counts.hasOwnProperty(tm)) counts[tm]++;
-      });
-      var minT = 1;
-      for (var j = 2; j <= st.teamCount; j++) {
-        if (counts[j] < counts[minT]) minT = j;
+      st.teamMembers[pid] = tNum;
+      var found = snap.find(function(x) { return x.player_id === pid; });
+      if (found) {
+        found.team = tNum;
+        found.is_winner = Boolean(st.winTeams[tNum]) || Boolean(st.specTeams[tNum]);
+      } else {
+        snap.push({ player_id: pid, score: null, is_winner: Boolean(st.winTeams[tNum]), is_special: false, team: tNum });
       }
-      st.teamMembers[pid] = minT;
-      snap.push({ player_id: pid, score: null, is_winner: Boolean(st.winTeams[minT]), is_special: false, team: minT });
     }
-    renderCheck(boxId, snap, true);
-  }
-
-  function moveTeamMember(boxId, pid) {
-    var st = checkState[boxId];
-    var snap = snapshotCheckBox(boxId);
-    var curT = st.teamMembers[pid] || 1;
-    var nextT = (curT % st.teamCount) + 1;
-    st.teamMembers[pid] = nextT;
-    snap.forEach(function(x) {
-      if (x.player_id === pid) {
-        x.team = nextT;
-        x.is_winner = Boolean(st.winTeams[nextT]) || x.is_special;
-      }
-    });
     renderCheck(boxId, snap, true);
   }
 
@@ -2685,23 +2661,14 @@
       var activeTeams = new Set();
       var teamTotals = { 1: 0, 2: 0, 3: 0, 4: 0 };
       Object.keys(st.teamMembers).forEach(function(pidStr) {
-        var pid = Number(pidStr), tm = st.teamMembers[pid];
-        if (!tm) return;
-        activeTeams.add(tm);
-        if (st.teamScoreMode === 'player') {
-          var inp = document.getElementById(boxId + '-pscore-' + pid);
-          var raw = inp ? inp.value.trim() : '';
-          var num = (raw === '' || raw === '-') ? 0 : Number(raw);
-          teamTotals[tm] += (isNaN(num) ? 0 : num);
-        }
+        var tm = st.teamMembers[Number(pidStr)];
+        if (tm) activeTeams.add(tm);
       });
-      if (st.teamScoreMode === 'team') {
-        for (var t = 1; t <= st.teamCount; t++) {
-          var tInp = document.getElementById(boxId + '-tscore-' + t);
-          var rawT = tInp ? tInp.value.trim() : '';
-          var numT = (rawT === '' || rawT === '-') ? 0 : Number(rawT);
-          teamTotals[t] = isNaN(numT) ? 0 : numT;
-        }
+      for (var t = 1; t <= st.teamCount; t++) {
+        var tInp = document.getElementById(boxId + '-tscore-' + t);
+        var rawT = tInp ? tInp.value.trim() : '';
+        var numT = (rawT === '' || rawT === '-') ? 0 : Number(rawT);
+        teamTotals[t] = isNaN(numT) ? 0 : numT;
       }
       var tSpec = [], tNorm = [];
       Array.from(activeTeams).forEach(function(t) {
@@ -2718,10 +2685,7 @@
       }
       for (var k = 1; k <= st.teamCount; k++) {
         var badge = document.getElementById(boxId + '-tmedal-' + k);
-        if (badge) {
-          if (!activeTeams.has(k)) badge.textContent = '';
-          else badge.textContent = placeMedal(tPlaceMap[k] || 1) + (st.teamScoreMode === 'player' ? (' ' + teamTotals[k] + ' очк.') : '');
-        }
+        if (badge) badge.textContent = activeTeams.has(k) ? placeMedal(tPlaceMap[k] || 1) : '';
         var card = document.getElementById(boxId + '-tbox-' + k);
         if (card) card.classList.toggle('win', activeTeams.has(k) && tPlaceMap[k] === 1);
       }
@@ -2761,15 +2725,8 @@
         var pid = Number(pidStr), tm = st.teamMembers[pid];
         if (!tm) return;
         var isSpec = Boolean(st.specTeams[tm]);
-        var sc = null;
-        if (isPoints && st.teamScoreMode === 'player') {
-          var inp = document.getElementById(boxId + '-pscore-' + pid);
-          var raw = inp ? inp.value.trim() : '';
-          var num = (raw === '' || raw === '-') ? 0 : Number(raw);
-          sc = isNaN(num) ? 0 : num;
-        }
         var isWin = !isPoints ? (Boolean(st.winTeams[tm]) || isSpec) : isSpec;
-        res.push({ player_id: pid, score: sc, is_special: isSpec, is_winner: isWin, place: isWin ? 1 : 2, team: tm });
+        res.push({ player_id: pid, score: null, is_special: isSpec, is_winner: isWin, place: isWin ? 1 : 2, team: tm });
       });
       if (!res.length) return res;
 
@@ -2780,19 +2737,15 @@
         res.sort(function(a, b) { return (b.is_winner ? 1 : 0) - (a.is_winner ? 1 : 0) || (a.team - b.team); });
       } else {
         var teamTotals = {};
-        res.forEach(function(x) {
-          if (!teamTotals.hasOwnProperty(x.team)) teamTotals[x.team] = 0;
-          if (st.teamScoreMode === 'player') teamTotals[x.team] += (x.score || 0);
+        res.forEach(function(x) { teamTotals[x.team] = 0; });
+        Object.keys(teamTotals).forEach(function(tKey) {
+          var inp = document.getElementById(boxId + '-tscore-' + tKey);
+          var raw = inp ? inp.value.trim() : '';
+          var num = (raw === '' || raw === '-') ? 0 : Number(raw);
+          teamTotals[tKey] = isNaN(num) ? 0 : num;
         });
-        if (st.teamScoreMode === 'team') {
-          Object.keys(teamTotals).forEach(function(tKey) {
-            var inp = document.getElementById(boxId + '-tscore-' + tKey);
-            var raw = inp ? inp.value.trim() : '';
-            var num = (raw === '' || raw === '-') ? 0 : Number(raw);
-            teamTotals[tKey] = isNaN(num) ? 0 : num;
-          });
-          res.forEach(function(x) { x.score = teamTotals[x.team]; });
-        }
+        res.forEach(function(x) { x.score = teamTotals[x.team]; });
+
         var specTeamsList = [], normTeamsList = [];
         Object.keys(teamTotals).forEach(function(k) {
           var tNum = Number(k);
@@ -2811,7 +2764,7 @@
           if (x.is_special) { x.place = 1; x.is_winner = true; }
           else { x.place = tPlace[x.team] || 1; x.is_winner = (x.place === 1); }
         });
-        res.sort(function(a, b) { return a.place - b.place || a.team - b.team || ((b.score || 0) - (a.score || 0)); });
+        res.sort(function(a, b) { return a.place - b.place || a.team - b.team; });
       }
       return res;
     }
@@ -2890,7 +2843,7 @@
     if (!nextG) { renderCheck(); return; }
 
     var nextIsPoints = nextG.win_type === 'points';
-    var hasScoreInputs = Boolean(document.querySelector('#p-check .score-inp')) || checkState['p-check'].teamScoreMode === 'team';
+    var hasScoreInputs = Boolean(document.querySelector('#p-check .score-inp'));
     var hasWinBtns = Boolean(document.querySelector('#p-check .bw')) || checkState['p-check'].mode === 'coop';
     var sameType = (nextIsPoints && hasScoreInputs) || (!nextIsPoints && hasWinBtns);
 
@@ -2916,7 +2869,6 @@
       st.winTeams = {};
       st.specTeams = {};
       st.teamCount = fixedTeamCnt || 2;
-      st.teamScoreMode = 'player';
       st.teamScores = { 1: '', 2: '', 3: '', 4: '' };
       if (presetParts && presetParts.length) {
         if (st.mode === 'coop') st.coopWin = Boolean(presetParts[0].is_winner);
@@ -2927,14 +2879,11 @@
           st.teamMembers[x.player_id] = tm;
           if (x.is_winner) st.winTeams[tm] = true;
           if (x.is_special) st.specTeams[tm] = true;
+          if (isPoints && x.score != null && st.teamScores[tm] === '') {
+            st.teamScores[tm] = String(x.score);
+          }
         });
         st.teamCount = maxT;
-        if (st.mode === 'teams' && isPoints) {
-          var byT = {};
-          presetParts.forEach(function(x) { var t = x.team || 1; if (!byT[t]) byT[t] = []; byT[t].push(x.score); });
-          var allEq = Object.keys(byT).every(function(t) { return byT[t].length > 1 && byT[t].every(function(v) { return v === byT[t][0]; }); });
-          if (allEq) { st.teamScoreMode = 'team'; Object.keys(byT).forEach(function(t) { st.teamScores[t] = byT[t][0] != null ? String(byT[t][0]) : ''; }); }
-        }
       } else {
         st.coopWin = true;
       }
@@ -2978,58 +2927,41 @@
     }
 
     if (st.mode === 'teams') {
-      var chipsBox = document.createElement('div');
-      chipsBox.style.marginBottom = '10px';
-      list.forEach(function(p) {
-        var sp = document.createElement('span');
-        sp.className = 'chip' + (st.teamMembers[p.id] ? ' sel' : '');
-        sp.textContent = (p.avatar || '🎲') + ' ' + p.name;
-        sp.onclick = function() { toggleTeamMemberChip(boxId, p.id); };
-        chipsBox.appendChild(sp);
-      });
-      box.appendChild(chipsBox);
-
-      if (isPoints) {
-        var tsBar = document.createElement('div');
-        tsBar.style.cssText = 'display:flex;gap:6px;margin-bottom:8px;';
-        var bP = document.createElement('button'); bP.type = 'button'; bP.className = 'small';
-        bP.style.cssText = 'flex:1;' + (st.teamScoreMode === 'player' ? 'background:var(--btn);color:#fff;border-color:var(--btn);font-weight:600;' : '');
-        bP.textContent = '👤 Очки по игрокам'; bP.onclick = function() { setTeamScoreMode(boxId, 'player'); };
-
-        var bT = document.createElement('button'); bT.type = 'button'; bT.className = 'small';
-        bT.style.cssText = 'flex:1;' + (st.teamScoreMode === 'team' ? 'background:var(--btn);color:#fff;border-color:var(--btn);font-weight:600;' : '');
-        bT.textContent = '👥 Общий счёт команды'; bT.onclick = function() { setTeamScoreMode(boxId, 'team'); };
-        tsBar.appendChild(bP); tsBar.appendChild(bT); box.appendChild(tsBar);
+      var activeTeams = [];
+      for (var tCheck = 1; tCheck <= st.teamCount; tCheck++) {
+        var hasMembers = list.some(function(p) { return st.teamMembers[p.id] === tCheck; });
+        if (hasMembers) activeTeams.push(tCheck);
       }
-      for (var t = 1; t <= st.teamCount; t++) {
-        (function(tNum) {
+
+      var sumBox = document.createElement('div');
+      sumBox.className = 'tm-summary';
+      if (!activeTeams.length) {
+        sumBox.innerHTML = '<div class="hint" style="text-align:center;padding:4px 0;">Выберите команды для игроков ниже (' +
+          (isPoints ? 'после этого появится ввод очков' : 'после этого выберите победителя') + ')</div>';
+      } else {
+        activeTeams.forEach(function(tNum) {
           var meta = getGameTeamMeta(g, tNum);
-          var members = list.filter(function(p) { return st.teamMembers[p.id] === tNum; });
           var isTSpec = Boolean(st.specTeams[tNum]);
           var isTWin = Boolean(st.winTeams[tNum]) || isTSpec;
 
-          var tBox = document.createElement('div');
-          tBox.id = boxId + '-tbox-' + tNum;
-          tBox.className = 'm-team-box' + (isTWin ? ' win' : '');
-          tBox.style.borderLeftColor = meta.color;
+          var sRow = document.createElement('div');
+          sRow.id = boxId + '-tbox-' + tNum;
+          sRow.className = 'tm-sum-row' + (isTWin ? ' win' : '');
+          sRow.style.borderLeftColor = meta.color;
 
-          var tHead = document.createElement('div');
-          tHead.className = 'm-team-head';
-          var titleEl = document.createElement('b');
-          titleEl.style.fontSize = '13px';
-          titleEl.textContent = meta.name;
-          tHead.appendChild(titleEl);
+          var tTitle = document.createElement('b');
+          tTitle.style.fontSize = '13px';
+          tTitle.textContent = meta.name;
+          sRow.appendChild(tTitle);
 
           var rightCtrl = document.createElement('div');
           rightCtrl.style.cssText = 'display:flex;align-items:center;gap:6px;';
           if (isPoints) {
-            if (st.teamScoreMode === 'team') {
-              var tInp = document.createElement('input');
-              tInp.type = 'text'; tInp.id = boxId + '-tscore-' + tNum; tInp.className = 'score-inp'; tInp.placeholder = 'Очки';
-              tInp.value = st.teamScores[tNum] || '';
-              tInp.oninput = function() { this.value = this.value.replace(/[^0-9-]/g, '').replace(/(?!^)-/g, ''); st.teamScores[tNum] = this.value; recalcPlacesPreview(boxId); };
-              rightCtrl.appendChild(tInp);
-            }
+            var tInp = document.createElement('input');
+            tInp.type = 'text'; tInp.id = boxId + '-tscore-' + tNum; tInp.className = 'score-inp'; tInp.placeholder = 'Очки';
+            tInp.value = st.teamScores[tNum] || '';
+            tInp.oninput = function() { this.value = this.value.replace(/[^0-9-]/g, '').replace(/(?!^)-/g, ''); st.teamScores[tNum] = this.value; recalcPlacesPreview(boxId); };
+            rightCtrl.appendChild(tInp);
             if (hasSpec) {
               var spBtnP = document.createElement('button');
               spBtnP.type = 'button'; spBtnP.id = boxId + '-tspecbtn-' + tNum;
@@ -3040,7 +2972,7 @@
             }
             var mBadge = document.createElement('span');
             mBadge.id = boxId + '-tmedal-' + tNum;
-            mBadge.style.cssText = 'font-size:12px;font-weight:700;';
+            mBadge.className = 'place-tag';
             rightCtrl.appendChild(mBadge);
           } else {
             var wBtn = document.createElement('button');
@@ -3058,49 +2990,54 @@
               rightCtrl.appendChild(spBtnW);
             }
           }
-          tHead.appendChild(rightCtrl);
-          tBox.appendChild(tHead);
-
-          if (!members.length) {
-            var emptyHint = document.createElement('div');
-            emptyHint.className = 'hint';
-            emptyHint.textContent = 'Нажмите на игрока сверху или перенесите сюда';
-            tBox.appendChild(emptyHint);
-          } else {
-            members.forEach(function(p) {
-              var prev = presetParts ? presetParts.find(function(x) { return x.player_id === p.id; }) : null;
-              var mRow = document.createElement('div');
-              mRow.className = 'm-team-member';
-
-              var nmSpan = document.createElement('span');
-              nmSpan.style.cssText = 'font-size:13px;font-weight:600;cursor:pointer;';
-              nmSpan.innerHTML = (p.avatar || '🎲') + ' ' + esc(p.name) + ' <span class="hint">&#8644;</span>';
-              nmSpan.title = 'Перенести в другую команду';
-              nmSpan.onclick = function() { moveTeamMember(boxId, p.id); };
-              mRow.appendChild(nmSpan);
-
-              if (isPoints && st.teamScoreMode === 'player') {
-                var pInp = document.createElement('input');
-                pInp.type = 'text'; pInp.id = boxId + '-pscore-' + p.id; pInp.className = 'score-inp'; pInp.placeholder = 'Очки';
-                pInp.value = (prev && prev.score != null) ? String(prev.score) : '';
-                pInp.oninput = function() { this.value = this.value.replace(/[^0-9-]/g, '').replace(/(?!^)-/g, ''); recalcPlacesPreview(boxId); };
-                mRow.appendChild(pInp);
-              }
-              tBox.appendChild(mRow);
-            });
-          }
-          box.appendChild(tBox);
-        })(t);
+          sRow.appendChild(rightCtrl);
+          sumBox.appendChild(sRow);
+        });
       }
+      box.appendChild(sumBox);
 
-      if (!fixedTeamCnt && st.teamCount < 4) {
-        var addTBtn = document.createElement('button');
-        addTBtn.type = 'button'; addTBtn.className = 'small';
-        addTBtn.style.cssText = 'width:100%;padding:8px;font-weight:600;';
-        addTBtn.textContent = '+ Добавить команду';
-        addTBtn.onclick = function() { addMatchTeamSlot(boxId); };
-        box.appendChild(addTBtn);
-      }
+      var T_DOTS = ['', '🔵', '🔴', '🟢', '🟡'];
+      list.forEach(function(p) {
+        var curT = st.teamMembers[p.id] || 0;
+        var row = document.createElement('div');
+        row.className = 'p-row' + (curT ? ' play' : '');
+        if (curT) {
+          var tMeta = getGameTeamMeta(g, curT);
+          row.style.borderColor = tMeta.color;
+          row.style.background = tMeta.color + '18';
+        }
+        var span = document.createElement('span');
+        span.className = 'p-name';
+        if (curT) span.style.color = getGameTeamMeta(g, curT).color;
+        span.textContent = (p.avatar || '🎲') + ' ' + p.name;
+
+        var pills = document.createElement('div');
+        pills.style.cssText = 'display:flex;align-items:center;gap:4px;';
+        for (var tIdx = 1; tIdx <= st.teamCount; tIdx++) {
+          (function(tNum) {
+            var btn = document.createElement('button');
+            btn.type = 'button';
+            var isSel = curT === tNum;
+            btn.className = 'tm-pill' + (isSel ? ' active' : '');
+            if (isSel) btn.style.background = getGameTeamMeta(g, tNum).color;
+            btn.textContent = T_DOTS[tNum] + ' ' + tNum;
+            btn.onclick = function() { setPlayerTeam(boxId, p.id, tNum); };
+            pills.appendChild(btn);
+          })(tIdx);
+        }
+        if (!fixedTeamCnt && st.teamCount < 4) {
+          var addPill = document.createElement('button');
+          addPill.type = 'button';
+          addPill.className = 'tm-pill';
+          addPill.textContent = '+';
+          addPill.title = 'Добавить команду';
+          addPill.onclick = function() { addMatchTeamSlot(boxId); };
+          pills.appendChild(addPill);
+        }
+        row.appendChild(span);
+        row.appendChild(pills);
+        box.appendChild(row);
+      });
       if (isPoints) recalcPlacesPreview(boxId);
       return;
     }

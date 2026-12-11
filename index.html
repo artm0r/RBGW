@@ -227,15 +227,19 @@
   <div id="tab-add" class="tab active">
     <h2>➕ Записать партию</h2>
     <div class="card">
+      <div class="hint" style="margin-bottom:8px;">Выберите настольную игру</div>
       <select id="match-game" onchange="onMatchGameChange()"><option value="">Добавьте игру во вкладке Клуб</option></select>
       <input type="datetime-local" id="match-date">
-      <input type="text" id="match-notes" placeholder="Заметка">
+      <input type="text" id="match-notes" placeholder="Заметка" style="margin-bottom:0;">
+      <div id="p-check-modes"></div>
     </div>
+    <div id="p-check-teams-card" class="card" style="display:none;"></div>
     <div class="card">
       <div id="p-check"><p class="hint">Подключение к базе...</p></div>
     </div>
     <button type="button" class="primary" id="save-btn" onclick="saveMatch()">Сохранить партию</button>
   </div>
+
   <div id="tab-table" class="tab">
     <h2>&#127922; Стол</h2>
     <div class="card">
@@ -308,9 +312,9 @@
       </select>
       <select id="filter-diff" onchange="onFilterDiffChange('board')">
         <option value="all">Любая сложность</option>
-        <option value="easy">&#9823;&#65039; Лёгкая</option>
-        <option value="medium">&#9822;&#65039; Средняя</option>
-        <option value="hard">&#9819;&#65039; Тяжёлая</option>
+        <option value="easy">&#128994; Лёгкая</option>
+        <option value="medium">&#128993; Средняя</option>
+        <option value="hard">&#128308; Тяжёлая</option>
       </select>
       <select id="filter-game" onchange="renderBoard()"><option value="all">Все настольные игры</option></select>
       <select id="filter-mode" onchange="renderBoard()">
@@ -333,7 +337,7 @@
       <button type="button" class="small" style="width:100%;" onclick="clearBoardFilters()">Сбросить все фильтры</button>
     </div>
     <div id="board-list"></div>
-    <div id="board-rating-hint" class="hint" style="display:none;text-align:center;margin-top:8px;">Очки за победу: &#9823;&#65039; Лёгкая — 1, &#9822;&#65039; Средняя — 2, &#9819;&#65039; Тяжёлая — 3</div>
+    <div id="board-rating-hint" class="hint" style="display:none;text-align:center;margin-top:8px;">Очки за победу: &#128994; Лёгкая — 1, &#128993; Средняя — 2, &#128308; Тяжёлая — 3</div>
   </div>
 
   <div id="tab-history" class="tab">
@@ -344,16 +348,9 @@
     <div id="hist-filter-drawer" class="filter-drawer">
       <select id="hist-diff" onchange="onFilterDiffChange('hist')">
         <option value="all">Любая сложность</option>
-        <option value="easy">&#9823;&#65039; Лёгкая</option>
-        <option value="medium">&#9822;&#65039; Средняя</option>
-        <option value="hard">&#9819;&#65039; Тяжёлая</option>
-      </select>
-      <select id="hist-game" onchange="renderHist()"><option value="all">Все настольные игры</option></select>
-      <select id="hist-mode" onchange="renderHist()">
-        <option value="all">Любой режим</option>
-        <option value="ffa">👤 Каждый за себя</option>
-        <option value="teams">⚔️ Команды</option>
-        <option value="coop">🤝 Кооператив</option>
+        <option value="easy">&#128994; Лёгкая</option>
+        <option value="medium">&#128993; Средняя</option>
+        <option value="hard">&#128308; Тяжёлая</option>
       </select>
       <select id="hist-roster" onchange="onRosterSelect('hist')" style="display:none;"><option value="">Составы клуба...</option></select>
       <div class="filter-block">
@@ -511,6 +508,8 @@
       <select id="em-game" onchange="renderCheck('em-players')"></select>
       <input type="datetime-local" id="em-date">
       <input type="text" id="em-notes" placeholder="Заметка">
+      <div id="em-players-modes"></div>
+      <div id="em-players-teams-card" class="card" style="display:none;margin-bottom:10px;"></div>
       <div id="em-players" style="margin-bottom:10px;"></div>
       <button type="button" class="primary" id="em-save-btn" onclick="saveMatchEdit()">Сохранить изменения</button>
     </div>
@@ -708,7 +707,7 @@
   var selectedBoardPlayers = new Set(), selectedHistPlayers = new Set();
   var boardMode = 'wins';
   var compMode = { board: 'strict', hist: 'strict' };
-  var DIFF_ICONS = { easy: '♟️', medium: '♞', hard: '♛' };
+  var DIFF_ICONS = { easy: '🟢', medium: '🟡', hard: '🔴' };
   var DIFF_POINTS = { easy: 1, medium: 2, hard: 3 };
 
   function getSeasonInfo(which) {
@@ -741,7 +740,7 @@
     sel.options[2].text = getSeasonInfo('prev').label;
   }
 
-  function diffIcon(d) { return DIFF_ICONS[d || 'medium'] || '♞'; }
+  function diffIcon(d) { return DIFF_ICONS[d || 'medium'] || '🟡'; }
   function gameLabel(g) { return diffIcon(g.difficulty) + ' ' + g.name; }
   var tablePlayers = new Set(), tableElim = [], tableScores = {};
   var calcTargetPid = null, clockMode = 'sw', clockSec = 0, clockInitSec = 60, clockTimer = null;
@@ -758,7 +757,7 @@
     'crimson': { icon: '🔥', title: 'Огонь', cls: 'season-crimson' },
     'retro': { icon: '👾', title: 'Ретро', cls: 'season-retro' }
   };
-  var DIFF_LABELS = { easy: '♟️ Лёгкая', medium: '♞ Средняя', hard: '♛ Тяжёлая' };
+  var DIFF_LABELS = { easy: '🟢 Лёгкая', medium: '🟡 Средняя', hard: '🔴 Тяжёлая' };
 
   function mePlayer() { return tg.user ? players.find(function(p) { return String(p.tg_user_id) === String(tg.user.id); }) : null; }
   function myRole() { var me = mePlayer(); return me && me.role ? me.role : 'user'; }
@@ -780,11 +779,10 @@
     { code: 'monopolist', icon: '&#127913;', title: 'Монополист', desc: 'Одержать 10 побед в одной настольной игре' },
     { code: 'marathon', icon: '&#127939;', title: 'Марафонец', desc: 'Сыграть 3 и более партии за один день' },
     { code: 'sniper', icon: '&#127919;', title: 'Снайпер', desc: 'Winrate 60%+ (минимум 5 игр)' },
-    { code: 'win_easy', icon: '&#129395;', title: 'Душа вечеринки', desc: 'Побед в лёгких играх ♟️: ', tiers: new Array(3, 7, 15, 30, 50) },
-    { code: 'win_medium', icon: '&#129517;', title: 'Тактик клуба', desc: 'Побед в средних играх ♞: ', tiers: new Array(3, 7, 15, 30, 50) },
-    { code: 'win_hard', icon: '&#129504;', title: 'Сверхразум', desc: 'Побед в тяжёлых играх ♛: ', tiers: new Array(3, 7, 15, 30, 50) },
-    { code: 'all_diffs', icon: '&#127917;', title: 'Универсал', desc: 'Победить хотя бы по 1 разу в играх всех 3 сложностей (♟️, ♞, ♛)' },
-    { code: 'second_place', icon: '&#129352;', title: 'Вечно второй', desc: 'Занять 2-е место в 10 партиях на очки' }
+    { code: 'win_easy', icon: '&#129395;', title: 'Душа вечеринки', desc: 'Побед в лёгких играх 🟢: ', tiers: new Array(3, 7, 15, 30, 50) },
+    { code: 'win_medium', icon: '&#129517;', title: 'Тактик клуба', desc: 'Побед в средних играх 🟡: ', tiers: new Array(3, 7, 15, 30, 50) },
+    { code: 'win_hard', icon: '&#129504;', title: 'Сверхразум', desc: 'Побед в тяжёлых играх 🔴: ', tiers: new Array(3, 7, 15, 30, 50) },
+    { code: 'all_diffs', icon: '&#127917;', title: 'Универсал', desc: 'Победить хотя бы по 1 разу в играх всех 3 сложностей (🟢, 🟡, 🔴)' },
   ];
 
   async function api(path, method, body) {
@@ -1303,13 +1301,13 @@
   function getGameModes(g) {
     return (g && Array.isArray(g.modes) && g.modes.length) ? g.modes : ['ffa'];
   }
+
   function getGameTeamMeta(g, tNum) {
     var base = MATCH_TEAM_META[tNum] || { label: 'К' + tNum, name: 'Команда ' + tNum, color: '#3b82f6' };
     var customNames = (g && g.team_cfg && Array.isArray(g.team_cfg.names)) ? g.team_cfg.names : [];
     var cName = String(customNames[tNum - 1] || '').trim();
     if (!cName) return base;
-    var icon = base.name.split(' ')[0];
-    return { label: icon + ' ' + cName, name: icon + ' ' + cName, color: base.color };
+    return { label: cName, name: cName, color: base.color };
   }
 
   var clubSubtab = 'games';
@@ -1482,9 +1480,9 @@
       setTimeout(function() { var el = document.getElementById('gw-inp-name'); if (el) el.focus(); }, 50);
     } else if (curKey === 'diff') {
       var diffs = [
-        { k: 'easy', t: '♟️ Лёгкая', d: 'Быстрые филлеры и пати-геймы (1 очко в рейтинг)' },
-        { k: 'medium', t: '♞ Средняя', d: 'Семейные и тактические игры (2 очка в рейтинг)' },
-        { k: 'hard', t: '♛ Тяжёлая', d: 'Глубокие стратегии на целый вечер (3 очка в рейтинг)' }
+        { k: 'easy', t: '🟢 Лёгкая', d: 'Быстрые филлеры и пати-геймы (1 очко в рейтинг)' },
+        { k: 'medium', t: '🟡 Средняя', d: 'Семейные и тактические игры (2 очка в рейтинг)' },
+        { k: 'hard', t: '🔴 Тяжёлая', d: 'Глубокие стратегии на целый вечер (3 очка в рейтинг)' }
       ];
       body.innerHTML = '<div style="font-weight:700;font-size:15px;margin-bottom:8px;">Выберите сложность игры</div>' +
         diffs.map(function(o) {
@@ -2521,11 +2519,12 @@
 
   var MATCH_TEAM_META = [
     null,
-    { label: '🔵 К1', name: '🔵 Команда 1', color: '#3b82f6' },
-    { label: '🔴 К2', name: '🔴 Команда 2', color: '#ef4444' },
-    { label: '🟢 К3', name: '🟢 Команда 3', color: '#22c55e' },
-    { label: '🟡 К4', name: '🟡 Команда 4', color: '#eab308' }
+    { label: 'К1', name: 'Команда 1', color: '#3b82f6' },
+    { label: 'К2', name: 'Команда 2', color: '#ef4444' },
+    { label: 'К3', name: 'Команда 3', color: '#22c55e' },
+    { label: 'К4', name: 'Команда 4', color: '#eab308' }
   ];
+
   var checkState = {
     'p-check': { mode: 'ffa', teamCount: 2, teamScoreMode: 'player', coopWin: true, teamScores: { 1: '', 2: '', 3: '', 4: '' }, winTeams: {}, specTeams: {}, teamMembers: {} },
     'em-players': { mode: 'ffa', teamCount: 2, teamScoreMode: 'player', coopWin: true, teamScores: { 1: '', 2: '', 3: '', 4: '' }, winTeams: {}, specTeams: {}, teamMembers: {} }
@@ -2898,6 +2897,11 @@
   function renderCheck(targetId, presetParts, keepState) {
     var boxId = targetId || 'p-check';
     var box = document.getElementById(boxId); box.innerHTML = '';
+    var modesBox = document.getElementById(boxId + '-modes');
+    if (modesBox) modesBox.innerHTML = '';
+    var teamsCard = document.getElementById(boxId + '-teams-card');
+    if (teamsCard) { teamsCard.innerHTML = ''; teamsCard.style.display = 'none'; }
+
     var g = getCheckGame(boxId);
     var isPoints = g && g.win_type === 'points';
     var hasSpec = Boolean(g && g.special_cond);
@@ -2938,12 +2942,11 @@
       });
     }
 
-    var list = presetParts ? players.filter(function(p) { return !p.is_archived || presetParts.some(function(x) { return x.player_id === p.id; }); }) : activePlayers();
-    if (!list.length) { box.innerHTML = '<p class="hint">Добавьте игроков во вкладке «Игроки»</p>'; return; }
-
     if (availModes.length > 1) {
       var mBar = document.createElement('div');
       mBar.className = 'mode-bar';
+      mBar.style.marginTop = '10px';
+      mBar.style.marginBottom = '0';
       availModes.forEach(function(mKey) {
         var pill = document.createElement('div');
         pill.className = 'mode-pill' + (st.mode === mKey ? ' active' : '');
@@ -2951,8 +2954,12 @@
         pill.onclick = function() { setCheckMode(boxId, mKey); };
         mBar.appendChild(pill);
       });
-      box.appendChild(mBar);
+      if (modesBox) modesBox.appendChild(mBar);
+      else box.appendChild(mBar);
     }
+
+    var list = presetParts ? players.filter(function(p) { return !p.is_archived || presetParts.some(function(x) { return x.player_id === p.id; }); }) : activePlayers();
+    if (!list.length) { box.innerHTML = '<p class="hint">Добавьте игроков во вкладке «Игроки»</p>'; return; }
 
     var head = document.createElement('div');
     head.style.cssText = 'display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;';
@@ -2970,9 +2977,6 @@
     }
 
     if (st.mode === 'teams') {
-      var sumBox = document.createElement('div');
-      sumBox.className = 'tm-summary';
-
       var sumHead = document.createElement('div');
       sumHead.className = 'tm-sum-head';
       sumHead.innerHTML = '<span class="hint" style="font-weight:600;">Команды и итоги:</span>';
@@ -2985,7 +2989,10 @@
         addTBtn.onclick = function() { addMatchTeamSlot(boxId); };
         sumHead.appendChild(addTBtn);
       }
-      sumBox.appendChild(sumHead);
+
+      var targetTeamsHost = teamsCard || box;
+      if (teamsCard) teamsCard.style.display = 'block';
+      targetTeamsHost.appendChild(sumHead);
 
       for (var tNum = 1; tNum <= st.teamCount; tNum++) {
         (function(t) {
@@ -2998,6 +3005,7 @@
           sRow.id = boxId + '-tbox-' + t;
           sRow.className = 'tm-sum-row' + (isTWin ? ' win' : '');
           sRow.style.borderLeftColor = meta.color;
+          sRow.style.background = 'var(--bg)';
 
           var titleWrap = document.createElement('div');
           titleWrap.style.cssText = 'min-width:0;padding-right:4px;';
@@ -3052,10 +3060,9 @@
             rightCtrl.appendChild(delTBtn);
           }
           sRow.appendChild(rightCtrl);
-          sumBox.appendChild(sRow);
+          targetTeamsHost.appendChild(sRow);
         })(tNum);
       }
-      box.appendChild(sumBox);
 
       list.forEach(function(p) {
         var curT = st.teamMembers[p.id] || 0;

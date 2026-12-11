@@ -3934,12 +3934,12 @@
       var mType = m.game_mode || 'ffa';
       var hasScores = g && g.win_type === 'points' && mp.some(function(x) { return x.score != null; });
       var d = new Date(m.played_at).toLocaleDateString('ru-RU', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
-      var metaParts = [esc(MODE_NAMES[mType] || MODE_NAMES.ffa)];
+      var metaParts = [esc(MODE_TEXT_SHORT[mType] || MODE_TEXT_SHORT.ffa)];
       if (mType !== 'coop') {
-        metaParts.push((g && g.win_type === 'points') ? '&#128290; Очки' : '&#9876;&#65039; Победа');
+        metaParts.push((g && g.win_type === 'points') ? 'Очки' : 'Победа');
       }
       if (g) {
-        metaParts.push(esc(DIFF_LABELS[g.difficulty || 'medium'] || DIFF_LABELS.medium));
+        metaParts.push(esc(DIFF_TEXT_ONLY[g.difficulty || 'medium'] || DIFF_TEXT_ONLY.medium));
       }
       var modeLine = '<div class="hint" style="margin-top:2px;">' + metaParts.join(' &bull; ') + '</div>';
       var lines = [];
@@ -4010,12 +4010,12 @@
 
     document.getElementById('vm-game').textContent = (g ? gameLabel(g) : '🎲 Партия');
     var dStr = new Date(m.played_at).toLocaleString('ru-RU', { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' });
-    var subParts = [esc(dStr), esc(MODE_NAMES[mType] || MODE_NAMES.ffa)];
+    var subParts = [esc(MODE_NAMES[mType] || MODE_NAMES.ffa)];
     if (mType !== 'coop') {
       subParts.push((g && g.win_type === 'points') ? '&#128290; Очки' : '&#9876;&#65039; Победа');
     }
     if (g) subParts.push(esc(DIFF_LABELS[g.difficulty || 'medium'] || DIFF_LABELS.medium));
-    document.getElementById('vm-date').innerHTML = subParts.join(' &bull; ');
+    document.getElementById('vm-date').innerHTML = '<div>' + esc(dStr) + '</div><div style="margin-top:3px;">' + subParts.join(' &bull; ') + '</div>';
 
     var pBox = document.getElementById('vm-players');
     if (mType === 'coop') {

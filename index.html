@@ -3323,44 +3323,83 @@
     if (mode === 'teams' && new Set(sel.map(function(s) { return s.team; })).size < 2) {
       return alert('В командном режиме должно быть минимум 2 команды!');
     }
-    var btn = document.getElementById('save-btn'); btn.disabled = true; btn.textContent = 'Сохранение...';
     var notesVal = document.getElementById('match-notes').value.trim();
-    try {
-      var me = mePlayer();
-      var authorName = me ? me.name : (tg.user ? ([tg.user.first_name, tg.user.last_name].filter(Boolean).join(' ') || tg.user.username) : null);
-      var playedAtIso = new Date(document.getElementById('match-date').value).toISOString();
-      var m = await api('matches', 'POST', [{
-        chat_id: chatId,
-        game_id: Number(gid),
-        game_mode: mode,
-        played_at: playedAtIso,
-        notes: notesVal || null,
-        created_by: authorName || null,
-        created_at: new Date().toISOString()
-      }]);
-      var createdMatch = m.at(0);
-      var mid = createdMatch.id;
-      var createdParts = await api('match_participants', 'POST', sel.map(function(s) {
-        return { match_id: mid, player_id: s.player_id, is_winner: s.is_winner, score: s.score, place: s.place, is_special: s.is_special, team: s.team };
-      }));
-      matches.unshift(createdMatch);
-      matches.sort(function(a, b) { return new Date(b.played_at) - new Date(a.played_at); });
-      if (createdParts && createdParts.length) {
-        parts = parts.concat(createdParts);
-      }
-      renderBoard();
-      renderHist();
-      renderPlayersTab();
-      renderGamesList();
-      document.getElementById('match-notes').value = '';
-      renderCheck();
-      goTab('leaderboard');
+    var me = mePlayer();
+    var authorName = me ? me.name : (tg.user ? ([tg.user.first_name, tg.user.last_name].filter(Boolean).join(' ') || tg.user.username) : null);
+    var playedAtIso = new Date(document.getElementById('match-date').value).toISOString();
+    var nowIso = new Date().toISOString();
+    var tempId = 'tmp_' + Date.now();
 
-      checkAchs(false).then(function(unlocked) {
-        notifyTg(Number(gid), sel, unlocked, notesVal, mode, playedAtIso);
-      });
-    } catch (e) { alert('Ошибка: ' + e.message); }
-    finally { btn.disabled = false; btn.textContent = 'Сохранить партию'; }
+    var tempMatch = {
+      id: tempId,
+      chat_id: chatId,
+      game_id: Number(gid),
+      game_mode: mode,
+      played_at: playedAtIso,
+      notes: notesVal || null,
+      created_by: authorName || null,
+      created_at: nowIso
+    };
+    var tempParts = sel.map(function(s, idx) {
+      return {
+        id: tempId + '_' + idx,
+        match_id: tempId,
+        player_id: s.player_id,
+        is_winner: s.is_winner,
+        score: s.score,
+        place: s.place,
+        is_special: s.is_special,
+        team: s.team
+      };
+    });
+
+    matches.unshift(tempMatch);
+    matches.sort(function(a, b) { return new Date(b.played_at) - new Date(a.played_at); });
+    parts = parts.concat(tempParts);
+
+    renderBoard();
+    renderHist();
+    renderPlayersTab();
+    renderGamesList();
+    document.getElementById('match-notes').value = '';
+    renderCheck();
+    goTab('leaderboard');
+    var sdk = window.Telegram && window.Telegram.WebApp;
+    if (sdk && sdk.HapticFeedback) sdk.HapticFeedback.notificationOccurred('success');
+
+    (async function() {
+      try {
+        var m = await api('matches', 'POST', [{
+          chat_id: chatId,
+          game_id: Number(gid),
+          game_mode: mode,
+          played_at: playedAtIso,
+          notes: notesVal || null,
+          created_by: authorName || null,
+          created_at: nowIso
+        }]);
+        var createdMatch = m.at(0);
+        var mid = createdMatch.id;
+        var createdParts = await api('match_participants', 'POST', sel.map(function(s) {
+          return { match_id: mid, player_id: s.player_id, is_winner: s.is_winner, score: s.score, place: s.place, is_special: s.is_special, team: s.team };
+        }));
+        var mIdx = matches.findIndex(function(x) { return x.id === tempId; });
+        if (mIdx !== -1) matches[mIdx] = createdMatch;
+        parts = parts.filter(function(mp) { return mp.match_id !== tempId; }).concat(createdParts || []);
+        renderHist();
+
+        var unlocked = await checkAchs(false);
+        await notifyTg(Number(gid), sel, unlocked, notesVal, mode, playedAtIso);
+      } catch (e) {
+        matches = matches.filter(function(x) { return x.id !== tempId; });
+        parts = parts.filter(function(mp) { return mp.match_id !== tempId; });
+        renderBoard();
+        renderHist();
+        renderPlayersTab();
+        renderGamesList();
+        showErr('Не удалось сохранить партию: ' + e.message);
+      }
+    })();
   }
 
   function calcStats(pid) {

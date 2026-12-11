@@ -2400,7 +2400,7 @@
 
     document.getElementById('match-game').value = gid;
     checkState['p-check'].mode = 'ffa';
-    renderCheck('p-check', preset);
+    renderCheck('p-check', preset, true);
     goTab('add');
   }
 
@@ -3688,7 +3688,7 @@
       { k: 'wins', lbl: '🏆 Победы' },
       { k: 'played', lbl: '🎲 Игры' },
       { k: 'wr', lbl: '% Винрейт' },
-      { k: 'rating', lbl: '⭐ Рейтинг' }
+      { k: 'rating', lbl: '⭐ Очки' }
     ];
     var arrow = boardSortDir === 'desc' ? '↓' : '↑';
     bar.innerHTML = '<span>Сортировка:</span><div style="display:flex;gap:4px;flex-wrap:wrap;">' +

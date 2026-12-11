@@ -1344,6 +1344,15 @@
     updateClubHeaderBtn();
   }
 
+  var DIFF_TEXT_ONLY = { easy: 'Лёгкая', medium: 'Средняя', hard: 'Тяжёлая' };
+  function pluralGames(n) {
+    var abs = Math.abs(Number(n) || 0);
+    var n10 = abs % 10, n100 = abs % 100;
+    if (n10 === 1 && n100 !== 11) return n + ' игра';
+    if (n10 >= 2 && n10 <= 4 && (n100 < 10 || n100 >= 20)) return n + ' игры';
+    return n + ' игр';
+  }
+
   function renderGamesList() {
     var box = document.getElementById('games-manage-list'), staff = isStaff();
     if (!box) return;
@@ -1353,18 +1362,17 @@
     }
     box.innerHTML = games.map(function(g) {
       var cnt = matches.filter(function(m) { return m.game_id === g.id; }).length;
-      var dl = DIFF_LABELS[g.difficulty || 'medium'] || DIFF_LABELS.medium;
+      var dl = DIFF_TEXT_ONLY[g.difficulty || 'medium'] || DIFF_TEXT_ONLY.medium;
       var gModes = getGameModes(g);
       var onlyCoop = gModes.length === 1 && gModes[0] === 'coop';
       var typeTxt = onlyCoop ? '' : (' &bull; ' + (g.win_type === 'points' ? 'Очки' : 'Победа'));
       var modesTxt = gModes.map(function(m) { return MODE_TEXT_SHORT[m] || m; }).join(', ');
-      var specLine = g.special_cond ? ('<div class="hint" style="color:#a855f7;margin-top:2px;">⚡ ' + esc(g.special_cond) + '</div>') : '';
+      var specTxt = g.special_cond ? ' &bull; Спец-условие' : '';
       var btns = staff ? ('<div style="display:flex;gap:6px;flex-shrink:0;"><button type="button" class="small" onclick="openGameWizard(' + g.id + ')">&#9999;&#65039;</button><button type="button" class="small" style="color:red;" onclick="deleteGame(' + g.id + ')">&#128465;</button></div>') : '';
       return '<div class="row">' +
         '<div style="min-width:0;padding-right:8px;">' +
-          '<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;"><b>' + esc(g.name) + '</b><span class="hint">(' + cnt + ' игр)</span></div>' +
-          '<div class="hint" style="margin-top:2px;">' + dl + typeTxt + ' &bull; ' + modesTxt + '</div>' +
-          specLine +
+          '<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;"><b>' + esc(g.name) + '</b><span class="hint">(' + pluralGames(cnt) + ')</span></div>' +
+          '<div class="hint" style="margin-top:2px;">' + dl + typeTxt + ' &bull; ' + modesTxt + specTxt + '</div>' +
         '</div>' +
         btns +
       '</div>';
@@ -2977,16 +2985,10 @@
       '</div>';
     box.appendChild(head);
 
-    if (hasSpec && st.mode !== 'coop') {
-      var info = document.createElement('div');
-      info.className = 'hint'; info.style.cssText = 'margin-bottom:8px;color:#a855f7;font-weight:600;';
-      info.innerHTML = '&#9889; Спец-условие: ' + esc(g.special_cond); box.appendChild(info);
-    }
-
     if (st.mode === 'teams') {
       var sumHead = document.createElement('div');
       sumHead.className = 'tm-sum-head';
-      sumHead.innerHTML = '<span class="hint" style="font-weight:600;">Команды и итоги:</span>';
+      sumHead.innerHTML = '<span class="hint">Команды и итоги</span>';
       if (!fixedTeamCnt && st.teamCount < 4) {
         var addTBtn = document.createElement('button');
         addTBtn.type = 'button';
@@ -3069,6 +3071,14 @@
           sRow.appendChild(rightCtrl);
           targetTeamsHost.appendChild(sRow);
         })(tNum);
+      }
+
+      if (hasSpec) {
+        var tSpecInfo = document.createElement('div');
+        tSpecInfo.className = 'hint';
+        tSpecInfo.style.cssText = 'margin-top:8px;color:#a855f7;font-weight:600;';
+        tSpecInfo.innerHTML = '&#9889; Спец-условие: ' + esc(g.special_cond);
+        targetTeamsHost.appendChild(tSpecInfo);
       }
 
       list.forEach(function(p) {
@@ -3154,6 +3164,13 @@
       }
       row.appendChild(span); row.appendChild(btns); box.appendChild(row);
     });
+    if (hasSpec && st.mode !== 'coop') {
+      var info = document.createElement('div');
+      info.className = 'hint';
+      info.style.cssText = 'margin-top:8px;color:#a855f7;font-weight:600;';
+      info.innerHTML = '&#9889; Спец-условие: ' + esc(g.special_cond);
+      box.appendChild(info);
+    }
     if (isPoints) recalcPlacesPreview(boxId);
   }
 

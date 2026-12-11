@@ -352,6 +352,13 @@
         <option value="medium">&#128993; Средняя</option>
         <option value="hard">&#128308; Тяжёлая</option>
       </select>
+      <select id="hist-game" onchange="renderHist()"><option value="all">Все настольные игры</option></select>
+      <select id="hist-mode" onchange="renderHist()">
+        <option value="all">Любой режим</option>
+        <option value="ffa">👤 Каждый за себя</option>
+        <option value="teams">⚔️ Команды</option>
+        <option value="coop">🤝 Кооператив</option>
+      </select>
       <select id="hist-roster" onchange="onRosterSelect('hist')" style="display:none;"><option value="">Составы клуба...</option></select>
       <div class="filter-block">
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;gap:6px;">

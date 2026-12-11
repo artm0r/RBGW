@@ -755,8 +755,16 @@
     sel.options[2].text = getSeasonInfo('prev').label;
   }
 
+  var GAME_ICONS = [
+    '🎲', '🃏', '🏦', '🕴️', '👽', '🏜️', '🚀', '🍀', '🦁', '🌌',
+    '🏰', '🤠', '🪐', '⚔️', '🕵️', '☢️', '🌋', '🚂', '☁️', '🌈',
+    '🧱', '🦖', '⚡', '🦀', '🐉', '🧙‍♂️', '🧝', '🗡️', '🛡️', '🧪',
+    '📜', '💎', '🧟', '👻', '🕯️', '🔮', '🦇', '💀', '🏴‍☠️', '🧭',
+    '🏝️', '🌿', '🐺', '🐝', '🏭', '💰', '🏎️', '🎭', '👑', '🧩'
+  ];
   function diffIcon(d) { return DIFF_ICONS[d || 'medium'] || '🟡'; }
-  function gameLabel(g) { return diffIcon(g.difficulty) + ' ' + g.name; }
+  function gameIcon(g) { return (g && g.icon) ? g.icon : '🎲'; }
+  function gameLabel(g) { return gameIcon(g) + ' ' + g.name; }
   var tablePlayers = new Set(), tableElim = [], tableScores = {};
   var calcTargetPid = null, clockMode = 'sw', clockSec = 0, clockInitSec = 60, clockTimer = null;
   var editingPlayerId = null, editingAvatar = '🎲', editingMatchId = null, editingGameId = null, spinTimer = null;
@@ -1377,7 +1385,7 @@
       var btns = staff ? ('<div style="display:flex;gap:6px;flex-shrink:0;"><button type="button" class="small" onclick="openGameWizard(' + g.id + ')">&#9999;&#65039;</button><button type="button" class="small" style="color:red;" onclick="deleteGame(' + g.id + ')">&#128465;</button></div>') : '';
       return '<div class="row">' +
         '<div style="min-width:0;padding-right:8px;">' +
-          '<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;"><b>' + esc(g.name) + '</b><span class="hint">(' + pluralGames(cnt) + ')</span></div>' +
+          '<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;"><b>' + esc(gameIcon(g)) + ' ' + esc(g.name) + '</b><span class="hint">(' + pluralGames(cnt) + ')</span></div>' +
           '<div class="hint" style="margin-top:2px;">' + dl + typeTxt + ' &bull; ' + modesTxt + specTxt + '</div>' +
         '</div>' +
         btns +
@@ -1389,6 +1397,7 @@
     editId: null,
     stepIdx: 0,
     name: '',
+    icon: '🎲',
     diff: 'medium',
     primaryMode: 'ffa',
     extraModes: [],
@@ -1428,6 +1437,7 @@
         editId: gid,
         stepIdx: 0,
         name: g.name || '',
+        icon: gameIcon(g),
         diff: g.difficulty || 'medium',
         primaryMode: gm[0] || 'ffa',
         extraModes: gm.slice(1),
@@ -1443,6 +1453,7 @@
         editId: null,
         stepIdx: 0,
         name: '',
+        icon: '🎲',
         diff: 'medium',
         primaryMode: 'ffa',
         extraModes: [],
@@ -1495,10 +1506,15 @@
     var tip = document.getElementById('gw-tip');
 
     if (curKey === 'name') {
-      body.innerHTML = '<div style="font-weight:700;font-size:15px;margin-bottom:8px;">Как называется настолка?</div>' +
-        '<input type="text" id="gw-inp-name" placeholder="Например: Сундук войны" value="' + esc(gwState.name) + '" oninput="gwState.name=this.value" style="margin-bottom:0;">';
-      tip.innerHTML = '&#128161; Введите название так, как вы называете игру в компании — по нему её легко найти в фильтрах и хештегах чата.';
-      setTimeout(function() { var el = document.getElementById('gw-inp-name'); if (el) el.focus(); }, 50);
+      var iconsHtml = GAME_ICONS.map(function(ic) {
+        return '<span class="av-opt' + (gwState.icon === ic ? ' sel' : '') + '" onclick="gwState.icon=\'' + ic + '\';renderGameWizard()">' + ic + '</span>';
+      }).join('');
+      body.innerHTML = '<div style="font-weight:700;font-size:15px;margin-bottom:8px;">Название и значок настолки</div>' +
+        '<input type="text" id="gw-inp-name" placeholder="Например: Сундук войны" value="' + esc(gwState.name) + '" oninput="gwState.name=this.value" style="margin-bottom:10px;">' +
+        '<div class="hint" style="margin-bottom:6px;">Выберите значок игры:</div>' +
+        '<div style="max-height:155px;overflow-y:auto;padding-top:2px;">' + iconsHtml + '</div>';
+      tip.innerHTML = '&#128161; Выберите подходящий значок — он будет отображаться рядом с названием игры в списках, истории и отчётах чата.';
+      setTimeout(function() { var el = document.getElementById('gw-inp-name'); if (el && !gwState.name) el.focus(); }, 50);
     } else if (curKey === 'diff') {
       var diffs = [
         { k: 'easy', t: '🟢 Лёгкая', d: 'Быстрые филлеры и пати-геймы (1 очко в рейтинг)' },
@@ -1605,6 +1621,7 @@
     try {
       var payload = {
         name: gwState.name.trim(),
+        icon: gwState.icon || '🎲',
         difficulty: gwState.diff,
         win_type: finalWinType,
         modes: allModes,
@@ -3358,7 +3375,7 @@
     var isPoints = g && g.win_type === 'points';
     var specCond = (g && g.special_cond) ? esc(g.special_cond) : '';
     var winList = sel.filter(function(s) { return s.is_winner; }).map(function(s) { return players.find(function(x) { return x.id === s.player_id; }); }).filter(Boolean);
-    var gTitle = g ? (esc(g.name) + ' ' + diffIcon(g.difficulty)) : '';
+    var gTitle = g ? (esc(gameIcon(g)) + ' ' + esc(g.name)) : '';
     var modeLine = mType === 'teams' ? 'Режим: <b>⚔️ Команды</b>\n' : (mType === 'coop' ? 'Режим: <b>🤝 Кооператив</b>\n' : '');
     var txt = '<b>🎲 Новая партия!</b>\nИгра: <b>' + gTitle + '</b>\n' + modeLine;
 
@@ -3873,7 +3890,7 @@
     var mp = sortWinnersFirst(parts.filter(function(x) { return x.match_id === mid; }));
     var mType = m.game_mode || 'ffa';
     var hasScores = g && g.win_type === 'points' && mp.some(function(x) { return x.score != null; });
-    document.getElementById('vm-game').textContent = '🎲 ' + (g ? g.name : 'Партия');
+    document.getElementById('vm-game').textContent = (g ? gameLabel(g) : '🎲 Партия');
     var dStr = new Date(m.played_at).toLocaleString('ru-RU', { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' });
     var diffStr = g ? (DIFF_LABELS[g.difficulty || 'medium'] || DIFF_LABELS.medium) : '';
     var mLabel = mType !== 'ffa' ? (' • ' + (MODE_NAMES[mType] || mType)) : '';

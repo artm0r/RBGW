@@ -234,7 +234,7 @@
   </div>
 
   <div id="tab-add" class="tab active">
-    <h2>➕ Записать партию</h2>
+    <h2>&#9997;&#65039; Записать партию</h2>
     <div class="card">
       <div class="hint" style="margin-bottom:8px;">Выберите настольную игру</div>
       <div class="inline">
@@ -309,7 +309,7 @@
   </div>
   <div id="tab-leaderboard" class="tab">
     <div class="tab-head">
-      <h2>&#127942; Турнирная таблица</h2>
+      <h2>&#128202; Турнирная таблица</h2>
       <button type="button" class="small filter-btn" id="board-filter-btn" onclick="toggleFilterDrawer('board')">&#127899;&#65039; Фильтры</button>
     </div>
     <div style="display:flex;gap:6px;margin-bottom:10px;">
@@ -399,7 +399,7 @@
     </div>
     <div style="display:flex;gap:6px;margin-bottom:10px;">
       <button type="button" class="small" id="btn-club-players" onclick="setClubSubtab('players')" style="flex:1;background:var(--btn);color:#fff;border-color:var(--btn);">&#128101; Игроки</button>
-      <button type="button" class="small" id="btn-club-games" onclick="setClubSubtab('games')" style="flex:1;">&#127922; Настолки</button>
+      <button type="button" class="small" id="btn-club-games" onclick="setClubSubtab('games')" style="flex:1;">&#129513; Настолки</button>
     </div>
     <div id="club-sub-players">
       <div id="players-list"></div>
@@ -665,9 +665,9 @@
   </div>
 
   <div class="nav">
-    <div class="nav-item active" id="nav-add" onclick="goTab('add')">&#10133;<br>Партия</div>
+    <div class="nav-item active" id="nav-add" onclick="goTab('add')">&#9997;&#65039;<br>Запись</div>
     <div class="nav-item" id="nav-table" onclick="goTab('table')">&#127922;<br>Стол</div>
-    <div class="nav-item" id="nav-leaderboard" onclick="goTab('leaderboard')">&#127942;<br>Таблица</div>
+    <div class="nav-item" id="nav-leaderboard" onclick="goTab('leaderboard')">&#128202;<br>Таблица</div>
     <div class="nav-item" id="nav-history" onclick="goTab('history')">&#128220;<br>История</div>
     <div class="nav-item" id="nav-players" onclick="goTab('players')">&#127984;<br>Клуб</div>
   </div>
@@ -796,23 +796,32 @@
 
   var ACHS = [
     { code: 'first_win', icon: '&#129656;', title: 'Первая кровь', desc: 'Одержать самую первую победу' },
-    { code: 'duelist', icon: '&#9876;&#65039;', title: 'Дуэлянт', desc: 'Победить в дуэли 1 на 1 (ровно 2 игрока)' },
-    { code: 'king_hill', icon: '&#9968;&#65039;', title: 'Царь горы', desc: 'Победить в компании от 5 человек' },
-    { code: 'team_win', icon: '&#129309;', title: 'Командный игрок', desc: 'Победить в командном режиме (⚔️ Команды)' },
-    { code: 'coop_win', icon: '&#128737;&#65039;', title: 'Братство кольца', desc: 'Побед в кооперативном режиме: ', tiers: new Array(1, 5, 15, 30, 50) },
     { code: 'soul', icon: '&#127183;', title: 'Душа компании', desc: 'Сыграно партий: ', tiers: new Array(5, 50, 100, 500, 1000) },
-    { code: 'gm', icon: '&#129504;', title: 'Гроссмейстер', desc: 'Всего побед в любых играх: ', tiers: new Array(5, 10, 25, 50, 100) },
-    { code: 'invincible', icon: '&#128081;', title: 'Непобедимый', desc: 'Макс. серия побед подряд: ', tiers: new Array(3, 5, 7, 9, 12) },
-    { code: 'black_streak', icon: '&#129521;', title: 'Чёрная полоса', desc: 'Макс. серия поражений подряд: ', tiers: new Array(5, 10, 15, 20, 25) },
-    { code: 'comeback', icon: '&#129413;', title: 'Камбэк', desc: 'Победить сразу после серии из 3+ поражений' },
-    { code: 'monopolist', icon: '&#127913;', title: 'Монополист', desc: 'Одержать 10 побед в одной настольной игре' },
+    { code: 'gm', icon: '&#9823;&#65039;', title: 'Гроссмейстер', desc: 'Побед в соревновательных играх: ', tiers: new Array(5, 10, 25, 50, 100) },
+    { code: 'explorer', icon: '&#127757;', title: 'Коллекционер', desc: 'Сыграно разных настольных игр: ', tiers: new Array(3, 7, 12, 20, 30) },
     { code: 'marathon', icon: '&#127939;', title: 'Марафонец', desc: 'Сыграть 3 и более партии за один день' },
     { code: 'sniper', icon: '&#127919;', title: 'Снайпер', desc: 'От 10 побед с винрейтом 51%+' },
+
+    { code: 'invincible', icon: '&#128081;', title: 'Непобедимый', desc: 'Макс. серия побед подряд: ', tiers: new Array(3, 5, 7, 9, 12) },
+    { code: 'comeback', icon: '&#129413;', title: 'Камбэк', desc: 'Победить сразу после серии из 3+ поражений' },
+    { code: 'black_streak', icon: '&#129521;', title: 'Чёрная полоса', desc: 'Макс. серия поражений подряд: ', tiers: new Array(5, 10, 15, 20, 25) },
+
+    { code: 'duelist', icon: '&#9876;&#65039;', title: 'Дуэлянт', desc: 'Победить в дуэли 1 на 1 (ровно 2 игрока)' },
+    { code: 'king_hill', icon: '&#9968;&#65039;', title: 'Царь горы', desc: 'Победить в компании от 5 человек' },
+    { code: 'team_win', icon: '&#129309;', title: 'Командный игрок', desc: 'Побед в командном режиме: ', tiers: new Array(1, 5, 15, 30, 50) },
+    { code: 'best_duo', icon: '&#128111;', title: 'Идеальный дуэт', desc: 'Одержать 5 совместных побед в одной команде с одним напарником' },
+    { code: 'lone_wolf', icon: '&#128058;', title: 'Одинокий волк', desc: 'Победить в командной игре в одиночку против команды из 2+ игроков' },
+    { code: 'coop_win', icon: '&#128737;&#65039;', title: 'Братство кольца', desc: 'Побед в кооперативном режиме: ', tiers: new Array(1, 5, 15, 30, 50) },
+
+    { code: 'spec_win', icon: '&#9889;', title: 'Вне правил', desc: 'Побед по особому условию: ', tiers: new Array(1, 3, 7, 15, 25) },
+    { code: 'monopolist', icon: '&#127913;', title: 'Монополист', desc: 'Одержать 10 побед в одной настольной игре' },
+    { code: 'second_place', icon: '&#129352;', title: 'Вечно второй', desc: 'Занять 2-е место 10 раз в играх на набор очков' },
     { code: 'win_easy', icon: '&#129395;', title: 'Душа вечеринки', desc: 'Побед в лёгких играх 🟢: ', tiers: new Array(3, 7, 15, 30, 50) },
     { code: 'win_medium', icon: '&#129517;', title: 'Тактик клуба', desc: 'Побед в средних играх 🟡: ', tiers: new Array(3, 7, 15, 30, 50) },
     { code: 'win_hard', icon: '&#129504;', title: 'Сверхразум', desc: 'Побед в тяжёлых играх 🔴: ', tiers: new Array(3, 7, 15, 30, 50) },
-    { code: 'all_diffs', icon: '&#127917;', title: 'Универсал', desc: 'Победить хотя бы по 1 разу в играх всех 3 сложностей (🟢, 🟡, 🔴)' },
+    { code: 'all_diffs', icon: '&#127917;', title: 'Универсал', desc: 'Победить хотя бы по 1 разу в играх всех 3 сложностей (🟢, 🟡, 🔴)' }
   ];
+
 
   async function api(path, method, body) {
 
@@ -1603,7 +1612,7 @@
       tip.innerHTML = '&#128161; Можете вписать тематические названия (например, «Империя» и «Повстанцы») или оставить поля пустыми для стандартных названий.';
     } else if (curKey === 'win_type') {
       var types = [
-        { k: 'win_loss', t: '⚔️ Победа / поражение', d: 'Отмечаем только победившую сторону (без подсчёта баллов)' },
+        { k: 'win_loss', t: '🏁 Победа / поражение', d: 'Отмечаем только победившую сторону (без подсчёта баллов)' },
         { k: 'points', t: '🔢 Набор очков', d: 'Вводим очки, а места и медали считаются автоматически' }
       ];
       body.innerHTML = '<div style="font-weight:700;font-size:15px;margin-bottom:8px;">Как определяется победитель?</div>' +
@@ -3340,7 +3349,8 @@
     var pp = parts.filter(function(mp) { return mp.player_id === pid; });
     var pm = sorted.filter(function(m) { return pp.some(function(mp) { return mp.match_id === m.id; }); });
     var compPlayed = 0, wins = 0, pts = 0, secondCnt = 0, wCur = 0, wMax = 0, lCur = 0, lMax = 0;
-    var comeback = false, teamWin = false, coopWins = 0, duelWin = false, kingWin = false, marathon = false;
+    var comeback = false, teamWins = 0, coopWins = 0, specWins = 0, duelWin = false, kingWin = false, marathon = false, loneWolf = false;
+    var duoWins = {}, maxDuoWins = 0;
     var gameWins = {}, allGamePlays = {}, compGamePlays = {}, monoGameId = null, dayCounts = {};
     var diffWins = { easy: 0, medium: 0, hard: 0 };
     for (var j = 0; j < pm.length; j++) {
@@ -3367,6 +3377,7 @@
       }
       if (me && me.is_winner) {
         if (lCur >= 3) comeback = true;
+        if (me.is_special) specWins++;
         wins++; wCur++; if (wCur > wMax) wMax = wCur; lCur = 0;
         var df = (mGame && mGame.difficulty) ? mGame.difficulty : 'medium';
         diffWins[df] = (diffWins[df] || 0) + 1;
@@ -3374,9 +3385,21 @@
         gameWins[m.game_id] = (gameWins[m.game_id] || 0) + 1;
         if (gameWins[m.game_id] >= 10 && !monoGameId) monoGameId = m.game_id;
         if (gMode === 'teams') {
-          teamWin = true;
+          teamWins++;
+          var myTeam = me.team || 1;
+          var myTeamMembers = mpAll.filter(function(x) { return (x.team || 1) === myTeam; });
+          var oppTeamMembers = mpAll.filter(function(x) { return (x.team || 1) !== myTeam; });
+          if (myTeamMembers.length === 1 && oppTeamMembers.length >= 2) {
+            loneWolf = true;
+          }
+          myTeamMembers.forEach(function(tm) {
+            if (tm.player_id !== pid) {
+              duoWins[tm.player_id] = (duoWins[tm.player_id] || 0) + 1;
+              if (duoWins[tm.player_id] > maxDuoWins) maxDuoWins = duoWins[tm.player_id];
+            }
+          });
         } else {
-          if (mpAll.filter(function(x) { return x.is_winner; }).length >= 2) teamWin = true;
+          if (mpAll.filter(function(x) { return x.is_winner; }).length >= 2) teamWins++;
           if (mpAll.length === 2) duelWin = true;
           if (mpAll.length >= 5) kingWin = true;
         }
@@ -3400,7 +3423,10 @@
       favText: favGame ? (favGame.name + ' (' + pluralGames(favCnt) + ')') : '—',
       crownText: crownGame ? (crownGame.name + ' (' + crownWr + '%)') : '—',
       soul: pm.length, first_win: wins >= 1 ? 1 : 0, gm: wins,
-      team_win: teamWin ? 1 : 0, coop_win: coopWins, sniper: (wins >= 10 && compPlayed > 0 && Math.round((wins / compPlayed) * 100) >= 51) ? 1 : 0,
+      explorer: Object.keys(allGamePlays).length,
+      team_win: teamWins, best_duo: maxDuoWins >= 5 ? 1 : 0, lone_wolf: loneWolf ? 1 : 0,
+      coop_win: coopWins, spec_win: specWins,
+      sniper: (wins >= 10 && compPlayed > 0 && Math.round((wins / compPlayed) * 100) >= 51) ? 1 : 0,
       invincible: wMax, black_streak: lMax, comeback: comeback ? 1 : 0,
       monopolist: monoGame ? 1 : 0, monoName: monoGame ? monoGame.name : '',
       duelist: duelWin ? 1 : 0, king_hill: kingWin ? 1 : 0, marathon: marathon ? 1 : 0,
@@ -3686,8 +3712,8 @@
     bar.style.display = 'flex';
     var opts = [
       { k: 'wins', lbl: '🏆 Победы' },
-      { k: 'played', lbl: '🎲 Игры' },
-      { k: 'wr', lbl: '% Винрейт' },
+      { k: 'played', lbl: '🕹️ Игры' },
+      { k: 'wr', lbl: '📈 Винрейт' },
       { k: 'rating', lbl: '⭐ Очки' }
     ];
     var arrow = boardSortDir === 'desc' ? '↓' : '↑';
@@ -3933,7 +3959,7 @@
       var tilesHtml = '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px;">' +
         '<div class="card" style="margin-bottom:0;cursor:pointer;" onclick="window.teamsExpanded.summary=!window.teamsExpanded.summary;if(window.teamsExpanded.summary)window.teamsExpanded.leaders=false;renderBoard();">' +
           '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">' +
-            '<span class="hint">&#127922; Топ-игра</span>' +
+            '<span class="hint">&#128293; Популярная игра</span>' +
             '<span class="hint">' + (sumOpen ? '&#9652;' : '&#9662;') + '</span>' +
           '</div>' +
           '<div style="font-weight:700;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + topGameTitle + '</div>' +
@@ -3964,7 +3990,7 @@
       if (!duoList.length) {
         duosHtml = '<div class="card">Связок от 2 игроков в одной команде пока не найдено (возможно, были дуэли 1 на 1).</div>';
       } else {
-        duosHtml = '<div class="hint" style="margin:6px 2px 8px;font-weight:600;">&#129309; Сыгранность напарников (дуэты):</div>' +
+        duosHtml = '<div class="hint" style="margin:6px 2px 8px;font-weight:600;">&#128279; Сыгранность напарников (дуэты):</div>' +
           duoList.map(function(d, idx) {
             var pl1 = players.find(function(x) { return x.id === d.p1; });
             var pl2 = players.find(function(x) { return x.id === d.p2; });
@@ -4096,7 +4122,7 @@
         if (st.clubWins > st.gameWins) {
           statusTag = '<span class="hint" style="color:#22c55e;font-weight:600;">&#127942; Покорена</span>';
         } else if (st.clubWins === st.gameWins) {
-          statusTag = '<span class="hint" style="color:var(--hint);font-weight:600;">&#9876;&#65039; Ничья</span>';
+          statusTag = '<span class="hint" style="color:var(--hint);font-weight:600;">&#9878;&#65039; Ничья</span>';
         } else {
           statusTag = '<span class="hint" style="color:#ef4444;font-weight:600;">&#128128; Не покорена</span>';
         }
@@ -4156,7 +4182,7 @@
     if (!st.length) { box.innerHTML = '<div class="card">Нет данных для выбранных фильтров.</div>'; return; }
     box.innerHTML = st.map(function(s, i) {
       var badges = '<span class="stat-pill">&#127942; ' + s.wins + '</span>' +
-        '<span class="stat-pill">&#127922; ' + s.played + '</span>' +
+        '<span class="stat-pill">&#128377;&#65039; ' + s.played + '</span>' +
         '<span class="stat-pill">' + s.wr + '%</span>' +
         '<span class="stat-pill">&#11088; ' + s.pts + '</span>';
       return '<div class="row" style="gap:6px;">' +

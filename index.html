@@ -1666,16 +1666,40 @@
         special_cond: finalSpec
       };
       if (gwState.editId) {
-        await api('games?id=eq.' + gwState.editId, 'PATCH', payload);
+        var updRows = await api('games?id=eq.' + gwState.editId, 'PATCH', payload);
+        if (updRows && updRows.length) {
+          var idx = games.findIndex(function(x) { return x.id === gwState.editId; });
+          if (idx !== -1) games[idx] = updRows[0];
+        }
+        games.sort(function(a, b) { return String(a.name || '').localeCompare(String(b.name || ''), 'ru'); });
         closeGameWizard();
-        await reload();
+        var mg = document.getElementById('match-game');
+        var prevG = mg.value;
+        mg.innerHTML = '';
+        games.forEach(function(g) { mg.add(new Option(gameLabel(g), g.id)); });
+        if (prevG) mg.value = prevG;
+        fillFilterGames('board');
+        fillFilterGames('hist');
+        renderGamesList();
+        renderBoard();
+        renderHist();
+        renderCheck();
       } else {
         var d = await api('games', 'POST', [Object.assign({ chat_id: chatId }, payload)]);
         closeGameWizard();
-        await reload();
-        if (d.length) {
-          document.getElementById('match-game').value = d.at(0).id;
+        if (d && d.length) {
+          games.push(d[0]);
+          games.sort(function(a, b) { return String(a.name || '').localeCompare(String(b.name || ''), 'ru'); });
+          var mgNew = document.getElementById('match-game');
+          mgNew.innerHTML = '';
+          games.forEach(function(g) { mgNew.add(new Option(gameLabel(g), g.id)); });
+          mgNew.value = d[0].id;
+          fillFilterGames('board');
+          fillFilterGames('hist');
+          renderGamesList();
           renderCheck();
+        } else {
+          await reload();
         }
       }
     } catch (e) {
@@ -2444,12 +2468,30 @@
     }, 1000);
   }
 
+  function refreshPlayersUI() {
+    renderTableTab();
+    renderBoardChips();
+    renderHistChips();
+    renderBoard();
+    renderCheck();
+    renderHist();
+    renderPlayersTab();
+    renderRoomManageControls();
+  }
+
   async function addPlayer() {
     if (!isStaff()) return;
     var inp = document.getElementById('new-player');
     if (!inp.value.trim()) return;
-    await api('players', 'POST', [{ chat_id: chatId, name: inp.value.trim(), avatar: '🎲', role: 'user', is_archived: false }]);
-    inp.value = ''; await reload();
+    var d = await api('players', 'POST', [{ chat_id: chatId, name: inp.value.trim(), avatar: '🎲', role: 'user', is_archived: false }]);
+    inp.value = '';
+    if (d && d.length) {
+      players.push(d[0]);
+      players.sort(function(a, b) { return String(a.name || '').localeCompare(String(b.name || ''), 'ru'); });
+      refreshPlayersUI();
+    } else {
+      await reload();
+    }
   }
 
   function renderAvPicker() {
@@ -2554,7 +2596,11 @@
 
     if (!confirm('Отправить игрока «' + p.name + '» в архив?')) return;
     await api('players?id=eq.' + pid, 'PATCH', { is_archived: true });
-    await reload();
+    p.is_archived = true;
+    tablePlayers.delete(pid);
+    selectedBoardPlayers.delete(pid);
+    selectedHistPlayers.delete(pid);
+    refreshPlayersUI();
   }
 
   async function savePlayerEdit() {
@@ -2566,7 +2612,6 @@
     var me = mePlayer();
     var isMe = me && me.id === p.id;
     
-    // Если это не я и я не стафф - выходим
     if (!isMe && !isStaff()) return; 
 
     var nm = document.getElementById('edit-p-name').value.trim();
@@ -2574,15 +2619,16 @@
     
     var upd = { name: nm, avatar: editingAvatar };
     
-    // Меняем роль ТОЛЬКО если мы владелец И редактируем НЕ владельца
     if (isOwner() && p.role !== 'owner') {
       var roleChk = document.getElementById('edit-p-admin');
       upd.role = roleChk.checked ? 'admin' : 'user';
     }
     
     await api('players?id=eq.' + editingPlayerId, 'PATCH', upd);
+    Object.assign(p, upd);
+    players.sort(function(a, b) { return String(a.name || '').localeCompare(String(b.name || ''), 'ru'); });
     document.getElementById('edit-modal').classList.remove('open');
-    await reload();
+    refreshPlayersUI();
   }
 
   function placeMedal(pl) {
@@ -3258,16 +3304,27 @@
         created_by: authorName || null,
         created_at: new Date().toISOString()
       }]);
-      var mid = m.at(0).id;
-      await api('match_participants', 'POST', sel.map(function(s) {
+      var createdMatch = m.at(0);
+      var mid = createdMatch.id;
+      var createdParts = await api('match_participants', 'POST', sel.map(function(s) {
         return { match_id: mid, player_id: s.player_id, is_winner: s.is_winner, score: s.score, place: s.place, is_special: s.is_special, team: s.team };
       }));
-      await reload();
-      var unlocked = await checkAchs(false);
-      await notifyTg(Number(gid), sel, unlocked, notesVal, mode);
+      matches.unshift(createdMatch);
+      matches.sort(function(a, b) { return new Date(b.played_at) - new Date(a.played_at); });
+      if (createdParts && createdParts.length) {
+        parts = parts.concat(createdParts);
+      }
+      renderBoard();
+      renderHist();
+      renderPlayersTab();
+      renderGamesList();
       document.getElementById('match-notes').value = '';
       renderCheck();
       goTab('leaderboard');
+
+      checkAchs(false).then(function(unlocked) {
+        notifyTg(Number(gid), sel, unlocked, notesVal, mode);
+      });
     } catch (e) { alert('Ошибка: ' + e.message); }
     finally { btn.disabled = false; btn.textContent = 'Сохранить партию'; }
   }
@@ -3364,10 +3421,17 @@
           continue;
         }
         if (lvl === 0) {
-          if (ex) { try { await api('player_achievements?id=eq.' + ex.id, 'DELETE'); changed = true; } catch (e) {} }
+          if (ex) {
+            try {
+              await api('player_achievements?id=eq.' + ex.id, 'DELETE');
+              achs = achs.filter(function(x) { return x.id !== ex.id; });
+              changed = true;
+            } catch (e) {}
+          }
         } else if (!ex) {
           try {
-            await api('player_achievements', 'POST', [{ player_id: p.id, achievement_code: a.code, meta: metaVal }]);
+            var ins = await api('player_achievements', 'POST', [{ player_id: p.id, achievement_code: a.code, meta: metaVal }]);
+            if (ins && ins.length) achs.push(ins[0]);
             changed = true;
             var tName = a.tiers ? a.title + ' ' + ROMAN.at(lvl) : (a.code === 'monopolist' ? a.title + ' (' + st.monoName + ')' : a.title);
             if (!silent) res.push({ player: p, title: tName, icon: a.icon });
@@ -3375,13 +3439,14 @@
         } else if (a.tiers && lvl !== prevLvl) {
           try {
             await api('player_achievements?id=eq.' + ex.id, 'PATCH', { meta: String(lvl) });
+            ex.meta = String(lvl);
             changed = true;
             if (!silent && lvl > prevLvl) res.push({ player: p, title: a.title + ' ' + ROMAN.at(lvl), icon: a.icon });
           } catch (e) {}
         }
       }
     }
-    if (changed) await reload();
+    if (changed) renderPlayersTab();
     return res;
   }
 

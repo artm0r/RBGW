@@ -807,7 +807,7 @@
     { code: 'comeback', icon: '&#129413;', title: 'Камбэк', desc: 'Победить сразу после серии из 3+ поражений' },
     { code: 'monopolist', icon: '&#127913;', title: 'Монополист', desc: 'Одержать 10 побед в одной настольной игре' },
     { code: 'marathon', icon: '&#127939;', title: 'Марафонец', desc: 'Сыграть 3 и более партии за один день' },
-    { code: 'sniper', icon: '&#127919;', title: 'Снайпер', desc: 'Winrate 60%+ (минимум 5 игр)' },
+    { code: 'sniper', icon: '&#127919;', title: 'Снайпер', desc: 'От 10 побед с винрейтом 51%+' },
     { code: 'win_easy', icon: '&#129395;', title: 'Душа вечеринки', desc: 'Побед в лёгких играх 🟢: ', tiers: new Array(3, 7, 15, 30, 50) },
     { code: 'win_medium', icon: '&#129517;', title: 'Тактик клуба', desc: 'Побед в средних играх 🟡: ', tiers: new Array(3, 7, 15, 30, 50) },
     { code: 'win_hard', icon: '&#129504;', title: 'Сверхразум', desc: 'Побед в тяжёлых играх 🔴: ', tiers: new Array(3, 7, 15, 30, 50) },
@@ -1325,8 +1325,9 @@
 
   function activePlayers() { return players.filter(function(p) { return !p.is_archived; }); }
 
-  var MODE_NAMES = { ffa: '👤 Против всех', teams: '⚔️ Команды', coop: '🤝 Кооператив' };
-  var MODE_ICONS_ONLY = { ffa: '👤', teams: '⚔️', coop: '🤝' };
+  var MODE_NAMES = { ffa: '🗡️ Против всех', teams: '⚔️ Команды', coop: '🤝 Кооператив' };
+  var MODE_ICONS_ONLY = { ffa: '🗡️', teams: '⚔️', coop: '🤝' };
+
   function getGameModes(g) {
     return (g && Array.isArray(g.modes) && g.modes.length) ? g.modes : ['ffa'];
   }
@@ -3033,7 +3034,11 @@
     var fixedTeamCnt = (g && g.team_cfg && Number(g.team_cfg.count) > 0) ? Number(g.team_cfg.count) : 0;
 
     if (!keepState) {
-      if (availModes.indexOf(st.mode) === -1) st.mode = availModes[0];
+      if (!presetParts || boxId === 'p-check') {
+        st.mode = availModes[0];
+      } else if (availModes.indexOf(st.mode) === -1) {
+        st.mode = availModes[0];
+      }
       st.teamMembers = {};
       st.winTeams = {};
       st.specTeams = {};
@@ -3395,7 +3400,7 @@
       favText: favGame ? (favGame.name + ' (' + pluralGames(favCnt) + ')') : '—',
       crownText: crownGame ? (crownGame.name + ' (' + crownWr + '%)') : '—',
       soul: pm.length, first_win: wins >= 1 ? 1 : 0, gm: wins,
-      team_win: teamWin ? 1 : 0, coop_win: coopWins, sniper: (compPlayed >= 5 && (wins / compPlayed) >= 0.6) ? 1 : 0,
+      team_win: teamWin ? 1 : 0, coop_win: coopWins, sniper: (wins >= 10 && compPlayed > 0 && Math.round((wins / compPlayed) * 100) >= 51) ? 1 : 0,
       invincible: wMax, black_streak: lMax, comeback: comeback ? 1 : 0,
       monopolist: monoGame ? 1 : 0, monoName: monoGame ? monoGame.name : '',
       duelist: duelWin ? 1 : 0, king_hill: kingWin ? 1 : 0, marathon: marathon ? 1 : 0,
@@ -3420,6 +3425,9 @@
         // Защита сезонных ачивок: мы их не трогаем
         if (a.code.startsWith('season_') || (ex && ex.achievement_code.startsWith('season_'))) {
           continue;
+        }
+        if (a.code === 'sniper' && ex && st.wins >= 10) {
+          lvl = 1;
         }
         if (lvl === 0) {
           if (ex) {
@@ -4471,6 +4479,9 @@
         } else {
           lvl = val >= 1 ? 1 : 0;
         }
+        if (a.code === 'sniper' && st.wins >= 10 && achs.some(function(x) { return x.player_id === p.id && x.achievement_code === 'sniper'; })) {
+          lvl = 1;
+        }
         if (lvl > 0) opened++;
       });
 
@@ -4532,6 +4543,9 @@
         for (var t = 0; t < a.tiers.length; t++) { if (val >= a.tiers.at(t)) lvl = t + 1; }
       } else {
         lvl = val >= 1 ? 1 : 0;
+      }
+      if (a.code === 'sniper' && st.wins >= 10 && achs.some(function(x) { return x.player_id === pid && x.achievement_code === 'sniper'; })) {
+        lvl = 1;
       }
       var isUnlocked = lvl > 0;
       if (isUnlocked) openedCount++;

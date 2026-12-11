@@ -228,7 +228,10 @@
     <h2>➕ Записать партию</h2>
     <div class="card">
       <div class="hint" style="margin-bottom:8px;">Выберите настольную игру</div>
-      <select id="match-game" onchange="onMatchGameChange()"><option value="">Добавьте игру во вкладке Клуб</option></select>
+      <div class="inline">
+        <select id="match-game" onchange="onMatchGameChange()" style="margin-bottom:0;flex:1;min-width:0;"><option value="">Добавьте игру во вкладке Клуб</option></select>
+        <button type="button" class="small" style="width:42px;padding:0;font-size:20px;font-weight:600;color:var(--btn);flex-shrink:0;" onclick="openGameWizard(null)" title="Добавить настольную игру">+</button>
+      </div>
       <input type="datetime-local" id="match-date">
       <input type="text" id="match-notes" placeholder="Заметка" style="margin-bottom:0;">
       <div id="p-check-modes"></div>
@@ -389,7 +392,7 @@
       <button type="button" class="small" id="btn-club-players" onclick="setClubSubtab('players')" style="flex:1;">&#128101; Игроки</button>
     </div>
     <div id="club-sub-games">
-      <button type="button" class="small" id="club-add-game-btn" style="width:100%;padding:10px;margin-bottom:10px;background:var(--btn);color:#fff;border-color:var(--btn);font-weight:600;" onclick="openGameWizard(null)">+ Добавить настольную игру</button>
+      <button type="button" class="small" id="club-add-game-btn" style="width:100%;padding:11px;margin-bottom:10px;background:rgba(59,130,246,0.08);color:var(--btn);border:1.5px dashed var(--btn);border-radius:12px;font-size:14px;font-weight:600;" onclick="openGameWizard(null)">+ Добавить настольную игру</button>
       <div id="games-manage-list"></div>
     </div>
     <div id="club-sub-players" style="display:none;">

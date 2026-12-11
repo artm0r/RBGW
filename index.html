@@ -400,10 +400,8 @@
       <div id="players-list"></div>
     </div>
     <div id="club-sub-games" style="display:none;">
-      <button type="button" class="small" id="club-add-game-btn" style="width:100%;padding:11px;margin-bottom:10px;background:rgba(59,130,246,0.08);color:var(--btn);border:1.5px dashed var(--btn);border-radius:12px;font-size:14px;font-weight:600;" onclick="openGameWizard(null)">+ Добавить настольную игру</button>
       <div id="games-manage-list"></div>
     </div>
-  </div>
 
   <div id="p-modal" class="modal" onclick="if(event.target===this)this.classList.remove('open')">
     <div class="modal-box">
@@ -3935,7 +3933,14 @@
       var mType = m.game_mode || 'ffa';
       var hasScores = g && g.win_type === 'points' && mp.some(function(x) { return x.score != null; });
       var d = new Date(m.played_at).toLocaleDateString('ru-RU', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
-      var modeLine = '<div class="hint" style="margin-top:2px;">' + esc(MODE_NAMES[mType] || MODE_NAMES.ffa) + '</div>';
+      var metaParts = [esc(MODE_NAMES[mType] || MODE_NAMES.ffa)];
+      if (mType !== 'coop') {
+        metaParts.push((g && g.win_type === 'points') ? '&#128290; Очки' : '&#9876;&#65039; Победа');
+      }
+      if (g) {
+        metaParts.push(esc(DIFF_LABELS[g.difficulty || 'medium'] || DIFF_LABELS.medium));
+      }
+      var modeLine = '<div class="hint" style="margin-top:2px;">' + metaParts.join(' &bull; ') + '</div>';
       var lines = [];
 
       if (mType === 'coop') {
@@ -4001,25 +4006,90 @@
     var mp = sortWinnersFirst(parts.filter(function(x) { return x.match_id === mid; }));
     var mType = m.game_mode || 'ffa';
     var hasScores = g && g.win_type === 'points' && mp.some(function(x) { return x.score != null; });
+
     document.getElementById('vm-game').textContent = (g ? gameLabel(g) : '🎲 Партия');
     var dStr = new Date(m.played_at).toLocaleString('ru-RU', { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' });
-    var diffStr = g ? (DIFF_LABELS[g.difficulty || 'medium'] || DIFF_LABELS.medium) : '';
-    var mLabel = mType !== 'ffa' ? (' • ' + (MODE_NAMES[mType] || mType)) : '';
-    document.getElementById('vm-date').textContent = (diffStr ? (dStr + ' • ' + diffStr) : dStr) + mLabel;
-    document.getElementById('vm-players').innerHTML = mp.map(function(x) {
-      var pl = players.find(function(p) { return p.id === x.player_id; });
-      var tPrefix = (mType === 'teams' && x.team) ? (getGameTeamMeta(g, x.team).label + ' ') : '';
-      var nm = pl ? (tPrefix + esc((pl.avatar || '🎲') + ' ' + pl.name)) : (tPrefix + 'Игрок');
-      var specNote = (x.is_special && g && g.special_cond) ? ('<div class="hint" style="color:#a855f7;">&#9889; ' + esc(g.special_cond) + '</div>') : (x.is_special ? '<div class="hint" style="color:#a855f7;">&#9889; Спец-условие</div>' : '');
-      var rightCol = '';
-      if (hasScores) {
-        var med = placeMedal(x.place || 4);
-        rightCol = '<div style="text-align:right;"><span style="font-size:18px;">' + med + '</span><div class="hint">' + pluralPts(x.score || 0) + '</div></div>';
-      } else {
-        rightCol = '<span style="font-size:18px;">' + (x.is_winner ? '&#127942;' : '&#128128;') + '</span>';
-      }
-      return '<div class="row" style="margin-bottom:6px;"><div>' + (x.is_winner ? '<b>' + nm + '</b>' : nm) + specNote + '</div>' + rightCol + '</div>';
-    }).join('');
+    var subParts = [esc(dStr), esc(MODE_NAMES[mType] || MODE_NAMES.ffa)];
+    if (mType !== 'coop') {
+      subParts.push((g && g.win_type === 'points') ? '&#128290; Очки' : '&#9876;&#65039; Победа');
+    }
+    if (g) subParts.push(esc(DIFF_LABELS[g.difficulty || 'medium'] || DIFF_LABELS.medium));
+    document.getElementById('vm-date').innerHTML = subParts.join(' &bull; ');
+
+    var pBox = document.getElementById('vm-players');
+    if (mType === 'coop') {
+      var isCoopWin = mp.some(function(x) { return x.is_winner; });
+      var bannerStyle = isCoopWin
+        ? 'padding:12px;border-radius:12px;text-align:center;font-weight:700;font-size:15px;margin-bottom:10px;border:1.5px solid #22c55e;background:rgba(34,197,94,0.12);color:#22c55e;'
+        : 'padding:12px;border-radius:12px;text-align:center;font-weight:700;font-size:15px;margin-bottom:10px;border:1.5px solid #ef4444;background:rgba(239,68,68,0.12);color:#ef4444;';
+      var bannerTxt = isCoopWin ? '&#127942; Победа команды над игрой!' : '&#128128; Поражение от игры';
+      var membersHtml = mp.map(function(x) {
+        var pl = players.find(function(p) { return p.id === x.player_id; });
+        var nm = pl ? esc((pl.avatar || '🎲') + ' ' + pl.name) : 'Игрок';
+        return '<span class="badge" style="margin:0 6px 6px 0;display:inline-block;padding:6px 10px;">' + nm + '</span>';
+      }).join('');
+      pBox.innerHTML = '<div style="' + bannerStyle + '">' + bannerTxt + '</div>' +
+        '<div class="hint" style="margin-bottom:6px;">Участники (' + mp.length + '):</div>' +
+        '<div>' + membersHtml + '</div>';
+    } else if (mType === 'teams') {
+      var tMap = {};
+      mp.forEach(function(x) { var t = x.team || 1; if (!tMap[t]) tMap[t] = []; tMap[t].push(x); });
+      var sortedTeams = Object.keys(tMap).sort(function(a, b) {
+        var wa = tMap[a][0].is_winner ? 1 : 0;
+        var wb = tMap[b][0].is_winner ? 1 : 0;
+        if (wa !== wb) return wb - wa;
+        return (tMap[a][0].place || 9) - (tMap[b][0].place || 9);
+      });
+      pBox.innerHTML = sortedTeams.map(function(tKey) {
+        var tNum = Number(tKey), mem = tMap[tKey], tMeta = getGameTeamMeta(g, tNum);
+        var isW = mem[0].is_winner;
+        var hasTeamSpec = mem.some(function(x) { return x.is_special; });
+        var specNote = (hasTeamSpec && g && g.special_cond)
+          ? ('<div class="hint" style="color:#a855f7;margin-top:4px;">&#9889; ' + esc(g.special_cond) + '</div>')
+          : (hasTeamSpec ? '<div class="hint" style="color:#a855f7;margin-top:4px;">&#9889; Спец-условие</div>' : '');
+
+        var rightBadge = '';
+        if (hasScores) {
+          var isSh = mem.length > 1 && mem.every(function(x) { return x.score === mem[0].score; });
+          var sc = isSh ? (mem[0].score || 0) : mem.reduce(function(a, x) { return a + (x.score || 0); }, 0);
+          var med = placeMedal(mem[0].place || 4);
+          rightBadge = '<span class="badge">' + med + ' ' + pluralPts(sc) + '</span>';
+        } else {
+          rightBadge = isW
+            ? '<span class="badge" style="color:#eab308;">&#127942; Победа</span>'
+            : '<span class="badge" style="color:var(--hint);">&#128128; Поражение</span>';
+        }
+
+        var mPills = mem.map(function(x) {
+          var pl = players.find(function(p) { return p.id === x.player_id; });
+          var nm = pl ? esc((pl.avatar || '🎲') + ' ' + pl.name) : 'Игрок';
+          return '<span class="badge" style="margin:0 5px 4px 0;display:inline-block;">' + nm + '</span>';
+        }).join('');
+
+        var cardBorder = isW ? 'outline:1.5px solid #eab308;background:rgba(234,179,8,0.08);' : '';
+        return '<div class="team-card" style="border-left-color:' + tMeta.color + ';' + cardBorder + '">' +
+          '<div class="team-head"><b>' + esc(tMeta.name) + '</b>' + rightBadge + '</div>' +
+          '<div>' + mPills + '</div>' +
+          specNote +
+        '</div>';
+      }).join('');
+    } else {
+      pBox.innerHTML = mp.map(function(x) {
+        var pl = players.find(function(p) { return p.id === x.player_id; });
+        var nm = pl ? esc((pl.avatar || '🎲') + ' ' + pl.name) : 'Игрок';
+        var specNote = (x.is_special && g && g.special_cond) ? ('<div class="hint" style="color:#a855f7;">&#9889; ' + esc(g.special_cond) + '</div>') : (x.is_special ? '<div class="hint" style="color:#a855f7;">&#9889; Спец-условие</div>' : '');
+        var rightCol = '';
+        if (hasScores) {
+          var med = placeMedal(x.place || 4);
+          rightCol = '<div style="text-align:right;"><span style="font-size:18px;">' + med + '</span><div class="hint">' + pluralPts(x.score || 0) + '</div></div>';
+        } else {
+          rightCol = '<span style="font-size:18px;">' + (x.is_winner ? '&#127942;' : '&#128128;') + '</span>';
+        }
+        var rowHighlight = x.is_winner ? 'border:1.5px solid #eab308;background:rgba(234,179,8,0.08);' : '';
+        return '<div class="row" style="margin-bottom:6px;' + rowHighlight + '"><div>' + (x.is_winner ? '<b>' + nm + '</b>' : nm) + specNote + '</div>' + rightCol + '</div>';
+      }).join('');
+    }
+
     var nb = document.getElementById('vm-notes');
     if (m.notes) { nb.style.display = 'block'; nb.textContent = '📝 ' + m.notes; } else { nb.style.display = 'none'; }
 

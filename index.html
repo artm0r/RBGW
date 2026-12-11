@@ -1505,7 +1505,7 @@
 
     if (isEdit) {
       backBtn.style.display = gwState.stepIdx === 0 ? 'none' : 'block';
-      backBtn.style.flex = '1';
+      backBtn.style.cssText = 'flex:1;padding:10px;font-size:19px;font-weight:700;background:var(--sec);border-color:var(--brd);';
       backBtn.innerHTML = '&larr;';
 
       saveNowBtn.style.display = 'block';
@@ -1514,11 +1514,11 @@
 
       nextBtn.style.display = gwState.stepIdx === total - 1 ? 'none' : 'block';
       nextBtn.className = 'small';
-      nextBtn.style.cssText = 'flex:1;padding:11px;font-weight:600;';
+      nextBtn.style.cssText = 'flex:1;padding:10px;font-size:19px;font-weight:700;background:var(--sec);border-color:var(--brd);';
       nextBtn.innerHTML = '&rarr;';
     } else {
       backBtn.style.display = gwState.stepIdx === 0 ? 'none' : 'block';
-      backBtn.style.flex = '1';
+      backBtn.style.cssText = 'flex:1;padding:11px;font-weight:600;';
       backBtn.innerHTML = '&larr; Назад';
 
       saveNowBtn.style.display = 'none';
@@ -3874,14 +3874,18 @@
       var mType = m.game_mode || 'ffa';
       var hasScores = g && g.win_type === 'points' && mp.some(function(x) { return x.score != null; });
       var d = new Date(m.played_at).toLocaleDateString('ru-RU', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
-      var pt = '';
+      var modeLine = '<div class="hint" style="margin-top:2px;">' + esc(MODE_NAMES[mType] || MODE_NAMES.ffa) + '</div>';
+      var lines = [];
+
       if (mType === 'coop') {
         var isCoopWin = mp.some(function(x) { return x.is_winner; });
         var names = mp.map(function(x) {
           var pl = players.find(function(p) { return p.id === x.player_id; });
           return pl ? esc(pl.name) : '';
         }).filter(Boolean).join(', ');
-        pt = (isCoopWin ? '<span style="color:#22c55e;font-weight:700;">Победа команды:</span> ' : '<span style="color:#ef4444;font-weight:700;">Поражение от игры:</span> ') + names;
+        lines.push(isCoopWin
+          ? ('<div>&#127942; <b>Победа команды:</b> ' + names + '</div>')
+          : ('<div>&#128128; <b>Поражение от игры:</b> ' + names + '</div>'));
       } else if (mType === 'teams') {
         var tMap = {};
         mp.forEach(function(x) { var t = x.team || 1; if (!tMap[t]) tMap[t] = []; tMap[t].push(x); });
@@ -3891,36 +3895,43 @@
           if (wa !== wb) return wb - wa;
           return (tMap[a][0].place || 9) - (tMap[b][0].place || 9);
         });
-        pt = sortedTeams.map(function(tKey) {
+        var winTeamRows = [], loseTeamRows = [];
+        sortedTeams.forEach(function(tKey) {
           var tNum = Number(tKey), mem = tMap[tKey], tMeta = getGameTeamMeta(g, tNum);
           var isW = mem[0].is_winner;
           var nms = mem.map(function(x) { var pl = players.find(function(p) { return p.id === x.player_id; }); return pl ? esc(pl.name) : ''; }).filter(Boolean).join(', ');
+          var tTitle = esc(tMeta.name);
           if (hasScores) {
             var isSh = mem.length > 1 && mem.every(function(x) { return x.score === mem[0].score; });
             var sc = isSh ? (mem[0].score || 0) : mem.reduce(function(a, x) { return a + (x.score || 0); }, 0);
-            var headPts = esc(tMeta.label) + ' (' + sc + '):';
-            return (isW ? '<b>' + headPts + '</b> ' : headPts + ' ') + nms;
+            tTitle += ' (' + sc + ')';
           }
-          var headWl = isW ? ('<b>Победа ' + esc(tMeta.label) + ':</b> ') : (esc(tMeta.label) + ': ');
-          return headWl + nms;
-        }).join(' &bull; ');
-      } else if (hasScores) {
-        pt = mp.map(function(x) {
-          var pl = players.find(function(p) { return p.id === x.player_id; });
-          var nm = pl ? esc(pl.name) : '';
-          var sc = x.score != null ? (' (' + x.score + ')') : '';
-          return x.is_winner ? '<b>' + nm + sc + '</b>' : (nm + sc);
-        }).join(', ');
+          if (isW) winTeamRows.push('<b>' + tTitle + '</b>: ' + nms);
+          else loseTeamRows.push(tTitle + ': ' + nms);
+        });
+        if (winTeamRows.length) lines.push('<div>&#127942; ' + winTeamRows.join(' &bull; ') + '</div>');
+        if (loseTeamRows.length) lines.push('<div style="margin-top:2px;">&#128128; ' + loseTeamRows.join(' &bull; ') + '</div>');
       } else {
-        pt = mp.map(function(x) {
+        var winParts = mp.filter(function(x) { return x.is_winner; });
+        var loseParts = mp.filter(function(x) { return !x.is_winner; });
+        var fmtFfa = function(x, isBold) {
           var pl = players.find(function(p) { return p.id === x.player_id; });
           var nm = pl ? esc(pl.name) : '';
-          return x.is_winner ? '<b>' + nm + '</b>' : nm;
-        }).join(', ');
+          var sc = (hasScores && x.score != null) ? (' (' + x.score + ')') : '';
+          return isBold ? ('<b>' + nm + sc + '</b>') : (nm + sc);
+        };
+        if (winParts.length) {
+          lines.push('<div>&#127942; ' + winParts.map(function(x) { return fmtFfa(x, true); }).join(', ') + '</div>');
+        }
+        if (loseParts.length) {
+          lines.push('<div style="margin-top:2px;">&#128128; ' + loseParts.map(function(x) { return fmtFfa(x, false); }).join(', ') + '</div>');
+        }
       }
+
+      var pt = lines.join('');
       var nt = m.notes ? '<div class="hint" style="margin-top:6px;font-style:italic;">' + esc(m.notes) + '</div>' : '';
       var btns = staff ? ('<button type="button" class="small" onclick="event.stopPropagation();openEditMatch(' + m.id + ')">&#9999;&#65039;</button><button type="button" class="small" style="color:red;" onclick="event.stopPropagation();delMatch(' + m.id + ')">&#128465;</button>') : '';
-      return '<div class="card" style="cursor:pointer;" onclick="openViewMatch(' + m.id + ')"><div style="display:flex;justify-content:space-between;align-items:center;"><b>' + (g ? esc(gameLabel(g)) : 'Игра') + '</b><div style="display:flex;gap:6px;align-items:center;"><span class="hint">' + d + '</span>' + btns + '</div></div><div style="font-size:14px;margin-top:4px;">' + pt + '</div>' + nt + '</div>';
+      return '<div class="card" style="cursor:pointer;" onclick="openViewMatch(' + m.id + ')"><div style="display:flex;justify-content:space-between;align-items:center;"><b>' + (g ? esc(gameLabel(g)) : 'Игра') + '</b><div style="display:flex;gap:6px;align-items:center;"><span class="hint">' + d + '</span>' + btns + '</div></div>' + modeLine + '<div style="font-size:14px;margin-top:6px;">' + pt + '</div>' + nt + '</div>';
     }).join('');
   }
 

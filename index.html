@@ -2363,7 +2363,7 @@
       var sel = document.getElementById('table-points-game');
       var noHint = document.getElementById('table-no-points-hint');
       var btn = trBox.querySelector('button');
-      var ptsGames = games.filter(function(g) { return g.win_type === 'points'; });
+      var ptsGames = games.filter(function(g) { return g.win_type === 'points' && getGameModes(g).indexOf('ffa') !== -1; });
       var prevVal = sel.value || document.getElementById('match-game').value;
       sel.innerHTML = '';
       if (!ptsGames.length) {
@@ -2393,6 +2393,7 @@
     });
 
     document.getElementById('match-game').value = gid;
+    checkState['p-check'].mode = 'ffa';
     renderCheck('p-check', preset);
     goTab('add');
   }
@@ -2645,11 +2646,6 @@
     { label: 'К3', name: 'Команда 3', color: '#22c55e' },
     { label: 'К4', name: 'Команда 4', color: '#eab308' }
   ];
-
-  var checkState = {
-    'p-check': { mode: 'ffa', teamCount: 2, teamScoreMode: 'player', coopWin: true, teamScores: { 1: '', 2: '', 3: '', 4: '' }, winTeams: {}, specTeams: {}, teamMembers: {} },
-    'em-players': { mode: 'ffa', teamCount: 2, teamScoreMode: 'player', coopWin: true, teamScores: { 1: '', 2: '', 3: '', 4: '' }, winTeams: {}, specTeams: {}, teamMembers: {} }
-  };
 
   var checkState = {
     'p-check': { mode: 'ffa', teamCount: 2, coopWin: true, teamScores: { 1: '', 2: '', 3: '', 4: '' }, winTeams: {}, specTeams: {}, teamMembers: {} },

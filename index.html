@@ -285,7 +285,7 @@
           <select id="table-points-game" style="margin-bottom:0;"></select>
           <button type="button" class="small" style="background:var(--btn);color:#fff;border-color:var(--btn);font-weight:600;" onclick="transferTableScores()">&#128229; В партию</button>
         </div>
-        <div id="table-no-points-hint" class="hint" style="display:none;">Добавьте игру с типом «Набор очков» во вкладке «Клуб» → «Настолки»</div>
+        <div id="table-no-points-hint" class="hint" style="display:none;">Добавьте игру с типом «Набор очков» через кнопку + во вкладке «Запись»</div>
       </div>
     </div>
 
@@ -333,7 +333,7 @@
       <select id="filter-game" onchange="renderBoard()"><option value="all">Все настольные игры</option></select>
       <select id="filter-mode" onchange="renderBoard()">
         <option value="all">Любой режим</option>
-        <option value="ffa">👤 Каждый за себя</option>
+        <option value="ffa">🗡️ Против всех</option>
         <option value="teams">⚔️ Команды</option>
       </select>
       <select id="board-roster" onchange="onRosterSelect('board')" style="display:none;"><option value="">Составы клуба...</option></select>
@@ -368,7 +368,7 @@
       <select id="hist-game" onchange="renderHist()"><option value="all">Все настольные игры</option></select>
       <select id="hist-mode" onchange="renderHist()">
         <option value="all">Любой режим</option>
-        <option value="ffa">👤 Каждый за себя</option>
+        <option value="ffa">🗡️ Против всех</option>
         <option value="teams">⚔️ Команды</option>
         <option value="coop">🤝 Кооператив</option>
       </select>
@@ -907,21 +907,6 @@
     init();
   }
 
-  async function syncOwnerStatus() {
-    if (!tg.user || String(chatId).indexOf('-') !== 0) return;
-    try {
-      var res = await fetch(SUPABASE_URL.trim() + '/functions/v1/tg-proxy', {
-        method: 'POST',
-        headers: { 'apikey': SUPABASE_KEY.trim(), 'Authorization': 'Bearer ' + SUPABASE_KEY.trim(), 'Content-Type': 'application/json' },
-        body: JSON.stringify({ action: 'getChatMember', chat_id: chatId, initData: getInitData() })
-      });
-      var data = await res.json();
-      if (data.ok && data.result && data.result.status === 'creator') {
-        await reload();
-      }
-    } catch (e) {}
-  }
-
   async function joinRoom(guestPass) {
     var res = await fetch(SUPABASE_URL.trim() + '/functions/v1/tg-proxy', {
       method: 'POST',
@@ -968,21 +953,6 @@
   function closePlayersManageModal() {
     cancelEditRoster();
     document.getElementById('players-manage-modal').classList.remove('open');
-  }
-
-  async function loadRoomSettings() {
-    try {
-      var rows = await api('room_settings?chat_id=eq.' + encodeURIComponent(chatId));
-      if (rows.length) {
-        var r = rows.at(0);
-        roomCfg.pinned_game_id = r.pinned_game_id || null;
-        roomCfg.rosters = Array.isArray(r.rosters) ? r.rosters : [];
-        roomCfg.pinned_roster_id = r.pinned_roster_id || null;
-        roomCfg.guest_password = r.guest_password || '';
-      } else {
-        roomCfg = { pinned_game_id: null, rosters: [], pinned_roster_id: null, guest_password: '' };
-      }
-    } catch (e) {}
   }
 
   async function upsertRoomSettings(patchObj) {
@@ -1568,10 +1538,10 @@
           return '<div class="wiz-opt' + (gwState.diff === o.k ? ' sel' : '') + '" onclick="gwState.diff=\'' + o.k + '\';renderGameWizard()">' +
             '<div><div class="wiz-opt-title">' + o.t + '</div><div class="wiz-opt-desc">' + o.d + '</div></div></div>';
         }).join('');
-      tip.innerHTML = '&#128161; Сложность определяет вес победы в режиме «По рейтингу» и позволяет фильтровать статистику по глубине игр.';
+      tip.innerHTML = '&#128161; Сложность определяет количество очков за победу в «Рейтинге» и позволяет фильтровать статистику по глубине игр.';
     } else if (curKey === 'modes') {
       var mList = [
-        { k: 'ffa', t: '👤 Против всех', d: 'Каждый игрок сам за себя (дуэли и компании)' },
+        { k: 'ffa', t: '🗡️ Против всех', d: 'Каждый игрок сам за себя (дуэли и компании)' },
         { k: 'teams', t: '⚔️ Команды', d: 'Битва команд (2×2, 2×2×2, 1 против всех)' },
         { k: 'coop', t: '🤝 Кооператив', d: 'Все игроки в одной команде против настолки' }
       ];
@@ -3113,7 +3083,7 @@
     }
 
     var list = presetParts ? players.filter(function(p) { return !p.is_archived || presetParts.some(function(x) { return x.player_id === p.id; }); }) : activePlayers();
-    if (!list.length) { box.innerHTML = '<p class="hint">Добавьте игроков во вкладке «Игроки»</p>'; return; }
+    if (!list.length) { box.innerHTML = '<p class="hint">Добавьте игроков во вкладке «Клуб»</p>'; return; }
 
     var head = document.createElement('div');
     head.style.cssText = 'display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;';
@@ -3602,24 +3572,25 @@
         var members = teamsMap[tKey];
         var tMeta = getGameTeamMeta(g, tNum);
         var isTeamWin = members[0].is_winner;
+        var isTeamSpec = members.some(function(s) { return s.is_special; });
+        var teamSpecTag = isTeamSpec ? (' (⚡ ' + (specCond || 'спец-условие') + ')') : '';
         var tPlace = members[0].place || 1;
         var mNames = members.map(function(s) {
           var p = players.find(function(x) { return x.id === s.player_id; });
           if (!p) return '';
           var m = mentionTgPlayer(p);
           if (isTeamWin) m = '<b>' + m + '</b>';
-          var specTag = s.is_special ? (' (⚡ ' + (specCond || 'спец-условие') + ')') : '';
           var pSc = (isPoints && members.length > 1 && members[0].score !== members[1].score) ? (' (' + s.score + ')') : '';
-          return m + pSc + specTag;
+          return m + pSc;
         }).filter(Boolean).join(', ');
 
         if (isPoints) {
           var isSharedScore = members.length > 1 && members.every(function(x) { return x.score === members[0].score; });
           var totalSc = isSharedScore ? (members[0].score || 0) : members.reduce(function(acc, x) { return acc + (x.score || 0); }, 0);
-          var headPts = placeMedal(tPlace) + ' ' + (isTeamWin ? '<b>' + esc(tMeta.name) + ' (' + pluralPts(totalSc) + ')</b>' : (esc(tMeta.name) + ' (' + pluralPts(totalSc) + ')'));
+          var headPts = placeMedal(tPlace) + ' ' + (isTeamWin ? '<b>' + esc(tMeta.name) + ' (' + pluralPts(totalSc) + ')</b>' : (esc(tMeta.name) + ' (' + pluralPts(totalSc) + ')')) + teamSpecTag;
           return headPts + '\n└ ' + mNames;
         }
-        var headWl = (isTeamWin ? '🏆 <b>' : '💀 ') + esc(tMeta.name) + (isTeamWin ? '</b>' : '');
+        var headWl = (isTeamWin ? '🏆 <b>' : '💀 ') + esc(tMeta.name) + (isTeamWin ? '</b>' : '') + teamSpecTag;
         return headWl + '\n└ ' + mNames;
       });
       txt += '\n<b>Итоги партии:</b>\n' + teamBlocks.join('\n');
@@ -3909,11 +3880,9 @@
       var byGame = {};
       var duos = {};
       var playerTeamStats = {};
-      var factionsByGame = {};
 
       tmMatches.forEach(function(m) {
         var mp = parts.filter(function(x) { return x.match_id === m.id; });
-        var mGame = games.find(function(x) { return x.id === m.game_id; });
         var byTeam = {};
         mp.forEach(function(x) {
           var t = x.team || 1;
@@ -3929,29 +3898,8 @@
         byGame[m.game_id].played++;
 
         Object.keys(byTeam).forEach(function(tKey) {
-          var tNum = Number(tKey);
           var mem = byTeam[tKey];
           var isW = mem.some(function(x) { return x.is_winner; });
-
-          if (mGame && mGame.team_cfg && Array.isArray(mGame.team_cfg.names)) {
-            var cName = String(mGame.team_cfg.names[tNum - 1] || '').trim();
-            if (cName) {
-              if (!factionsByGame[m.game_id]) {
-                factionsByGame[m.game_id] = { gid: m.game_id, totalPlayed: 0, sides: {} };
-              }
-              if (!factionsByGame[m.game_id].sides[tNum]) {
-                factionsByGame[m.game_id].sides[tNum] = {
-                  tNum: tNum,
-                  name: cName,
-                  played: 0,
-                  wins: 0,
-                  color: MATCH_TEAM_META[tNum] ? MATCH_TEAM_META[tNum].color : '#3b82f6'
-                };
-              }
-              factionsByGame[m.game_id].sides[tNum].played++;
-              if (isW) factionsByGame[m.game_id].sides[tNum].wins++;
-            }
-          }
 
           if (mem.length >= 2) {
             var sortedMem = mem.slice().sort(function(a, b) { return a.player_id - b.player_id; });
@@ -3971,10 +3919,6 @@
             }
           }
         });
-
-        if (factionsByGame[m.game_id]) {
-          factionsByGame[m.game_id].totalPlayed++;
-        }
       });
 
       var gSorted = Object.keys(byGame).map(function(k) { return byGame[k]; }).sort(function(a, b) { return b.played - a.played; });

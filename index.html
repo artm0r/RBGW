@@ -2939,7 +2939,7 @@
       st.teamCount = fixedTeamCnt || 2;
       st.teamScores = { 1: '', 2: '', 3: '', 4: '' };
       if (presetParts && presetParts.length) {
-        if (st.mode === 'coop') st.coopWin = Boolean(presetParts[0].is_winner);
+        if (st.mode === 'coop') st.coopWin = presetParts.some(function(x) { return Boolean(x.is_winner); });
         var maxT = fixedTeamCnt || 2;
         presetParts.forEach(function(x, idx) {
           var tm = x.team ? Number(x.team) : ((idx % st.teamCount) + 1);

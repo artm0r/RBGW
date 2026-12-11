@@ -135,6 +135,11 @@
     .filter-drawer { display: none; background: var(--sec); border-radius: 14px; padding: 12px; margin-bottom: 10px; }
     .filter-drawer.open { display: block; }
     .filter-block { margin-bottom: 10px; }
+    .coop-acc-box { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--brd); display: flex; flex-direction: column; gap: 6px; text-align: left; }
+    .coop-p-item { background: var(--bg); border-radius: 9px; padding: 7px 10px; }
+    .coop-p-top { display: flex; justify-content: space-between; align-items: center; font-size: 13px; margin-bottom: 4px; }
+    .coop-bar-bg { height: 4px; border-radius: 3px; background: var(--sec); overflow: hidden; }
+    .coop-bar-fill { height: 100%; border-radius: 3px; transition: width 0.25s ease; }
   </style>
 
 </head>
@@ -3630,7 +3635,7 @@
     var box = document.getElementById('board-list');
 
     if (boardMode === 'coop') {
-      if (!window.coopBoardSubtab) window.coopBoardSubtab = 'games';
+      if (!window.coopExpanded) window.coopExpanded = {};
       updateFilterBtn('board', (sf !== 'all' ? 1 : 0) + (df !== 'all' ? 1 : 0) + (gf !== 'all' ? 1 : 0) + (selArr.length ? 1 : 0));
       var cm = matches.filter(function(m) {
         return (m.game_mode || 'ffa') === 'coop' && matchSeasonFilter(m.played_at, sf) && matchDiffFilter(m.game_id, df) && (gf === 'all' || String(m.game_id) === gf) && matchPlayersFilter(m.id, selArr, compMode.board);
@@ -3646,7 +3651,7 @@
         var mp = parts.filter(function(x) { return x.match_id === m.id; });
         var clubWon = mp.some(function(x) { return x.is_winner; });
         if (clubWon) totalClubWins++; else totalGameWins++;
-        if (!byGame[m.game_id]) byGame[m.game_id] = { gid: m.game_id, played: 0, clubWins: 0, gameWins: 0 };
+        if (!byGame[m.game_id]) byGame[m.game_id] = { gid: m.game_id, played: 0, clubWins: 0, gameWins: 0, players: {} };
         byGame[m.game_id].played++;
         if (clubWon) byGame[m.game_id].clubWins++; else byGame[m.game_id].gameWins++;
 
@@ -3654,83 +3659,82 @@
           if (!byPlayer[x.player_id]) byPlayer[x.player_id] = { pid: x.player_id, played: 0, wins: 0 };
           byPlayer[x.player_id].played++;
           if (x.is_winner) byPlayer[x.player_id].wins++;
+
+          if (!byGame[m.game_id].players[x.player_id]) byGame[m.game_id].players[x.player_id] = { pid: x.player_id, played: 0, wins: 0 };
+          byGame[m.game_id].players[x.player_id].played++;
+          if (x.is_winner) byGame[m.game_id].players[x.player_id].wins++;
         });
       });
 
+      function buildCoopPlayersHtml(pMap) {
+        var list = Object.keys(pMap).map(function(k) { return pMap[k]; }).sort(function(a, b) {
+          return b.wins - a.wins || b.played - a.played;
+        });
+        if (!list.length) return '';
+        return '<div class="coop-acc-box">' +
+          '<div class="hint" style="font-weight:600;">Участники:</div>' +
+          list.map(function(rec) {
+            var pl = players.find(function(x) { return x.id === rec.pid; });
+            var pName = pl ? esc((pl.avatar || '🎲') + ' ' + pl.name) : 'Игрок';
+            var pWr = rec.played ? Math.round((rec.wins / rec.played) * 100) : 0;
+            var barCol = pWr >= 51 ? '#22c55e' : (pWr <= 49 ? '#ef4444' : 'var(--hint)');
+            return '<div class="coop-p-item">' +
+              '<div class="coop-p-top">' +
+                '<span>' + pName + '</span>' +
+                '<span><b>' + rec.wins + ' из ' + rec.played + '</b> <span class="hint">&bull; ' + pWr + '%</span></span>' +
+              '</div>' +
+              '<div class="coop-bar-bg"><div class="coop-bar-fill" style="width:' + pWr + '%;background:' + barCol + ';"></div></div>' +
+            '</div>';
+          }).join('') +
+        '</div>';
+      }
+
       var totalWr = Math.round((totalClubWins / cm.length) * 100);
       var wrColor = totalWr >= 51 ? '#22c55e' : (totalWr <= 49 ? '#ef4444' : 'var(--hint)');
-      var summaryHtml = '<div class="card" style="text-align:center;">' +
-        '<div class="hint" style="margin-bottom:6px;font-weight:600;">&#129309; Клуб против настолок</div>' +
+      var sumOpen = Boolean(window.coopExpanded.summary);
+      var summaryHtml = '<div class="card" style="text-align:center;cursor:pointer;" onclick="window.coopExpanded.summary=!window.coopExpanded.summary;renderBoard();">' +
+        '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">' +
+          '<span style="width:16px;"></span>' +
+          '<span class="hint" style="font-weight:600;">&#129309; Клуб против настолок</span>' +
+          '<span class="hint" style="width:16px;text-align:right;">' + (sumOpen ? '&#9652;' : '&#9662;') + '</span>' +
+        '</div>' +
         '<div style="font-size:24px;font-weight:800;margin-bottom:8px;">&#127942; ' + totalClubWins + ' : ' + totalGameWins + ' &#128128;</div>' +
         '<div style="display:flex;justify-content:center;gap:6px;flex-wrap:wrap;">' +
           '<span class="badge">Партий: ' + cm.length + '</span>' +
           '<span class="badge" style="color:' + wrColor + ';">Побед клуба: ' + totalWr + '%</span>' +
         '</div>' +
+        (sumOpen ? buildCoopPlayersHtml(byPlayer) : '') +
       '</div>';
 
-      var subAct = 'flex:1;background:var(--btn);color:#fff;border-color:var(--btn);';
-      var subNorm = 'flex:1;';
-      var subSwitchHtml = '<div style="display:flex;gap:6px;margin-bottom:10px;">' +
-        '<button type="button" class="small" style="' + (window.coopBoardSubtab === 'games' ? subAct : subNorm) + '" onclick="window.coopBoardSubtab=\'games\';renderBoard();">&#127922; По играм</button>' +
-        '<button type="button" class="small" style="' + (window.coopBoardSubtab === 'players' ? subAct : subNorm) + '" onclick="window.coopBoardSubtab=\'players\';renderBoard();">&#128101; По игрокам</button>' +
-      '</div>';
-
-      var listHtml = '';
-      if (window.coopBoardSubtab === 'games') {
-        listHtml = Object.keys(byGame).map(function(k) { return byGame[k]; }).sort(function(a, b) {
-          return b.played - a.played || b.clubWins - a.clubWins;
-        }).map(function(st) {
-          var g = games.find(function(x) { return x.id === st.gid; });
-          var gTitle = g ? esc(gameLabel(g)) : 'Игра';
-          var wr = Math.round((st.clubWins / st.played) * 100);
-          var statusTag = '';
-          if (st.clubWins > st.gameWins) {
-            statusTag = '<span class="hint" style="color:#22c55e;font-weight:600;">&#127942; Покорена</span>';
-          } else if (st.clubWins === st.gameWins) {
-            statusTag = '<span class="hint" style="color:var(--hint);font-weight:600;">&#9876;&#65039; Ничья</span>';
-          } else {
-            statusTag = '<span class="hint" style="color:#ef4444;font-weight:600;">&#128128; Не покорена</span>';
-          }
-          return '<div class="row">' +
+      var gameRows = Object.keys(byGame).map(function(k) { return byGame[k]; }).sort(function(a, b) {
+        return b.played - a.played || b.clubWins - a.clubWins;
+      }).map(function(st) {
+        var g = games.find(function(x) { return x.id === st.gid; });
+        var gTitle = g ? esc(gameLabel(g)) : 'Игра';
+        var wr = Math.round((st.clubWins / st.played) * 100);
+        var gOpen = Boolean(window.coopExpanded['g_' + st.gid]);
+        var statusTag = '';
+        if (st.clubWins > st.gameWins) {
+          statusTag = '<span class="hint" style="color:#22c55e;font-weight:600;">&#127942; Покорена</span>';
+        } else if (st.clubWins === st.gameWins) {
+          statusTag = '<span class="hint" style="color:var(--hint);font-weight:600;">&#9876;&#65039; Ничья</span>';
+        } else {
+          statusTag = '<span class="hint" style="color:#ef4444;font-weight:600;">&#128128; Не покорена</span>';
+        }
+        return '<div class="card" style="cursor:pointer;" onclick="window.coopExpanded[\'g_' + st.gid + '\']=!window.coopExpanded[\'g_' + st.gid + '\'];renderBoard();">' +
+          '<div style="display:flex;align-items:center;justify-content:space-between;">' +
             '<div style="min-width:0;padding-right:8px;"><b>' + gTitle + '</b><div style="margin-top:2px;">' + statusTag + '</div></div>' +
-            '<div style="display:flex;gap:6px;flex-shrink:0;">' +
+            '<div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">' +
               '<span class="badge">' + st.clubWins + ' : ' + st.gameWins + '</span>' +
               '<span class="badge">' + wr + '%</span>' +
+              '<span class="hint" style="margin-left:2px;">' + (gOpen ? '&#9652;' : '&#9662;') + '</span>' +
             '</div>' +
-          '</div>';
-        }).join('');
-      } else {
-        var targetP = selArr.length > 0 ? activePlayers().filter(function(p) { return selectedBoardPlayers.has(p.id); }) : activePlayers();
-        var pStats = targetP.map(function(p) {
-          var rec = byPlayer[p.id] || { played: 0, wins: 0 };
-          return {
-            name: p.name,
-            avatar: p.avatar || '🎲',
-            played: rec.played,
-            wins: rec.wins,
-            wr: rec.played ? Math.round((rec.wins / rec.played) * 100) : 0
-          };
-        }).filter(function(x) { return x.played > 0 || selArr.length > 0; }).sort(function(a, b) {
-          return b.wins - a.wins || b.wr - a.wr || b.played - a.played;
-        });
+          '</div>' +
+          (gOpen ? buildCoopPlayersHtml(st.players) : '') +
+        '</div>';
+      }).join('');
 
-        if (!pStats.length) {
-          listHtml = '<div class="card">Нет данных по игрокам.</div>';
-        } else {
-          listHtml = pStats.map(function(s, i) {
-            return '<div class="row">' +
-              '<div><b>#' + (i + 1) + ' ' + esc(s.avatar) + ' ' + esc(s.name) + '</b></div>' +
-              '<div style="display:flex;gap:6px;">' +
-                '<span class="badge">Побед: ' + s.wins + '</span>' +
-                '<span class="badge">Игр: ' + s.played + '</span>' +
-                '<span class="badge">' + s.wr + '%</span>' +
-              '</div>' +
-            '</div>';
-          }).join('');
-        }
-      }
-
-      box.innerHTML = summaryHtml + subSwitchHtml + listHtml;
+      box.innerHTML = summaryHtml + gameRows;
       return;
     }
 

@@ -1732,7 +1732,25 @@
     if (!confirm('Удалить игру «' + (g ? g.name : '') + '» и все связанные с ней партии (' + cnt + ')?')) return;
     await api('matches?game_id=eq.' + gid, 'DELETE');
     await api('games?id=eq.' + gid, 'DELETE');
-    await reload(); await checkAchs(true);
+    var removedMatchIds = new Set(matches.filter(function(m) { return m.game_id === gid; }).map(function(m) { return m.id; }));
+    matches = matches.filter(function(m) { return m.game_id !== gid; });
+    parts = parts.filter(function(mp) { return !removedMatchIds.has(mp.match_id); });
+    games = games.filter(function(x) { return x.id !== gid; });
+    var mg = document.getElementById('match-game');
+    mg.innerHTML = '';
+    if (games.length) {
+      games.forEach(function(gm) { mg.add(new Option(gameLabel(gm), gm.id)); });
+    } else {
+      mg.add(new Option('Добавьте игру во вкладке Клуб', ''));
+    }
+    fillFilterGames('board');
+    fillFilterGames('hist');
+    renderGamesList();
+    renderBoard();
+    renderHist();
+    renderPlayersTab();
+    renderCheck();
+    checkAchs(true);
   }
 
   function switchPlayerTab(tab) {
@@ -3605,7 +3623,7 @@
     }
     var tags = [];
     if (g && toTag(g.name)) tags.push(toTag(g.name));
-    winList.forEach(function(p) { var t = toTag(p); if (t) tags.push(t); });
+    winList.forEach(function(p) { var t = toTag(p.name); if (t) tags.push(t); });
     if (tags.length) txt += '\n\n' + tags.join(' ');
     try {
       var res = await fetch(SUPABASE_URL.trim() + '/functions/v1/tg-proxy', {
@@ -4482,15 +4500,40 @@
         updated_by: editorName || null
       });
       await api('match_participants?match_id=eq.' + editingMatchId, 'DELETE');
-      await api('match_participants', 'POST', sel.map(function(s) {
+      var newParts = await api('match_participants', 'POST', sel.map(function(s) {
         return { match_id: editingMatchId, player_id: s.player_id, is_winner: s.is_winner, score: s.score, place: s.place, is_special: s.is_special, team: s.team };
       }));
+      var mObj = matches.find(function(x) { return x.id === editingMatchId; });
+      if (mObj) {
+        mObj.game_id = Number(gid);
+        mObj.game_mode = mode;
+        mObj.played_at = new Date(document.getElementById('em-date').value).toISOString();
+        mObj.notes = document.getElementById('em-notes').value.trim() || null;
+        mObj.updated_at = new Date().toISOString();
+        mObj.updated_by = editorName || null;
+      }
+      matches.sort(function(a, b) { return new Date(b.played_at) - new Date(a.played_at); });
+      parts = parts.filter(function(mp) { return mp.match_id !== editingMatchId; }).concat(newParts || []);
       document.getElementById('edit-match-modal').classList.remove('open');
-      await reload(); await checkAchs(true);
+      renderBoard();
+      renderHist();
+      renderPlayersTab();
+      renderGamesList();
+      checkAchs(true);
     } catch (e) { alert('Ошибка: ' + e.message); } finally { btn.disabled = false; }
   }
 
-  async function delMatch(id) { if (!isStaff() || !confirm('Удалить партию?')) return; await api('matches?id=eq.' + id, 'DELETE'); await reload(); await checkAchs(true); }
+  async function delMatch(id) {
+    if (!isStaff() || !confirm('Удалить партию?')) return;
+    await api('matches?id=eq.' + id, 'DELETE');
+    matches = matches.filter(function(m) { return m.id !== id; });
+    parts = parts.filter(function(mp) { return mp.match_id !== id; });
+    renderBoard();
+    renderHist();
+    renderPlayersTab();
+    renderGamesList();
+    checkAchs(true);
+  }
 
   function renderPlayersTab() {
     var box = document.getElementById('players-list'), staff = isStaff(), me = mePlayer();

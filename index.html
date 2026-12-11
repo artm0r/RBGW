@@ -382,14 +382,14 @@
   <div id="tab-players" class="tab">
     <div class="tab-head">
       <h2>&#127984; Клуб</h2>
-      <button type="button" class="small" id="club-add-game-btn" style="background:var(--btn);color:#fff;border-color:var(--btn);font-weight:600;" onclick="openGameWizard(null)">+ Добавить</button>
-      <button type="button" class="small" id="players-manage-btn" style="display:none;" onclick="openPlayersManageModal()">&#9881;&#65039; Управление</button>
+      <button type="button" class="small" id="players-manage-btn" onclick="openPlayersManageModal()">&#9881;&#65039; Управление</button>
     </div>
     <div style="display:flex;gap:6px;margin-bottom:10px;">
       <button type="button" class="small" id="btn-club-games" onclick="setClubSubtab('games')" style="flex:1;background:var(--btn);color:#fff;border-color:var(--btn);">&#127922; Настолки</button>
       <button type="button" class="small" id="btn-club-players" onclick="setClubSubtab('players')" style="flex:1;">&#128101; Игроки</button>
     </div>
     <div id="club-sub-games">
+      <button type="button" class="small" id="club-add-game-btn" style="width:100%;padding:10px;margin-bottom:10px;background:var(--btn);color:#fff;border-color:var(--btn);font-weight:600;" onclick="openGameWizard(null)">+ Добавить настольную игру</button>
       <div id="games-manage-list"></div>
     </div>
     <div id="club-sub-players" style="display:none;">
@@ -409,7 +409,7 @@
       <!-- Вкладки -->
       <div class="modal-tabs">
         <div class="modal-tab active" id="tab-btn-regular" onclick="switchPlayerTab('regular')">Обычные</div>
-        <div class="modal-tab" id="tab-btn-season" onclick="switchPlayerTab('season')">Сезонные</div>
+        <div class="modal-tab" id="tab-btn-season" onclick="switchPlayerTab('season')">Особые</div>
       </div>
       
       <!-- Вкладка обычных достижений -->
@@ -1322,9 +1322,7 @@
 
   function updateClubHeaderBtn() {
     var manageBtn = document.getElementById('players-manage-btn');
-    var addGameBtn = document.getElementById('club-add-game-btn');
-    if (manageBtn) manageBtn.style.display = clubSubtab === 'players' ? 'inline-block' : 'none';
-    if (addGameBtn) addGameBtn.style.display = clubSubtab === 'games' ? 'inline-block' : 'none';
+    if (manageBtn) manageBtn.style.display = 'inline-block';
   }
 
   function setClubSubtab(sub) {
@@ -3871,7 +3869,7 @@
 
     box.innerHTML = list.map(function(p) {
       var st = calcStats(p.id);
-      var seasonCount = achs.filter(function(a) { return a.player_id === p.id && a.achievement_code.startsWith('season_'); }).length;
+      var seasonCount = achs.filter(function(a) { return a.player_id === p.id && a.achievement_code.startsWith('season_') && !a.achievement_code.startsWith('season_custom_'); }).length;
 
       var opened = 0;
       ACHS.forEach(function(a) {
@@ -3984,7 +3982,7 @@
     var seasonAchs = achs.filter(function(a) { return a.player_id === pid && a.achievement_code.startsWith('season_'); });
     var sHtml = '';
     if (!seasonAchs.length) {
-      sHtml = '<p class="hint" style="text-align:center;padding:20px 0;">Пока нет выигранных сезонов</p>';
+      sHtml = '<p class="hint" style="text-align:center;padding:20px 0;">Пока нет особых достижений</p>';
     } else {
       seasonAchs.sort(function(a, b) { return b.achievement_code.localeCompare(a.achievement_code); });
       seasonAchs.forEach(function(a) {
@@ -4023,7 +4021,7 @@
     document.getElementById('m-season-list').innerHTML = sHtml;
 
     var seasonTabBtn = document.getElementById('tab-btn-season');
-    seasonTabBtn.textContent = 'Сезонные (' + seasonAchs.length + ')';
+    seasonTabBtn.textContent = 'Особые (' + seasonAchs.length + ')';
     seasonTabBtn.classList.toggle('has-season', seasonAchs.length > 0);
 
     switchPlayerTab('regular');

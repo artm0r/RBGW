@@ -496,6 +496,7 @@
       <div id="gw-tip" class="wiz-tip"></div>
       <div style="display:flex;gap:8px;margin-top:12px;">
         <button type="button" class="small" id="gw-back-btn" style="flex:1;padding:11px;font-weight:600;" onclick="wizStepBack()">&larr; Назад</button>
+        <button type="button" class="primary" id="gw-save-now-btn" style="display:none;flex:3;padding:11px;font-size:15px;" onclick="wizSaveNow()">&#9989; Сохранить</button>
         <button type="button" class="primary" id="gw-next-btn" style="flex:2;padding:11px;font-size:15px;" onclick="wizStepNext()">Далее &rarr;</button>
       </div>
     </div>
@@ -1498,9 +1499,35 @@
     }).join('');
 
     var backBtn = document.getElementById('gw-back-btn');
+    var saveNowBtn = document.getElementById('gw-save-now-btn');
     var nextBtn = document.getElementById('gw-next-btn');
-    backBtn.style.display = gwState.stepIdx === 0 ? 'none' : 'block';
-    nextBtn.textContent = (gwState.stepIdx === total - 1) ? '✅ Сохранить игру' : 'Далее →';
+    var isEdit = Boolean(gwState.editId);
+
+    if (isEdit) {
+      backBtn.style.display = gwState.stepIdx === 0 ? 'none' : 'block';
+      backBtn.style.flex = '1';
+      backBtn.innerHTML = '&larr;';
+
+      saveNowBtn.style.display = 'block';
+      saveNowBtn.disabled = false;
+      saveNowBtn.innerHTML = '&#9989; Сохранить';
+
+      nextBtn.style.display = gwState.stepIdx === total - 1 ? 'none' : 'block';
+      nextBtn.className = 'small';
+      nextBtn.style.cssText = 'flex:1;padding:11px;font-weight:600;';
+      nextBtn.innerHTML = '&rarr;';
+    } else {
+      backBtn.style.display = gwState.stepIdx === 0 ? 'none' : 'block';
+      backBtn.style.flex = '1';
+      backBtn.innerHTML = '&larr; Назад';
+
+      saveNowBtn.style.display = 'none';
+
+      nextBtn.style.display = 'block';
+      nextBtn.className = 'primary';
+      nextBtn.style.cssText = 'flex:2;padding:11px;font-size:15px;';
+      nextBtn.textContent = (gwState.stepIdx === total - 1) ? '✅ Сохранить игру' : 'Далее →';
+    }
 
     var body = document.getElementById('gw-body');
     var tip = document.getElementById('gw-tip');
@@ -1597,7 +1624,7 @@
     }
   }
 
-  async function wizStepNext() {
+  function wizStepNext() {
     var steps = getWizSteps();
     var curKey = steps[gwState.stepIdx];
     if (curKey === 'name' && !gwState.name.trim()) return alert('Введите название игры!');
@@ -1608,16 +1635,26 @@
       renderGameWizard();
       return;
     }
+    wizSaveNow();
+  }
 
+  async function wizSaveNow() {
+    if (!gwState.name.trim()) return alert('Введите название игры!');
     var allModes = [gwState.primaryMode].concat(gwState.extraModes);
-    var hasTeams = allModes.indexOf('teams') !== -1;
     var onlyCoop = allModes.length === 1 && allModes[0] === 'coop';
+    if (!onlyCoop && gwState.hasSpec && !gwState.specCond.trim()) {
+      return alert('Введите название спец-условия!');
+    }
+
+    var hasTeams = allModes.indexOf('teams') !== -1;
     var teamCfg = hasTeams ? { count: gwState.teamCount, names: gwState.teamNames.map(function(s) { return String(s || '').trim(); }) } : null;
     var finalWinType = onlyCoop ? 'win_loss' : gwState.winType;
     var finalSpec = (!onlyCoop && gwState.hasSpec) ? gwState.specCond.trim() : null;
 
-    var btn = document.getElementById('gw-next-btn');
-    btn.disabled = true; btn.textContent = 'Сохранение...';
+    var activeBtn = gwState.editId ? document.getElementById('gw-save-now-btn') : document.getElementById('gw-next-btn');
+    var prevTxt = activeBtn.textContent;
+    activeBtn.disabled = true;
+    activeBtn.textContent = 'Сохранение...';
     try {
       var payload = {
         name: gwState.name.trim(),
@@ -1644,8 +1681,8 @@
     } catch (e) {
       alert('Ошибка: ' + e.message);
     } finally {
-      btn.disabled = false;
-      btn.textContent = '✅ Сохранить игру';
+      activeBtn.disabled = false;
+      activeBtn.textContent = prevTxt;
     }
   }
 
@@ -3837,51 +3874,53 @@
       var mType = m.game_mode || 'ffa';
       var hasScores = g && g.win_type === 'points' && mp.some(function(x) { return x.score != null; });
       var d = new Date(m.played_at).toLocaleDateString('ru-RU', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
-      var modeTag = mType === 'teams' ? ' <span class="hint" style="font-weight:600;">⚔️</span>' : (mType === 'coop' ? ' <span class="hint" style="font-weight:600;">🤝</span>' : '');
       var pt = '';
       if (mType === 'coop') {
         var isCoopWin = mp.some(function(x) { return x.is_winner; });
         var names = mp.map(function(x) {
           var pl = players.find(function(p) { return p.id === x.player_id; });
-          return pl ? (esc(pl.name) + (x.is_special ? ' ⚡' : '')) : '';
+          return pl ? esc(pl.name) : '';
         }).filter(Boolean).join(', ');
-        pt = (isCoopWin ? '<b>&#127942; Победа над игрой:</b> ' : '<span style="color:#ef4444;font-weight:600;">&#128128; Поражение:</span> ') + names;
+        pt = (isCoopWin ? '<span style="color:#22c55e;font-weight:700;">Победа команды:</span> ' : '<span style="color:#ef4444;font-weight:700;">Поражение от игры:</span> ') + names;
       } else if (mType === 'teams') {
         var tMap = {};
         mp.forEach(function(x) { var t = x.team || 1; if (!tMap[t]) tMap[t] = []; tMap[t].push(x); });
-        pt = Object.keys(tMap).map(function(tKey) {
+        var sortedTeams = Object.keys(tMap).sort(function(a, b) {
+          var wa = tMap[a][0].is_winner ? 1 : 0;
+          var wb = tMap[b][0].is_winner ? 1 : 0;
+          if (wa !== wb) return wb - wa;
+          return (tMap[a][0].place || 9) - (tMap[b][0].place || 9);
+        });
+        pt = sortedTeams.map(function(tKey) {
           var tNum = Number(tKey), mem = tMap[tKey], tMeta = getGameTeamMeta(g, tNum);
           var isW = mem[0].is_winner;
           var nms = mem.map(function(x) { var pl = players.find(function(p) { return p.id === x.player_id; }); return pl ? esc(pl.name) : ''; }).filter(Boolean).join(', ');
           if (hasScores) {
             var isSh = mem.length > 1 && mem.every(function(x) { return x.score === mem[0].score; });
             var sc = isSh ? (mem[0].score || 0) : mem.reduce(function(a, x) { return a + (x.score || 0); }, 0);
-            var line = placeMedal(mem[0].place || 1) + ' ' + tMeta.label + ' (' + sc + '): ' + nms;
-            return isW ? '<b>' + line + '</b>' : line;
+            var headPts = esc(tMeta.label) + ' (' + sc + '):';
+            return (isW ? '<b>' + headPts + '</b> ' : headPts + ' ') + nms;
           }
-          var lineWl = (isW ? '&#127942; ' : '') + tMeta.label + ': ' + nms;
-          return isW ? '<b>' + lineWl + '</b>' : lineWl;
+          var headWl = isW ? ('<b>Победа ' + esc(tMeta.label) + ':</b> ') : (esc(tMeta.label) + ': ');
+          return headWl + nms;
         }).join(' &bull; ');
       } else if (hasScores) {
         pt = mp.map(function(x) {
           var pl = players.find(function(p) { return p.id === x.player_id; });
           var nm = pl ? esc(pl.name) : '';
-          var med = placeMedal(x.place || 4);
           var sc = x.score != null ? (' (' + x.score + ')') : '';
-          var sp = x.is_special ? ' ⚡' : '';
-          return x.is_winner ? '<b>' + med + ' ' + nm + sc + sp + '</b>' : (med + ' ' + nm + sc + sp);
+          return x.is_winner ? '<b>' + nm + sc + '</b>' : (nm + sc);
         }).join(', ');
       } else {
         pt = mp.map(function(x) {
           var pl = players.find(function(p) { return p.id === x.player_id; });
           var nm = pl ? esc(pl.name) : '';
-          var sp = x.is_special ? ' ⚡' : '';
-          return x.is_winner ? '<b>&#127942; ' + nm + sp + '</b>' : nm;
+          return x.is_winner ? '<b>' + nm + '</b>' : nm;
         }).join(', ');
       }
-      var nt = m.notes ? '<div class="hint" style="margin-top:6px;font-style:italic;">&#128221; ' + esc(m.notes) + '</div>' : '';
+      var nt = m.notes ? '<div class="hint" style="margin-top:6px;font-style:italic;">' + esc(m.notes) + '</div>' : '';
       var btns = staff ? ('<button type="button" class="small" onclick="event.stopPropagation();openEditMatch(' + m.id + ')">&#9999;&#65039;</button><button type="button" class="small" style="color:red;" onclick="event.stopPropagation();delMatch(' + m.id + ')">&#128465;</button>') : '';
-      return '<div class="card" style="cursor:pointer;" onclick="openViewMatch(' + m.id + ')"><div style="display:flex;justify-content:space-between;align-items:center;"><b>' + (g ? esc(gameLabel(g)) : 'Игра') + modeTag + '</b><div style="display:flex;gap:6px;align-items:center;"><span class="hint">' + d + '</span>' + btns + '</div></div><div style="font-size:14px;margin-top:4px;">' + pt + '</div>' + nt + '</div>';
+      return '<div class="card" style="cursor:pointer;" onclick="openViewMatch(' + m.id + ')"><div style="display:flex;justify-content:space-between;align-items:center;"><b>' + (g ? esc(gameLabel(g)) : 'Игра') + '</b><div style="display:flex;gap:6px;align-items:center;"><span class="hint">' + d + '</span>' + btns + '</div></div><div style="font-size:14px;margin-top:4px;">' + pt + '</div>' + nt + '</div>';
     }).join('');
   }
 

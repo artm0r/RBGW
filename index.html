@@ -304,8 +304,8 @@
       <button type="button" class="small filter-btn" id="board-filter-btn" onclick="toggleFilterDrawer('board')">&#127899;&#65039; Фильтры</button>
     </div>
     <div style="display:flex;gap:6px;margin-bottom:10px;">
-      <button type="button" class="small" id="btn-board-wins" onclick="setBoardMode('wins')" style="flex:1;padding:6px 4px;background:var(--btn);color:#fff;border-color:var(--btn);">&#127942; Победам</button>
-      <button type="button" class="small" id="btn-board-rating" onclick="setBoardMode('rating')" style="flex:1;padding:6px 4px;">&#11088; Рейтингу</button>
+      <button type="button" class="small" id="btn-board-wins" onclick="setBoardMode('wins')" style="flex:1;padding:6px 4px;background:var(--btn);color:#fff;border-color:var(--btn);">&#127942; Победы</button>
+      <button type="button" class="small" id="btn-board-rating" onclick="setBoardMode('rating')" style="flex:1;padding:6px 4px;">&#11088; Рейтинг</button>
       <button type="button" class="small" id="btn-board-coop" onclick="setBoardMode('coop')" style="flex:1;padding:6px 4px;">&#129309; Кооператив</button>
     </div>
     <div id="board-filter-drawer" class="filter-drawer">
@@ -3630,6 +3630,7 @@
     var box = document.getElementById('board-list');
 
     if (boardMode === 'coop') {
+      if (!window.coopBoardSubtab) window.coopBoardSubtab = 'games';
       updateFilterBtn('board', (sf !== 'all' ? 1 : 0) + (df !== 'all' ? 1 : 0) + (gf !== 'all' ? 1 : 0) + (selArr.length ? 1 : 0));
       var cm = matches.filter(function(m) {
         return (m.game_mode || 'ffa') === 'coop' && matchSeasonFilter(m.played_at, sf) && matchDiffFilter(m.game_id, df) && (gf === 'all' || String(m.game_id) === gf) && matchPlayersFilter(m.id, selArr, compMode.board);
@@ -3640,7 +3641,7 @@
       }
 
       var totalClubWins = 0, totalGameWins = 0;
-      var byGame = {};
+      var byGame = {}, byPlayer = {};
       cm.forEach(function(m) {
         var mp = parts.filter(function(x) { return x.match_id === m.id; });
         var clubWon = mp.some(function(x) { return x.is_winner; });
@@ -3648,37 +3649,88 @@
         if (!byGame[m.game_id]) byGame[m.game_id] = { gid: m.game_id, played: 0, clubWins: 0, gameWins: 0 };
         byGame[m.game_id].played++;
         if (clubWon) byGame[m.game_id].clubWins++; else byGame[m.game_id].gameWins++;
+
+        mp.forEach(function(x) {
+          if (!byPlayer[x.player_id]) byPlayer[x.player_id] = { pid: x.player_id, played: 0, wins: 0 };
+          byPlayer[x.player_id].played++;
+          if (x.is_winner) byPlayer[x.player_id].wins++;
+        });
       });
 
       var totalWr = Math.round((totalClubWins / cm.length) * 100);
+      var wrColor = totalWr >= 51 ? '#22c55e' : (totalWr <= 49 ? '#ef4444' : 'var(--hint)');
       var summaryHtml = '<div class="card" style="text-align:center;">' +
         '<div class="hint" style="margin-bottom:6px;font-weight:600;">&#129309; Клуб против настолок</div>' +
         '<div style="font-size:24px;font-weight:800;margin-bottom:8px;">&#127942; ' + totalClubWins + ' : ' + totalGameWins + ' &#128128;</div>' +
         '<div style="display:flex;justify-content:center;gap:6px;flex-wrap:wrap;">' +
           '<span class="badge">Партий: ' + cm.length + '</span>' +
-          '<span class="badge" style="color:#22c55e;">Побед клуба: ' + totalWr + '%</span>' +
+          '<span class="badge" style="color:' + wrColor + ';">Побед клуба: ' + totalWr + '%</span>' +
         '</div>' +
       '</div>';
 
-      var gameRows = Object.keys(byGame).map(function(k) { return byGame[k]; }).sort(function(a, b) {
-        return b.played - a.played || b.clubWins - a.clubWins;
-      }).map(function(st) {
-        var g = games.find(function(x) { return x.id === st.gid; });
-        var gTitle = g ? esc(gameLabel(g)) : 'Игра';
-        var wr = Math.round((st.clubWins / st.played) * 100);
-        var statusTag = st.clubWins > 0
-          ? '<span class="hint" style="color:#22c55e;font-weight:600;">&#127942; Покорена</span>'
-          : '<span class="hint" style="color:#ef4444;font-weight:600;">&#128128; Не покорена</span>';
-        return '<div class="row">' +
-          '<div style="min-width:0;padding-right:8px;"><b>' + gTitle + '</b><div style="margin-top:2px;">' + statusTag + '</div></div>' +
-          '<div style="display:flex;gap:6px;flex-shrink:0;">' +
-            '<span class="badge">' + st.clubWins + ' : ' + st.gameWins + '</span>' +
-            '<span class="badge">' + wr + '%</span>' +
-          '</div>' +
-        '</div>';
-      }).join('');
+      var subAct = 'flex:1;background:var(--btn);color:#fff;border-color:var(--btn);';
+      var subNorm = 'flex:1;';
+      var subSwitchHtml = '<div style="display:flex;gap:6px;margin-bottom:10px;">' +
+        '<button type="button" class="small" style="' + (window.coopBoardSubtab === 'games' ? subAct : subNorm) + '" onclick="window.coopBoardSubtab=\'games\';renderBoard();">&#127922; По играм</button>' +
+        '<button type="button" class="small" style="' + (window.coopBoardSubtab === 'players' ? subAct : subNorm) + '" onclick="window.coopBoardSubtab=\'players\';renderBoard();">&#128101; По игрокам</button>' +
+      '</div>';
 
-      box.innerHTML = summaryHtml + gameRows;
+      var listHtml = '';
+      if (window.coopBoardSubtab === 'games') {
+        listHtml = Object.keys(byGame).map(function(k) { return byGame[k]; }).sort(function(a, b) {
+          return b.played - a.played || b.clubWins - a.clubWins;
+        }).map(function(st) {
+          var g = games.find(function(x) { return x.id === st.gid; });
+          var gTitle = g ? esc(gameLabel(g)) : 'Игра';
+          var wr = Math.round((st.clubWins / st.played) * 100);
+          var statusTag = '';
+          if (st.clubWins > st.gameWins) {
+            statusTag = '<span class="hint" style="color:#22c55e;font-weight:600;">&#127942; Покорена</span>';
+          } else if (st.clubWins === st.gameWins) {
+            statusTag = '<span class="hint" style="color:var(--hint);font-weight:600;">&#9876;&#65039; Ничья</span>';
+          } else {
+            statusTag = '<span class="hint" style="color:#ef4444;font-weight:600;">&#128128; Не покорена</span>';
+          }
+          return '<div class="row">' +
+            '<div style="min-width:0;padding-right:8px;"><b>' + gTitle + '</b><div style="margin-top:2px;">' + statusTag + '</div></div>' +
+            '<div style="display:flex;gap:6px;flex-shrink:0;">' +
+              '<span class="badge">' + st.clubWins + ' : ' + st.gameWins + '</span>' +
+              '<span class="badge">' + wr + '%</span>' +
+            '</div>' +
+          '</div>';
+        }).join('');
+      } else {
+        var targetP = selArr.length > 0 ? activePlayers().filter(function(p) { return selectedBoardPlayers.has(p.id); }) : activePlayers();
+        var pStats = targetP.map(function(p) {
+          var rec = byPlayer[p.id] || { played: 0, wins: 0 };
+          return {
+            name: p.name,
+            avatar: p.avatar || '🎲',
+            played: rec.played,
+            wins: rec.wins,
+            wr: rec.played ? Math.round((rec.wins / rec.played) * 100) : 0
+          };
+        }).filter(function(x) { return x.played > 0 || selArr.length > 0; }).sort(function(a, b) {
+          return b.wins - a.wins || b.wr - a.wr || b.played - a.played;
+        });
+
+        if (!pStats.length) {
+          listHtml = '<div class="card">Нет данных по игрокам.</div>';
+        } else {
+          listHtml = pStats.map(function(s, i) {
+            return '<div class="row">' +
+              '<div><b>#' + (i + 1) + ' ' + esc(s.avatar) + ' ' + esc(s.name) + '</b></div>' +
+              '<div style="display:flex;gap:6px;">' +
+                '<span class="badge">Побед: ' + s.wins + '</span>' +
+                '<span class="badge">Игр: ' + s.played + '</span>' +
+                '<span class="badge">' + s.wr + '%</span>' +
+              '</div>' +
+            '</div>';
+          }).join('');
+        }
+      }
+
+      box.innerHTML = summaryHtml + subSwitchHtml + listHtml;
       return;
     }
 

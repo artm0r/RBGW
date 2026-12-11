@@ -3804,9 +3804,7 @@
       var byGame = {};
       var duos = {};
       var playerTeamStats = {};
-      var formatsMap = {};
-      var customFactions = {};
-      var selectedGameObj = (gf !== 'all') ? games.find(function(x) { return String(x.id) === gf; }) : null;
+      var factionsByGame = {};
 
       tmMatches.forEach(function(m) {
         var mp = parts.filter(function(x) { return x.match_id === m.id; });
@@ -3825,32 +3823,7 @@
         if (!byGame[m.game_id]) byGame[m.game_id] = { gid: m.game_id, played: 0 };
         byGame[m.game_id].played++;
 
-        var teamKeys = Object.keys(byTeam);
-        var teamEntries = teamKeys.map(function(k) {
-          return {
-            tNum: Number(k),
-            size: byTeam[k].length,
-            isWin: byTeam[k].some(function(x) { return x.is_winner; })
-          };
-        }).sort(function(a, b) { return b.size - a.size; });
-
-        if (teamEntries.length >= 2) {
-          var fmtLabel = teamEntries.map(function(te) { return te.size; }).join('×');
-          var minSz = teamEntries[teamEntries.length - 1].size;
-          var maxSz = teamEntries[0].size;
-          var isUnequal = minSz < maxSz;
-          var isOneVsAll = isUnequal && minSz === 1;
-
-          if (!formatsMap[fmtLabel]) {
-            formatsMap[fmtLabel] = { label: fmtLabel, played: 0, isUnequal: isUnequal, isOneVsAll: isOneVsAll, underWins: 0 };
-          }
-          formatsMap[fmtLabel].played++;
-          if (isUnequal && teamEntries.some(function(te) { return te.size === minSz && te.isWin; })) {
-            formatsMap[fmtLabel].underWins++;
-          }
-        }
-
-        teamKeys.forEach(function(tKey) {
+        Object.keys(byTeam).forEach(function(tKey) {
           var tNum = Number(tKey);
           var mem = byTeam[tKey];
           var isW = mem.some(function(x) { return x.is_winner; });
@@ -3858,10 +3831,20 @@
           if (mGame && mGame.team_cfg && Array.isArray(mGame.team_cfg.names)) {
             var cName = String(mGame.team_cfg.names[tNum - 1] || '').trim();
             if (cName) {
-              var fKey = (selectedGameObj ? '' : (mGame.name + ': ')) + cName;
-              if (!customFactions[fKey]) customFactions[fKey] = { name: fKey, played: 0, wins: 0, color: MATCH_TEAM_META[tNum] ? MATCH_TEAM_META[tNum].color : '#3b82f6' };
-              customFactions[fKey].played++;
-              if (isW) customFactions[fKey].wins++;
+              if (!factionsByGame[m.game_id]) {
+                factionsByGame[m.game_id] = { gid: m.game_id, totalPlayed: 0, sides: {} };
+              }
+              if (!factionsByGame[m.game_id].sides[tNum]) {
+                factionsByGame[m.game_id].sides[tNum] = {
+                  tNum: tNum,
+                  name: cName,
+                  played: 0,
+                  wins: 0,
+                  color: MATCH_TEAM_META[tNum] ? MATCH_TEAM_META[tNum].color : '#3b82f6'
+                };
+              }
+              factionsByGame[m.game_id].sides[tNum].played++;
+              if (isW) factionsByGame[m.game_id].sides[tNum].wins++;
             }
           }
 
@@ -3883,11 +3866,16 @@
             }
           }
         });
+
+        if (factionsByGame[m.game_id]) {
+          factionsByGame[m.game_id].totalPlayed++;
+        }
       });
 
       var gSorted = Object.keys(byGame).map(function(k) { return byGame[k]; }).sort(function(a, b) { return b.played - a.played; });
       var topGameObj = gSorted.length ? games.find(function(x) { return x.id === gSorted[0].gid; }) : null;
-      var topGameText = topGameObj ? (esc(gameLabel(topGameObj)) + ' (' + gSorted[0].played + ')') : '—';
+      var topGameTitle = topGameObj ? esc(gameLabel(topGameObj)) : '—';
+      var topGameSub = gSorted.length ? (pluralGames(gSorted[0].played) + ' из ' + tmMatches.length) : '';
 
       var pSorted = Object.keys(playerTeamStats).map(function(k) {
         var r = playerTeamStats[k];
@@ -3895,57 +3883,70 @@
         return r;
       }).sort(function(a, b) { return b.wins - a.wins || b.wr - a.wr; });
       var topPlObj = pSorted.length ? players.find(function(x) { return x.id === pSorted[0].pid; }) : null;
-      var topPlText = topPlObj ? (esc((topPlObj.avatar || '🎲') + ' ' + topPlObj.name) + ' (' + pSorted[0].wins + ' поб. • ' + pSorted[0].wr + '%)') : '—';
-
-      var fmtBadges = Object.keys(formatsMap).map(function(k) { return formatsMap[k]; }).sort(function(a, b) { return b.played - a.played; }).map(function(f) {
-        var ic = f.isOneVsAll ? '&#128081;' : (f.isUnequal ? '&#9876;&#65039;' : '&#9878;&#65039;');
-        var extra = f.isUnequal ? (' (меньш.: ' + f.underWins + ')') : '';
-        return '<span class="badge">' + ic + ' ' + f.label + ': <b>' + f.played + '</b>' + extra + '</span>';
-      }).join('');
-
-      var facKeys = Object.keys(customFactions);
-      var factionsHtml = '';
-      if (facKeys.length > 0) {
-        var facBadges = facKeys.map(function(k) { return customFactions[k]; }).sort(function(a, b) { return b.played - a.played; }).map(function(fc) {
-          var fwr = fc.played ? Math.round((fc.wins / fc.played) * 100) : 0;
-          return '<span class="badge" style="border-left:3px solid ' + fc.color + ';">' + esc(fc.name) + ': <b>' + fc.wins + '</b>/' + fc.played + ' (' + fwr + '%)</span>';
-        }).join('');
-        factionsHtml = '<div style="margin-top:8px;padding-top:8px;border-top:1px solid var(--brd);">' +
-          '<div class="hint" style="margin-bottom:5px;font-weight:600;">&#127988; Баланс фракций:</div>' +
-          '<div style="display:flex;justify-content:center;gap:6px;flex-wrap:wrap;">' + facBadges + '</div>' +
-        '</div>';
-      }
+      var topPlTitle = topPlObj ? esc((topPlObj.avatar || '🎲') + ' ' + topPlObj.name) : '—';
+      var topPlSub = pSorted.length ? (pSorted[0].wins + ' поб. &bull; ' + pSorted[0].wr + '%') : '';
 
       var sumOpen = Boolean(window.teamsExpanded.summary);
       var gamesBreakdownHtml = '';
-      if (sumOpen) {
-        gamesBreakdownHtml = '<div class="coop-acc-box">' +
-          '<div class="hint" style="font-weight:600;">Все командные игры:</div>' +
-          gSorted.map(function(rec) {
-            var gObj = games.find(function(x) { return x.id === rec.gid; });
-            var gName = gObj ? esc(gameLabel(gObj)) : 'Игра';
-            return '<div class="coop-p-item" style="display:flex;justify-content:space-between;align-items:center;">' +
-              '<span>' + gName + '</span>' +
-              '<span class="badge">' + pluralGames(rec.played) + '</span>' +
-            '</div>';
-          }).join('') +
+      if (sumOpen && gSorted.length > 0) {
+        gamesBreakdownHtml = '<div class="card" style="padding:10px;">' +
+          '<div class="hint" style="font-weight:600;margin-bottom:6px;">Все командные игры (' + tmMatches.length + '):</div>' +
+          '<div style="display:flex;flex-direction:column;gap:6px;">' +
+            gSorted.map(function(rec) {
+              var gObj = games.find(function(x) { return x.id === rec.gid; });
+              var gName = gObj ? esc(gameLabel(gObj)) : 'Игра';
+              return '<div class="coop-p-item" style="display:flex;justify-content:space-between;align-items:center;">' +
+                '<span>' + gName + '</span>' +
+                '<span class="badge">' + pluralGames(rec.played) + '</span>' +
+              '</div>';
+            }).join('') +
+          '</div>' +
         '</div>';
       }
 
-      var summaryHtml = '<div class="card" style="text-align:center;cursor:pointer;" onclick="window.teamsExpanded.summary=!window.teamsExpanded.summary;renderBoard();">' +
-        '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">' +
-          '<span style="width:16px;"></span>' +
-          '<span class="hint" style="font-weight:600;">&#9876;&#65039; Командные баталии (' + tmMatches.length + ')</span>' +
-          '<span class="hint" style="width:16px;text-align:right;">' + (sumOpen ? '&#9652;' : '&#9662;') + '</span>' +
+      var tilesHtml = '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px;">' +
+        '<div class="card" style="margin-bottom:0;cursor:pointer;" onclick="window.teamsExpanded.summary=!window.teamsExpanded.summary;renderBoard();">' +
+          '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">' +
+            '<span class="hint">&#127922; Топ-игра</span>' +
+            '<span class="hint">' + (sumOpen ? '&#9652;' : '&#9662;') + '</span>' +
+          '</div>' +
+          '<div style="font-weight:700;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + topGameTitle + '</div>' +
+          '<div class="hint" style="margin-top:2px;">' + topGameSub + '</div>' +
         '</div>' +
-        '<div style="display:flex;flex-direction:column;gap:4px;margin-bottom:8px;font-size:13px;">' +
-          '<div>&#127922; Топ-игра: <b>' + topGameText + '</b></div>' +
-          '<div>&#128081; Лидер команд: <b>' + topPlText + '</b></div>' +
+        '<div class="card" style="margin-bottom:0;">' +
+          '<div class="hint" style="margin-bottom:4px;">&#128081; Лидер команд</div>' +
+          '<div style="font-weight:700;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + topPlTitle + '</div>' +
+          '<div class="hint" style="margin-top:2px;">' + topPlSub + '</div>' +
         '</div>' +
-        '<div style="display:flex;justify-content:center;gap:6px;flex-wrap:wrap;">' + fmtBadges + '</div>' +
-        factionsHtml +
-        gamesBreakdownHtml +
       '</div>';
+
+      var fGameKeys = Object.keys(factionsByGame);
+      var factionsHtml = '';
+      if (fGameKeys.length > 0) {
+        var fGroupsHtml = fGameKeys.sort(function(a, b) {
+          return factionsByGame[b].totalPlayed - factionsByGame[a].totalPlayed;
+        }).map(function(gKey) {
+          var fg = factionsByGame[gKey];
+          var gObj = games.find(function(x) { return x.id === fg.gid; });
+          var gHead = gObj ? esc(gameLabel(gObj)) : 'Игра';
+          var sideList = Object.keys(fg.sides).map(function(sKey) { return fg.sides[sKey]; }).sort(function(a, b) { return a.tNum - b.tNum; });
+          var sideBadges = sideList.map(function(sd) {
+            var swr = sd.played ? Math.round((sd.wins / sd.played) * 100) : 0;
+            return '<span class="badge" style="border-left:3px solid ' + sd.color + ';">' + esc(sd.name) + ': <b>' + sd.wins + '</b>/' + sd.played + ' (' + swr + '%)</span>';
+          }).join('');
+          return '<div style="background:var(--bg);border-radius:10px;padding:8px 10px;">' +
+            '<div style="font-weight:700;font-size:13px;margin-bottom:6px;">' + gHead + '</div>' +
+            '<div style="display:flex;gap:6px;flex-wrap:wrap;">' + sideBadges + '</div>' +
+          '</div>';
+        }).join('');
+
+        factionsHtml = '<div class="card">' +
+          '<div class="hint" style="font-weight:600;margin-bottom:8px;">&#127988; Баланс фракций</div>' +
+          '<div style="display:flex;flex-direction:column;gap:8px;">' + fGroupsHtml + '</div>' +
+        '</div>';
+      }
+
+      var summaryHtml = tilesHtml + gamesBreakdownHtml + factionsHtml;
 
       var duoList = Object.keys(duos).map(function(k) { return duos[k]; }).filter(function(d) {
         if (!selArr.length) return true;

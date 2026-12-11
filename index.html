@@ -3310,11 +3310,12 @@
     try {
       var me = mePlayer();
       var authorName = me ? me.name : (tg.user ? ([tg.user.first_name, tg.user.last_name].filter(Boolean).join(' ') || tg.user.username) : null);
+      var playedAtIso = new Date(document.getElementById('match-date').value).toISOString();
       var m = await api('matches', 'POST', [{
         chat_id: chatId,
         game_id: Number(gid),
         game_mode: mode,
-        played_at: new Date(document.getElementById('match-date').value).toISOString(),
+        played_at: playedAtIso,
         notes: notesVal || null,
         created_by: authorName || null,
         created_at: new Date().toISOString()
@@ -3338,7 +3339,7 @@
       goTab('leaderboard');
 
       checkAchs(false).then(function(unlocked) {
-        notifyTg(Number(gid), sel, unlocked, notesVal, mode);
+        notifyTg(Number(gid), sel, unlocked, notesVal, mode, playedAtIso);
       });
     } catch (e) { alert('Ошибка: ' + e.message); }
     finally { btn.disabled = false; btn.textContent = 'Сохранить партию'; }
@@ -3505,7 +3506,7 @@
     return esc(p.name);
   }
 
-  async function notifyTg(gid, sel, unlocked, notesVal, mode) {
+  async function notifyTg(gid, sel, unlocked, notesVal, mode, playedAtIso) {
     if (String(chatId).indexOf('-') !== 0) return;
     var g = games.find(function(x) { return x.id === gid; });
     var mType = mode || 'ffa';
@@ -3513,8 +3514,8 @@
     var specCond = (g && g.special_cond) ? esc(g.special_cond) : '';
     var winList = sel.filter(function(s) { return s.is_winner; }).map(function(s) { return players.find(function(x) { return x.id === s.player_id; }); }).filter(Boolean);
     var gTitle = g ? (esc(gameIcon(g)) + ' ' + esc(g.name)) : '';
-    var modeLine = mType === 'teams' ? 'Режим: <b>⚔️ Команды</b>\n' : (mType === 'coop' ? 'Режим: <b>🤝 Кооператив</b>\n' : '');
-    var txt = '<b>🎲 Новая партия!</b>\nИгра: <b>' + gTitle + '</b>\n' + modeLine;
+    var modeName = esc(MODE_NAMES[mType] || MODE_NAMES.ffa);
+    var txt = '<b>🎲 Новая партия!</b>\n\nИгра: <b>' + gTitle + '</b>\nРежим: <b>' + modeName + '</b>\n';
 
     if (mType === 'coop') {
       var isCoopWin = sel.some(function(s) { return s.is_winner; });
@@ -3524,9 +3525,8 @@
         var specTag = s.is_special ? (' (⚡ ' + (specCond || 'спец-условие') + ')') : '';
         return mentionTgPlayer(p) + specTag;
       }).filter(Boolean).join(', ');
-      var outcomeTxt = isCoopWin ? '🏆 <b>Команда победила игру!</b>' : '💀 <b>Игра оказалась сильнее</b>';
-      var ptsNote = (isPoints && sel[0] && sel[0].score != null) ? (' — ' + pluralPts(sel[0].score)) : '';
-      txt += '\n<b>Итоги партии:</b>\n' + outcomeTxt + ptsNote + '\nУчастники: ' + coopNames;
+      var outcomeTxt = isCoopWin ? '🏆 <b>Победа команды над игрой!</b>' : '💀 <b>Поражение от игры</b>';
+      txt += '\n<b>Итоги партии:</b>\n' + outcomeTxt + '\nУчастники: ' + coopNames;
     } else if (mType === 'teams') {
       var teamsMap = {};
       sel.forEach(function(s) {
@@ -3534,7 +3534,13 @@
         if (!teamsMap[t]) teamsMap[t] = [];
         teamsMap[t].push(s);
       });
-      var teamBlocks = Object.keys(teamsMap).map(function(tKey) {
+      var sortedTeamKeys = Object.keys(teamsMap).sort(function(a, b) {
+        var wa = teamsMap[a][0].is_winner ? 1 : 0;
+        var wb = teamsMap[b][0].is_winner ? 1 : 0;
+        if (wa !== wb) return wb - wa;
+        return (teamsMap[a][0].place || 9) - (teamsMap[b][0].place || 9);
+      });
+      var teamBlocks = sortedTeamKeys.map(function(tKey) {
         var tNum = Number(tKey);
         var members = teamsMap[tKey];
         var tMeta = getGameTeamMeta(g, tNum);
@@ -3549,12 +3555,15 @@
           var pSc = (isPoints && members.length > 1 && members[0].score !== members[1].score) ? (' (' + s.score + ')') : '';
           return m + pSc + specTag;
         }).filter(Boolean).join(', ');
+
         if (isPoints) {
           var isSharedScore = members.length > 1 && members.every(function(x) { return x.score === members[0].score; });
           var totalSc = isSharedScore ? (members[0].score || 0) : members.reduce(function(acc, x) { return acc + (x.score || 0); }, 0);
-          return placeMedal(tPlace) + ' ' + tMeta.name + ' (' + pluralPts(totalSc) + '): ' + mNames;
+          var headPts = placeMedal(tPlace) + ' ' + (isTeamWin ? '<b>' + esc(tMeta.name) + ' (' + pluralPts(totalSc) + ')</b>' : (esc(tMeta.name) + ' (' + pluralPts(totalSc) + ')'));
+          return headPts + '\n└ ' + mNames;
         }
-        return (isTeamWin ? '🏆 ' : '💀 ') + tMeta.name + ': ' + mNames;
+        var headWl = (isTeamWin ? '🏆 <b>' : '💀 ') + esc(tMeta.name) + (isTeamWin ? '</b>' : '');
+        return headWl + '\n└ ' + mNames;
       });
       txt += '\n<b>Итоги партии:</b>\n' + teamBlocks.join('\n');
     } else if (isPoints) {
@@ -3582,7 +3591,12 @@
       txt += '\n<b>Итоги партии:</b>\n' + rowsWl.join('\n');
     }
 
-    if (notesVal) txt += '\n\n📝 <b>Заметка:</b> <i>' + esc(notesVal) + '</i>';
+    var dtObj = playedAtIso ? new Date(playedAtIso) : new Date();
+    var dateFmt = dtObj.toLocaleString('ru-RU', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+    txt += '\n';
+    if (notesVal) txt += '\n📝 <b>Заметка:</b> <i>' + esc(notesVal) + '</i>';
+    txt += '\n📅 <b>Дата:</b> ' + esc(dateFmt);
+
     if (unlocked.length) {
       txt += '\n\n<b>🏆 Новые достижения:</b>\n' + unlocked.map(function(u) {
         var ic = u.icon ? (u.icon + ' ') : '';
@@ -3591,7 +3605,7 @@
     }
     var tags = [];
     if (g && toTag(g.name)) tags.push(toTag(g.name));
-    winList.forEach(function(p) { var t = toTag(p.name); if (t) tags.push(t); });
+    winList.forEach(function(p) { var t = toTag(p); if (t) tags.push(t); });
     if (tags.length) txt += '\n\n' + tags.join(' ');
     try {
       var res = await fetch(SUPABASE_URL.trim() + '/functions/v1/tg-proxy', {

@@ -140,6 +140,10 @@
     .coop-p-top { display: flex; justify-content: space-between; align-items: center; font-size: 13px; margin-bottom: 4px; }
     .coop-bar-bg { height: 4px; border-radius: 3px; background: var(--sec); overflow: hidden; }
     .coop-bar-fill { height: 100%; border-radius: 3px; transition: width 0.25s ease; }
+    .sort-bar { display: flex; align-items: center; justify-content: space-between; font-size: 12px; color: var(--hint); padding: 0 2px 8px; flex-wrap: wrap; gap: 4px; }
+    .sort-opt { cursor: pointer; padding: 2px 5px; border-radius: 6px; transition: all 0.15s; user-select: none; }
+    .sort-opt.active { color: var(--txt); font-weight: 700; background: var(--sec); }
+    .stat-pill { background: var(--bg); padding: 4px 6px; border-radius: 7px; font-weight: 600; font-size: 12px; white-space: nowrap; }
   </style>
 
 </head>
@@ -309,10 +313,11 @@
       <button type="button" class="small filter-btn" id="board-filter-btn" onclick="toggleFilterDrawer('board')">&#127899;&#65039; Фильтры</button>
     </div>
     <div style="display:flex;gap:6px;margin-bottom:10px;">
-      <button type="button" class="small" id="btn-board-wins" onclick="setBoardMode('wins')" style="flex:1;padding:6px 4px;background:var(--btn);color:#fff;border-color:var(--btn);">&#127942; Победы</button>
-      <button type="button" class="small" id="btn-board-rating" onclick="setBoardMode('rating')" style="flex:1;padding:6px 4px;">&#11088; Рейтинг</button>
+      <button type="button" class="small" id="btn-board-rating" onclick="setBoardMode('rating')" style="flex:1;padding:6px 4px;background:var(--btn);color:#fff;border-color:var(--btn);">&#127942; Рейтинг</button>
+      <button type="button" class="small" id="btn-board-teams" onclick="setBoardMode('teams')" style="flex:1;padding:6px 4px;">&#9876;&#65039; Команды</button>
       <button type="button" class="small" id="btn-board-coop" onclick="setBoardMode('coop')" style="flex:1;padding:6px 4px;">&#129309; Кооператив</button>
     </div>
+    <div id="board-sort-bar" class="sort-bar"></div>
     <div id="board-filter-drawer" class="filter-drawer">
       <select id="filter-season" onchange="renderBoard()">
         <option value="all">За всё время</option>
@@ -345,7 +350,7 @@
       <button type="button" class="small" style="width:100%;" onclick="clearBoardFilters()">Сбросить все фильтры</button>
     </div>
     <div id="board-list"></div>
-    <div id="board-rating-hint" class="hint" style="display:none;text-align:center;margin-top:8px;">Очки за победу: &#128994; Лёгкая — 1, &#128993; Средняя — 2, &#128308; Тяжёлая — 3</div>
+    <div id="board-rating-hint" class="hint" style="text-align:center;margin-top:8px;">Очки за победу: &#128994; Лёгкая — 1, &#128993; Средняя — 2, &#128308; Тяжёлая — 3</div>
   </div>
 
   <div id="tab-history" class="tab">
@@ -720,7 +725,8 @@
   var roomCfg = { pinned_game_id: null, rosters: [], pinned_roster_id: null, guest_password: '' };
   var defaultsApplied = false, newRosterPlayers = new Set(), editingRosterId = null;
   var selectedBoardPlayers = new Set(), selectedHistPlayers = new Set();
-  var boardMode = 'wins';
+  var boardMode = 'rating';
+  var boardSortBy = 'rating', boardSortDir = 'desc';
   var compMode = { board: 'strict', hist: 'strict' };
   var DIFF_ICONS = { easy: '🟢', medium: '🟡', hard: '🔴' };
   var DIFF_POINTS = { easy: 1, medium: 2, hard: 3 };
@@ -3635,19 +3641,55 @@
 
   function setBoardMode(mode) {
     boardMode = mode;
-    var bWins = document.getElementById('btn-board-wins');
     var bRat = document.getElementById('btn-board-rating');
+    var bTeams = document.getElementById('btn-board-teams');
     var bCoop = document.getElementById('btn-board-coop');
     var hint = document.getElementById('board-rating-hint');
+    var sortBar = document.getElementById('board-sort-bar');
     var modeSel = document.getElementById('filter-mode');
     var act = 'flex:1;padding:6px 4px;background:var(--btn);color:#fff;border-color:var(--btn);';
     var norm = 'flex:1;padding:6px 4px;';
-    if (bWins) bWins.style.cssText = mode === 'wins' ? act : norm;
     if (bRat) bRat.style.cssText = mode === 'rating' ? act : norm;
+    if (bTeams) bTeams.style.cssText = mode === 'teams' ? act : norm;
     if (bCoop) bCoop.style.cssText = mode === 'coop' ? act : norm;
     if (hint) hint.style.display = mode === 'rating' ? 'block' : 'none';
-    if (modeSel) modeSel.style.display = mode === 'coop' ? 'none' : 'block';
+    if (sortBar) sortBar.style.display = mode === 'rating' ? 'flex' : 'none';
+    if (modeSel) modeSel.style.display = mode === 'rating' ? 'block' : 'none';
     renderBoard();
+  }
+
+  function setBoardSort(key) {
+    if (boardSortBy === key) {
+      boardSortDir = boardSortDir === 'desc' ? 'asc' : 'desc';
+    } else {
+      boardSortBy = key;
+      boardSortDir = 'desc';
+    }
+    renderBoard();
+  }
+
+  function renderBoardSortBar() {
+    var bar = document.getElementById('board-sort-bar');
+    if (!bar) return;
+    if (boardMode !== 'rating') {
+      bar.style.display = 'none';
+      return;
+    }
+    bar.style.display = 'flex';
+    var opts = [
+      { k: 'wins', lbl: '🏆 Победы' },
+      { k: 'played', lbl: '🎲 Игры' },
+      { k: 'wr', lbl: '% Винрейт' },
+      { k: 'rating', lbl: '⭐ Рейтинг' }
+    ];
+    var arrow = boardSortDir === 'desc' ? '↓' : '↑';
+    bar.innerHTML = '<span>Сортировка:</span><div style="display:flex;gap:4px;flex-wrap:wrap;">' +
+      opts.map(function(o) {
+        var isAct = boardSortBy === o.k;
+        return '<span class="sort-opt' + (isAct ? ' active' : '') + '" onclick="setBoardSort(\'' + o.k + '\')">' +
+          o.lbl + (isAct ? (' ' + arrow) : '') + '</span>';
+      }).join('') +
+    '</div>';
   }
 
   function setCompMode(scope, mode) {
@@ -3747,6 +3789,158 @@
     var mf = document.getElementById('filter-mode').value;
     var selArr = Array.from(selectedBoardPlayers);
     var box = document.getElementById('board-list');
+
+    if (boardMode === 'teams') {
+      if (!window.teamsExpanded) window.teamsExpanded = {};
+      updateFilterBtn('board', (sf !== 'all' ? 1 : 0) + (df !== 'all' ? 1 : 0) + (gf !== 'all' ? 1 : 0) + (selArr.length ? 1 : 0));
+      var tmMatches = matches.filter(function(m) {
+        return (m.game_mode || 'ffa') === 'teams' && matchSeasonFilter(m.played_at, sf) && matchDiffFilter(m.game_id, df) && (gf === 'all' || String(m.game_id) === gf) && matchPlayersFilter(m.id, selArr, compMode.board);
+      });
+      if (!tmMatches.length) {
+        box.innerHTML = '<div class="card">Командных партий для выбранных фильтров пока нет.</div>';
+        return;
+      }
+
+      var sideWins = { 1: 0, 2: 0, 3: 0, 4: 0 };
+      var sidePlays = { 1: 0, 2: 0, 3: 0, 4: 0 };
+      var byGame = {};
+      var duos = {};
+
+      tmMatches.forEach(function(m) {
+        var mp = parts.filter(function(x) { return x.match_id === m.id; });
+        var byTeam = {};
+        mp.forEach(function(x) {
+          var t = x.team || 1;
+          if (!byTeam[t]) byTeam[t] = [];
+          byTeam[t].push(x);
+        });
+
+        if (!byGame[m.game_id]) byGame[m.game_id] = { gid: m.game_id, played: 0 };
+        byGame[m.game_id].played++;
+
+        Object.keys(byTeam).forEach(function(tKey) {
+          var tNum = Number(tKey);
+          var mem = byTeam[tKey];
+          var isW = mem.some(function(x) { return x.is_winner; });
+          if (sidePlays.hasOwnProperty(tNum)) {
+            sidePlays[tNum]++;
+            if (isW) sideWins[tNum]++;
+          }
+
+          if (mem.length >= 2) {
+            var sortedMem = mem.slice().sort(function(a, b) { return a.player_id - b.player_id; });
+            for (var i = 0; i < sortedMem.length; i++) {
+              for (var j = i + 1; j < sortedMem.length; j++) {
+                var p1 = sortedMem[i].player_id;
+                var p2 = sortedMem[j].player_id;
+                var dKey = p1 + '_' + p2;
+                if (!duos[dKey]) duos[dKey] = { p1: p1, p2: p2, played: 0, wins: 0, losses: 0, games: {} };
+                duos[dKey].played++;
+                if (isW) duos[dKey].wins++; else duos[dKey].losses++;
+
+                if (!duos[dKey].games[m.game_id]) duos[dKey].games[m.game_id] = { gid: m.game_id, played: 0, wins: 0 };
+                duos[dKey].games[m.game_id].played++;
+                if (isW) duos[dKey].games[m.game_id].wins++;
+              }
+            }
+          }
+        });
+      });
+
+      var sideColors = { 1: '#3b82f6', 2: '#ef4444', 3: '#22c55e', 4: '#eab308' };
+      var sidesBadges = [1, 2, 3, 4].filter(function(n) { return sidePlays[n] > 0; }).map(function(n) {
+        var swr = Math.round((sideWins[n] / sidePlays[n]) * 100);
+        return '<span class="badge" style="border-left:3px solid ' + sideColors[n] + ';">К' + n + ': <b>' + sideWins[n] + '</b>/' + sidePlays[n] + ' (' + swr + '%)</span>';
+      }).join('');
+
+      var sumOpen = Boolean(window.teamsExpanded.summary);
+      var gamesBreakdownHtml = '';
+      if (sumOpen) {
+        var gList = Object.keys(byGame).map(function(k) { return byGame[k]; }).sort(function(a, b) { return b.played - a.played; });
+        gamesBreakdownHtml = '<div class="coop-acc-box">' +
+          '<div class="hint" style="font-weight:600;">Командные игры:</div>' +
+          gList.map(function(rec) {
+            var gObj = games.find(function(x) { return x.id === rec.gid; });
+            var gName = gObj ? esc(gameLabel(gObj)) : 'Игра';
+            return '<div class="coop-p-item" style="display:flex;justify-content:space-between;align-items:center;">' +
+              '<span>' + gName + '</span>' +
+              '<span class="badge">' + pluralGames(rec.played) + '</span>' +
+            '</div>';
+          }).join('') +
+        '</div>';
+      }
+
+      var summaryHtml = '<div class="card" style="text-align:center;cursor:pointer;" onclick="window.teamsExpanded.summary=!window.teamsExpanded.summary;renderBoard();">' +
+        '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">' +
+          '<span style="width:16px;"></span>' +
+          '<span class="hint" style="font-weight:600;">&#9876;&#65039; Командные баталии (' + tmMatches.length + ')</span>' +
+          '<span class="hint" style="width:16px;text-align:right;">' + (sumOpen ? '&#9652;' : '&#9662;') + '</span>' +
+        '</div>' +
+        '<div style="display:flex;justify-content:center;gap:6px;flex-wrap:wrap;">' + sidesBadges + '</div>' +
+        gamesBreakdownHtml +
+      '</div>';
+
+      var duoList = Object.keys(duos).map(function(k) { return duos[k]; }).filter(function(d) {
+        if (!selArr.length) return true;
+        return selArr.indexOf(d.p1) !== -1 || selArr.indexOf(d.p2) !== -1;
+      }).sort(function(a, b) {
+        var wrA = a.played ? (a.wins / a.played) : 0;
+        var wrB = b.played ? (b.wins / b.played) : 0;
+        return b.wins - a.wins || wrB - wrA || b.played - a.played;
+      });
+
+      var duosHtml = '';
+      if (!duoList.length) {
+        duosHtml = '<div class="card">Связок от 2 игроков в одной команде пока не найдено (возможно, были дуэли 1 на 1).</div>';
+      } else {
+        duosHtml = '<div class="hint" style="margin:6px 2px 8px;font-weight:600;">&#129309; Сыгранность напарников (дуэты):</div>' +
+          duoList.map(function(d, idx) {
+            var pl1 = players.find(function(x) { return x.id === d.p1; });
+            var pl2 = players.find(function(x) { return x.id === d.p2; });
+            var n1 = pl1 ? esc((pl1.avatar || '🎲') + ' ' + pl1.name) : 'Игрок 1';
+            var n2 = pl2 ? esc((pl2.avatar || '🎲') + ' ' + pl2.name) : 'Игрок 2';
+            var dWr = d.played ? Math.round((d.wins / d.played) * 100) : 0;
+            var barCol = dWr >= 51 ? '#22c55e' : (dWr <= 49 ? '#ef4444' : 'var(--hint)');
+            var dKey = d.p1 + '_' + d.p2;
+            var isOpen = Boolean(window.teamsExpanded['d_' + dKey]);
+
+            var innerGames = '';
+            if (isOpen) {
+              var dgList = Object.keys(d.games).map(function(k) { return d.games[k]; }).sort(function(a, b) { return b.wins - a.wins || b.played - a.played; });
+              innerGames = '<div class="coop-acc-box">' +
+                '<div class="hint" style="font-weight:600;">Игры этого дуэта:</div>' +
+                dgList.map(function(gr) {
+                  var gObj = games.find(function(x) { return x.id === gr.gid; });
+                  var gName = gObj ? esc(gameLabel(gObj)) : 'Игра';
+                  var gWr = Math.round((gr.wins / gr.played) * 100);
+                  return '<div class="coop-p-item">' +
+                    '<div class="coop-p-top" style="margin-bottom:0;">' +
+                      '<span>' + gName + '</span>' +
+                      '<span><b>' + gr.wins + ' из ' + gr.played + '</b> <span class="hint">&bull; ' + gWr + '%</span></span>' +
+                    '</div>' +
+                  '</div>';
+                }).join('') +
+              '</div>';
+            }
+
+            return '<div class="card" style="cursor:pointer;" onclick="window.teamsExpanded[\'d_' + dKey + '\']=!window.teamsExpanded[\'d_' + dKey + '\'];renderBoard();">' +
+              '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;gap:6px;">' +
+                '<div style="min-width:0;font-size:13px;"><b>#' + (idx + 1) + ' ' + n1 + '</b> <span class="hint">+</span> <b>' + n2 + '</b></div>' +
+                '<div style="display:flex;align-items:center;gap:5px;flex-shrink:0;">' +
+                  '<span class="badge">' + d.wins + ' : ' + d.losses + '</span>' +
+                  '<span class="badge" style="color:' + barCol + ';">' + dWr + '%</span>' +
+                  '<span class="hint">' + (isOpen ? '&#9652;' : '&#9662;') + '</span>' +
+                '</div>' +
+              '</div>' +
+              '<div class="coop-bar-bg"><div class="coop-bar-fill" style="width:' + dWr + '%;background:' + barCol + ';"></div></div>' +
+              innerGames +
+            '</div>';
+          }).join('');
+      }
+
+      box.innerHTML = summaryHtml + duosHtml;
+      return;
+    }
 
     if (boardMode === 'coop') {
       if (!window.coopExpanded) window.coopExpanded = {};
@@ -3863,7 +4057,9 @@
     var gameDiffMap = {};
     games.forEach(function(g) { gameDiffMap[g.id] = g.difficulty || 'medium'; });
 
+    renderBoardSortBar();
     var targetPlayers = selArr.length > 0 ? activePlayers().filter(function(p) { return selectedBoardPlayers.has(p.id); }) : activePlayers();
+    var mul = boardSortDir === 'asc' ? -1 : 1;
     var st = targetPlayers.map(function(p) {
       var pp = parts.filter(function(mp) { return mp.player_id === p.id && matchMap[mp.match_id]; });
       var w = 0, pts = 0;
@@ -3877,16 +4073,25 @@
       });
       return { id: p.id, name: p.name, avatar: p.avatar || '🎲', played: pp.length, wins: w, pts: pts, wr: pp.length ? Math.round((w / pp.length) * 100) : 0 };
     }).sort(function(a, b) {
-      if (boardMode === 'rating') return b.pts - a.pts || b.wr - a.wr || b.wins - a.wins;
-      return b.wins - a.wins || b.wr - a.wr;
+      var diff = 0;
+      if (boardSortBy === 'wins') diff = b.wins - a.wins;
+      else if (boardSortBy === 'played') diff = b.played - a.played;
+      else if (boardSortBy === 'wr') diff = b.wr - a.wr;
+      else diff = b.pts - a.pts;
+      if (diff !== 0) return diff * mul;
+      return (b.pts - a.pts) || (b.wins - a.wins) || (b.wr - a.wr);
     });
 
     if (!st.length) { box.innerHTML = '<div class="card">Нет данных для выбранных фильтров.</div>'; return; }
     box.innerHTML = st.map(function(s, i) {
-      var badges = boardMode === 'rating'
-        ? '<span class="badge">&#11088; ' + s.pts + '</span><span class="badge">Игр: ' + s.played + '</span>'
-        : '<span class="badge">Побед: ' + s.wins + '</span><span class="badge">Игр: ' + s.played + '</span><span class="badge">' + s.wr + '%</span>';
-      return '<div class="row"><div><b>#' + (i + 1) + ' ' + esc(s.avatar) + ' ' + esc(s.name) + '</b></div><div style="display:flex;gap:6px;">' + badges + '</div></div>';
+      var badges = '<span class="stat-pill">&#127942; ' + s.wins + '</span>' +
+        '<span class="stat-pill">&#127922; ' + s.played + '</span>' +
+        '<span class="stat-pill">' + s.wr + '%</span>' +
+        '<span class="stat-pill">&#11088; ' + s.pts + '</span>';
+      return '<div class="row" style="gap:6px;">' +
+        '<div style="min-width:0;padding-right:4px;"><b>#' + (i + 1) + ' ' + esc(s.avatar) + ' ' + esc(s.name) + '</b></div>' +
+        '<div style="display:flex;gap:4px;flex-shrink:0;">' + badges + '</div>' +
+      '</div>';
     }).join('');
   }
 

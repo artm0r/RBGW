@@ -388,17 +388,16 @@
       <button type="button" class="small" id="players-manage-btn" onclick="openPlayersManageModal()">&#9881;&#65039; Управление</button>
     </div>
     <div style="display:flex;gap:6px;margin-bottom:10px;">
-      <button type="button" class="small" id="btn-club-games" onclick="setClubSubtab('games')" style="flex:1;background:var(--btn);color:#fff;border-color:var(--btn);">&#127922; Настолки</button>
-      <button type="button" class="small" id="btn-club-players" onclick="setClubSubtab('players')" style="flex:1;">&#128101; Игроки</button>
+      <button type="button" class="small" id="btn-club-players" onclick="setClubSubtab('players')" style="flex:1;background:var(--btn);color:#fff;border-color:var(--btn);">&#128101; Игроки</button>
+      <button type="button" class="small" id="btn-club-games" onclick="setClubSubtab('games')" style="flex:1;">&#127922; Настолки</button>
     </div>
-    <div id="club-sub-games">
+    <div id="club-sub-players">
+      <div id="players-list"></div>
+    </div>
+    <div id="club-sub-games" style="display:none;">
       <button type="button" class="small" id="club-add-game-btn" style="width:100%;padding:11px;margin-bottom:10px;background:rgba(59,130,246,0.08);color:var(--btn);border:1.5px dashed var(--btn);border-radius:12px;font-size:14px;font-weight:600;" onclick="openGameWizard(null)">+ Добавить настольную игру</button>
       <div id="games-manage-list"></div>
     </div>
-    <div id="club-sub-players" style="display:none;">
-      <div id="players-list"></div>
-    </div>
-  </div>
 
   <div id="p-modal" class="modal" onclick="if(event.target===this)this.classList.remove('open')">
     <div class="modal-box">
@@ -1320,7 +1319,7 @@
     return { label: cName, name: cName, color: base.color };
   }
 
-  var clubSubtab = 'games';
+  var clubSubtab = 'players';
   var MODE_TEXT_SHORT = { ffa: 'Против всех', teams: 'Команды', coop: 'Кооператив' };
 
   function updateClubHeaderBtn() {
@@ -3892,7 +3891,6 @@
       var editBtn = canEdit ? '<button type="button" class="small" onclick="openEditModal(' + p.id + ')">&#9999;&#65039;</button>' : '';
       var delBtn = canDelete ? '<button type="button" class="small" style="color:red;" onclick="deletePlayer(' + p.id + ')">&#128465;</button>' : '';
       var seasonStr = seasonCount > 0 ? ' &bull; &#127942; Сезонов: ' + seasonCount : '';
-      var meTag = isMe ? ' <span style="font-size:12px;color:var(--btn);font-weight:600;">(Вы)</span>' : '';
       var rowStyle = isMe
         ? 'cursor:pointer;border:1.5px solid var(--btn);background:rgba(59,130,246,0.08);'
         : 'cursor:pointer;';
@@ -3900,7 +3898,7 @@
       return '<div class="row" style="' + rowStyle + '" onclick="openModal(' + p.id + ')">' +
         '<div style="display:flex;align-items:center;gap:8px;">' +
           '<span style="font-size:20px;">' + (p.avatar || '🎲') + '</span>' +
-          '<div><div style="font-weight:600;">' + esc(p.name) + roleBadge(p.role) + meTag + '</div>' +
+          '<div><div style="font-weight:600;">' + esc(p.name) + roleBadge(p.role) + '</div>' +
           '<div class="hint">Достижений: ' + opened + '/' + ACHS.length + seasonStr + '</div></div>' +
         '</div>' +
         '<div style="display:flex;gap:6px;" onclick="event.stopPropagation()">' + editBtn + delBtn + '</div>' +

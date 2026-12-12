@@ -3338,6 +3338,8 @@
     if (sdk && sdk.HapticFeedback) sdk.HapticFeedback.notificationOccurred('success');
 
     (async function() {
+      var createdMatch = null;
+      var partsSaved = false;
       try {
         var m = await api('matches', 'POST', [{
           chat_id: chatId,
@@ -3348,11 +3350,16 @@
           created_by: authorName || null,
           created_at: nowIso
         }]);
-        var createdMatch = m.at(0);
+        createdMatch = m && m.at(0);
+        if (!createdMatch || !createdMatch.id) {
+          throw new Error('Сервер не вернул ID созданной партии');
+        }
         var mid = createdMatch.id;
         var createdParts = await api('match_participants', 'POST', sel.map(function(s) {
           return { match_id: mid, player_id: s.player_id, is_winner: s.is_winner, score: s.score, place: s.place, is_special: s.is_special, team: s.team };
         }));
+        partsSaved = true;
+
         var mIdx = matches.findIndex(function(x) { return x.id === tempId; });
         if (mIdx !== -1) matches[mIdx] = createdMatch;
         parts = parts.filter(function(mp) { return mp.match_id !== tempId; }).concat(createdParts || []);
@@ -3361,16 +3368,26 @@
         var unlocked = await checkAchs(false);
         await notifyTg(Number(gid), sel, unlocked, notesVal, mode, playedAtIso);
       } catch (e) {
-        matches = matches.filter(function(x) { return x.id !== tempId; });
-        parts = parts.filter(function(mp) { return mp.match_id !== tempId; });
-        renderBoard();
-        renderHist();
-        renderPlayersTab();
-        renderGamesList();
-        showErr('Не удалось сохранить партию: ' + e.message);
+        if (!partsSaved) {
+          if (createdMatch && createdMatch.id) {
+            try {
+              await api('matches?id=eq.' + createdMatch.id, 'DELETE');
+            } catch (delErr) {
+              console.error('Не удалось удалить осиротевшую партию ID=' + createdMatch.id + ':', delErr);
+            }
+          }
+          matches = matches.filter(function(x) { return x.id !== tempId; });
+          parts = parts.filter(function(mp) { return mp.match_id !== tempId; });
+          renderBoard();
+          renderHist();
+          renderPlayersTab();
+          renderGamesList();
+          showErr('Не удалось сохранить партию: ' + e.message);
+        } else {
+          console.error('Ошибка фоновой проверки достижений или уведомления:', e);
+        }
       }
     })();
-  }
 
   function calcStats(pid) {
     var sorted = matches.slice().sort(function(a, b) { return new Date(a.played_at) - new Date(b.played_at); });

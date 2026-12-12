@@ -242,6 +242,7 @@
         <select id="match-game" onchange="onMatchGameChange()" style="margin-bottom:0;flex:1;min-width:0;"><option value="">Добавьте игру во вкладке Клуб</option></select>
         <button type="button" class="small" style="width:42px;padding:0;font-size:20px;font-weight:600;color:var(--btn);flex-shrink:0;" onclick="openGameWizard(null)" title="Добавить настольную игру">+</button>
       </div>
+      <div id="p-check-exps" style="display:none;margin-bottom:4px;"></div>
       <input type="datetime-local" id="match-date">
       <input type="text" id="match-notes" placeholder="Заметка" style="margin-bottom:0;">
       <div id="p-check-modes"></div>
@@ -330,7 +331,8 @@
         <option value="medium">&#128993; Средняя</option>
         <option value="hard">&#128308; Тяжёлая</option>
       </select>
-      <select id="filter-game" onchange="renderBoard()"><option value="all">Все настольные игры</option></select>
+      <select id="filter-game" onchange="onFilterGameChange('board')"><option value="all">Все настольные игры</option></select>
+      <select id="filter-exp" onchange="renderBoard()" style="display:none;"><option value="all">📦 Любые дополнения</option></select>
       <select id="filter-mode" onchange="renderBoard()">
         <option value="all">Любой режим</option>
         <option value="ffa">🗡️ Против всех</option>
@@ -365,7 +367,8 @@
         <option value="medium">&#128993; Средняя</option>
         <option value="hard">&#128308; Тяжёлая</option>
       </select>
-      <select id="hist-game" onchange="renderHist()"><option value="all">Все настольные игры</option></select>
+      <select id="hist-game" onchange="onFilterGameChange('hist')"><option value="all">Все настольные игры</option></select>
+      <select id="hist-exp" onchange="renderHist()" style="display:none;"><option value="all">📦 Любые дополнения</option></select>
       <select id="hist-mode" onchange="renderHist()">
         <option value="all">Любой режим</option>
         <option value="ffa">🗡️ Против всех</option>
@@ -526,6 +529,7 @@
         <button type="button" class="small" onclick="document.getElementById('edit-match-modal').classList.remove('open')">X</button>
       </div>
       <select id="em-game" onchange="renderCheck('em-players')"></select>
+      <div id="em-players-exps" style="display:none;margin-bottom:4px;"></div>
       <input type="datetime-local" id="em-date">
       <input type="text" id="em-notes" placeholder="Заметка">
       <div id="em-players-modes"></div>
@@ -969,7 +973,10 @@
     defaultsApplied = true;
     if (roomCfg.pinned_game_id && games.some(function(g) { return String(g.id) === String(roomCfg.pinned_game_id); })) {
       var fg = document.getElementById('filter-game');
-      if (fg) fg.value = String(roomCfg.pinned_game_id);
+      if (fg) {
+        fg.value = String(roomCfg.pinned_game_id);
+        fillFilterExpansions('board');
+      }
     }
     if (roomCfg.pinned_roster_id) {
       var ros = roomCfg.rosters.find(function(x) { return String(x.id) === String(roomCfg.pinned_roster_id); });
@@ -1090,6 +1097,7 @@
       await upsertRoomSettings({ pinned_game_id: gid });
       roomCfg.pinned_game_id = gid;
       document.getElementById('filter-game').value = gid ? String(gid) : 'all';
+      fillFilterExpansions('board');
       if (gid) {
         document.getElementById('match-game').value = String(gid);
         renderCheck();
@@ -1311,6 +1319,10 @@
     return (g && Array.isArray(g.modes) && g.modes.length) ? g.modes : ['ffa'];
   }
 
+  function getGameExpansions(g) {
+    return (g && Array.isArray(g.expansions)) ? g.expansions : [];
+  }
+
   function getGameTeamMeta(g, tNum) {
     var base = MATCH_TEAM_META[tNum] || { label: 'К' + tNum, name: 'Команда ' + tNum, color: '#3b82f6' };
     var customNames = (g && g.team_cfg && Array.isArray(g.team_cfg.names)) ? g.team_cfg.names : [];
@@ -1368,11 +1380,13 @@
       var typeTxt = onlyCoop ? '' : (' &bull; ' + (g.win_type === 'points' ? 'Очки' : 'Победа'));
       var modesTxt = gModes.map(function(m) { return MODE_TEXT_SHORT[m] || m; }).join(', ');
       var specTxt = g.special_cond ? ' &bull; Спец-условие' : '';
+      var exps = getGameExpansions(g);
+      var expTxt = exps.length ? (' &bull; Допов: ' + exps.length) : '';
       var btns = staff ? ('<div style="display:flex;gap:6px;flex-shrink:0;"><button type="button" class="small" onclick="openGameWizard(' + g.id + ')">&#9999;&#65039;</button><button type="button" class="small" style="color:red;" onclick="deleteGame(' + g.id + ')">&#128465;</button></div>') : '';
       return '<div class="row">' +
         '<div style="min-width:0;padding-right:8px;">' +
           '<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;"><b>' + esc(gameIcon(g)) + ' ' + esc(g.name) + '</b><span class="hint">(' + pluralGames(cnt) + ')</span></div>' +
-          '<div class="hint" style="margin-top:2px;">' + dl + typeTxt + ' &bull; ' + modesTxt + specTxt + '</div>' +
+          '<div class="hint" style="margin-top:2px;">' + dl + typeTxt + ' &bull; ' + modesTxt + specTxt + expTxt + '</div>' +
         '</div>' +
         btns +
       '</div>';
@@ -1391,7 +1405,8 @@
     teamNames: ['', '', '', ''],
     winType: 'win_loss',
     hasSpec: false,
-    specCond: ''
+    specCond: '',
+    expansions: []
   };
 
   function getWizSteps() {
@@ -1407,6 +1422,7 @@
       steps.push('win_type');
       steps.push('spec');
     }
+    steps.push('expansions');
     return steps;
   }
 
@@ -1431,7 +1447,8 @@
         teamNames: tNames,
         winType: g.win_type || 'win_loss',
         hasSpec: Boolean(g.special_cond),
-        specCond: g.special_cond || ''
+        specCond: g.special_cond || '',
+        expansions: getGameExpansions(g).slice()
       };
       document.getElementById('gw-head-title').textContent = '✏️ Редактировать игру';
     } else {
@@ -1447,7 +1464,8 @@
         teamNames: ['', '', '', ''],
         winType: 'win_loss',
         hasSpec: false,
-        specCond: ''
+        specCond: '',
+        expansions: []
       };
       document.getElementById('gw-head-title').textContent = '🎲 Новая игра';
     }
@@ -1599,7 +1617,42 @@
         '</div>' +
         (gwState.hasSpec ? '<input type="text" id="gw-inp-spec" placeholder="Например: 4 русалки или Научная победа" value="' + esc(gwState.specCond) + '" oninput="gwState.specCond=this.value" style="margin-top:6px;margin-bottom:0;">' : '');
       tip.innerHTML = '&#128161; При записи партии рядом с игроком или командой появится кнопка ⚡, которая сразу присуждает 1-е место по этому условию.';
+    } else if (curKey === 'expansions') {
+      var listHtml = gwState.expansions.length
+        ? gwState.expansions.map(function(ex, idx) {
+            return '<div class="p-row" style="margin-bottom:6px;padding:8px 10px;">' +
+              '<span style="font-size:14px;font-weight:600;">&#128230; ' + esc(ex) + '</span>' +
+              '<button type="button" class="small" style="color:#ef4444;padding:4px 8px;" onclick="wizRemoveExpansion(' + idx + ')">&#10005;</button>' +
+            '</div>';
+          }).join('')
+        : '<div class="hint" style="margin-bottom:8px;">Дополнений пока нет (необязательно).</div>';
+
+      body.innerHTML = '<div style="font-weight:700;font-size:15px;margin-bottom:8px;">&#128230; Дополнения к игре</div>' +
+        '<div class="inline" style="margin-bottom:8px;">' +
+          '<input type="text" id="gw-inp-exp" placeholder="Название дополнения..." onkeydown="if(event.key===\'Enter\'){event.preventDefault();wizAddExpansion();}">' +
+          '<button type="button" class="small" style="padding:0 14px;font-weight:600;color:var(--btn);" onclick="wizAddExpansion()">+ Добавить</button>' +
+        '</div>' +
+        '<div style="max-height:145px;overflow-y:auto;">' + listHtml + '</div>';
+      tip.innerHTML = '&#128161; Если у игры есть дополнения, добавьте их сюда — вы сможете отмечать их при записи партии и фильтровать статистику отдельно от базы.';
     }
+  }
+
+  function wizAddExpansion() {
+    var inp = document.getElementById('gw-inp-exp');
+    if (!inp) return;
+    var val = inp.value.trim();
+    if (!val) return;
+    if (gwState.expansions.some(function(x) { return x.toLowerCase() === val.toLowerCase(); })) {
+      return alert('Такое дополнение уже добавлено!');
+    }
+    gwState.expansions.push(val);
+    renderGameWizard();
+    setTimeout(function() { var el = document.getElementById('gw-inp-exp'); if (el) el.focus(); }, 30);
+  }
+
+  function wizRemoveExpansion(idx) {
+    gwState.expansions.splice(idx, 1);
+    renderGameWizard();
   }
 
   function wizStepBack() {
@@ -1648,7 +1701,8 @@
         win_type: finalWinType,
         modes: allModes,
         team_cfg: teamCfg,
-        special_cond: finalSpec
+        special_cond: finalSpec,
+        expansions: gwState.expansions
       };
       if (gwState.editId) {
         var updRows = await api('games?id=eq.' + gwState.editId, 'PATCH', payload);
@@ -2651,9 +2705,40 @@
   ];
 
   var checkState = {
-    'p-check': { mode: 'ffa', teamCount: 2, coopWin: true, teamScores: { 1: '', 2: '', 3: '', 4: '' }, winTeams: {}, specTeams: {}, teamMembers: {} },
-    'em-players': { mode: 'ffa', teamCount: 2, coopWin: true, teamScores: { 1: '', 2: '', 3: '', 4: '' }, winTeams: {}, specTeams: {}, teamMembers: {} }
+    'p-check': { mode: 'ffa', teamCount: 2, coopWin: true, teamScores: { 1: '', 2: '', 3: '', 4: '' }, winTeams: {}, specTeams: {}, teamMembers: {}, expansions: [] },
+    'em-players': { mode: 'ffa', teamCount: 2, coopWin: true, teamScores: { 1: '', 2: '', 3: '', 4: '' }, winTeams: {}, specTeams: {}, teamMembers: {}, expansions: [] }
   };
+
+  function toggleCheckExpansion(boxId, expName) {
+    var st = checkState[boxId];
+    if (!st.expansions) st.expansions = [];
+    var idx = st.expansions.indexOf(expName);
+    if (idx === -1) st.expansions.push(expName);
+    else st.expansions.splice(idx, 1);
+    renderCheckExpansions(boxId);
+  }
+
+  function renderCheckExpansions(boxId) {
+    var expBox = document.getElementById(boxId + '-exps');
+    if (!expBox) return;
+    var g = getCheckGame(boxId);
+    var availExps = getGameExpansions(g);
+    var st = checkState[boxId];
+    if (!st.expansions) st.expansions = [];
+    st.expansions = st.expansions.filter(function(x) { return availExps.indexOf(x) !== -1; });
+
+    if (!availExps.length) {
+      expBox.innerHTML = '';
+      expBox.style.display = 'none';
+      return;
+    }
+    expBox.style.display = 'block';
+    expBox.innerHTML = '<div class="hint" style="margin-bottom:6px;">&#128230; Дополнения (необязательно):</div>' +
+      '<div>' + availExps.map(function(ex) {
+        var isSel = st.expansions.indexOf(ex) !== -1;
+        return '<span class="chip' + (isSel ? ' sel' : '') + '" onclick="toggleCheckExpansion(\'' + boxId + '\', \'' + esc(ex).replace(/'/g, "\\'") + '\')">' + esc(ex) + '</span>';
+      }).join('') + '</div>';
+  }
 
   function getCheckGame(boxId) {
     var selGid = boxId === 'em-players' ? document.getElementById('em-game').value : document.getElementById('match-game').value;
@@ -3033,6 +3118,7 @@
     if (!keepState) {
       if (!presetParts || boxId === 'p-check') {
         st.mode = availModes[0];
+        st.expansions = [];
       } else if (availModes.indexOf(st.mode) === -1) {
         st.mode = availModes[0];
       }
@@ -3081,6 +3167,8 @@
       if (modesBox) modesBox.appendChild(mBar);
       else box.appendChild(mBar);
     }
+
+    renderCheckExpansions(boxId);
 
     var list = presetParts ? players.filter(function(p) { return !p.is_archived || presetParts.some(function(x) { return x.player_id === p.id; }); }) : activePlayers();
     if (!list.length) { box.innerHTML = '<p class="hint">Добавьте игроков во вкладке «Клуб»</p>'; return; }
@@ -3297,6 +3385,7 @@
     }
     isSavingMatch = true;
     var notesVal = document.getElementById('match-notes').value.trim();
+    var expsVal = (checkState['p-check'].expansions || []).slice();
     var me = mePlayer();
     var authorName = me ? me.name : (tg.user ? ([tg.user.first_name, tg.user.last_name].filter(Boolean).join(' ') || tg.user.username) : null);
     var playedAtIso = new Date(document.getElementById('match-date').value).toISOString();
@@ -3308,6 +3397,7 @@
       chat_id: chatId,
       game_id: Number(gid),
       game_mode: mode,
+      expansions: expsVal,
       played_at: playedAtIso,
       notes: notesVal || null,
       created_by: authorName || null,
@@ -3348,6 +3438,7 @@
           chat_id: chatId,
           game_id: Number(gid),
           game_mode: mode,
+          expansions: expsVal,
           played_at: playedAtIso,
           notes: notesVal || null,
           created_by: authorName || null,
@@ -3369,7 +3460,7 @@
         renderHist();
 
         var unlocked = await checkAchs(false);
-        await notifyTg(Number(gid), sel, unlocked, notesVal, mode, playedAtIso);
+        await notifyTg(Number(gid), sel, unlocked, notesVal, mode, playedAtIso, expsVal);
       } catch (e) {
         if (!partsSaved) {
           if (createdMatch && createdMatch.id) {
@@ -3554,7 +3645,7 @@
     return esc(p.name);
   }
 
-  async function notifyTg(gid, sel, unlocked, notesVal, mode, playedAtIso) {
+  async function notifyTg(gid, sel, unlocked, notesVal, mode, playedAtIso, expsVal) {
     if (String(chatId).indexOf('-') !== 0) return;
     var g = games.find(function(x) { return x.id === gid; });
     var mType = mode || 'ffa';
@@ -3563,7 +3654,10 @@
     var winList = sel.filter(function(s) { return s.is_winner; }).map(function(s) { return players.find(function(x) { return x.id === s.player_id; }); }).filter(Boolean);
     var gTitle = g ? (esc(gameIcon(g)) + ' ' + esc(g.name)) : '';
     var modeName = esc(MODE_NAMES[mType] || MODE_NAMES.ffa);
-    var txt = '<b>🎲 Новая партия!</b>\n\nИгра: <b>' + gTitle + '</b>\nРежим: <b>' + modeName + '</b>\n';
+    var expsLine = (Array.isArray(expsVal) && expsVal.length)
+      ? ('Дополнения: <b>📦 ' + expsVal.map(esc).join(', ') + '</b>\n')
+      : '';
+    var txt = '<b>🎲 Новая партия!</b>\n\nИгра: <b>' + gTitle + '</b>\n' + expsLine + 'Режим: <b>' + modeName + '</b>\n';
 
     if (mType === 'coop') {
       var isCoopWin = sel.some(function(s) { return s.is_winner; });
@@ -3683,6 +3777,51 @@
     document.getElementById(scope + '-filter-drawer').classList.toggle('open');
   }
 
+  function fillFilterExpansions(scope) {
+    var gameEl = document.getElementById(scope === 'board' ? 'filter-game' : 'hist-game');
+    var expEl = document.getElementById(scope === 'board' ? 'filter-exp' : 'hist-exp');
+    if (!gameEl || !expEl) return;
+    var gid = gameEl.value;
+    if (gid === 'all') {
+      expEl.style.display = 'none';
+      expEl.innerHTML = '<option value="all">📦 Любые дополнения</option>';
+      expEl.value = 'all';
+      return;
+    }
+    var g = games.find(function(x) { return String(x.id) === String(gid); });
+    var exps = getGameExpansions(g);
+    if (!exps.length) {
+      expEl.style.display = 'none';
+      expEl.innerHTML = '<option value="all">📦 Любые дополнения</option>';
+      expEl.value = 'all';
+      return;
+    }
+    var prevExp = expEl.value;
+    expEl.style.display = 'block';
+    expEl.innerHTML = '<option value="all">📦 Любые дополнения (база и допы)</option>' +
+      '<option value="base_only">🎲 Только чистая база (без допов)</option>';
+    exps.forEach(function(ex) {
+      expEl.add(new Option('📦 ' + ex, ex));
+    });
+    if ([].slice.call(expEl.options).some(function(o) { return o.value === prevExp; })) {
+      expEl.value = prevExp;
+    } else {
+      expEl.value = 'all';
+    }
+  }
+
+  function onFilterGameChange(scope) {
+    fillFilterExpansions(scope);
+    if (scope === 'board') renderBoard(); else renderHist();
+  }
+
+  function matchExpFilter(m, ef) {
+    if (!ef || ef === 'all') return true;
+    var mExps = Array.isArray(m.expansions) ? m.expansions : [];
+    if (ef === 'base_only') return mExps.length === 0;
+    return mExps.indexOf(ef) !== -1;
+  }
+
   function fillFilterGames(scope) {
     var diffEl = document.getElementById(scope === 'board' ? 'filter-diff' : 'hist-diff');
     var gameEl = document.getElementById(scope === 'board' ? 'filter-game' : 'hist-game');
@@ -3692,6 +3831,7 @@
     games.filter(function(g) { return diff === 'all' || (g.difficulty || 'medium') === diff; })
       .forEach(function(g) { gameEl.add(new Option(gameLabel(g), g.id)); });
     if ([].slice.call(gameEl.options).some(function(o) { return o.value === prev; })) gameEl.value = prev;
+    fillFilterExpansions(scope);
   }
 
   function onFilterDiffChange(scope) {
@@ -3847,6 +3987,7 @@
     document.getElementById('filter-diff').value = 'all';
     fillFilterGames('board');
     document.getElementById('filter-game').value = 'all';
+    fillFilterExpansions('board');
     document.getElementById('filter-mode').value = 'all';
     var br = document.getElementById('board-roster');
     if (br) br.value = '';
@@ -3879,15 +4020,16 @@
     var sf = document.getElementById('filter-season').value;
     var df = document.getElementById('filter-diff').value;
     var gf = document.getElementById('filter-game').value;
+    var ef = document.getElementById('filter-exp') ? document.getElementById('filter-exp').value : 'all';
     var mf = document.getElementById('filter-mode').value;
     var selArr = Array.from(selectedBoardPlayers);
     var box = document.getElementById('board-list');
 
     if (boardMode === 'teams') {
       if (!window.teamsExpanded) window.teamsExpanded = {};
-      updateFilterBtn('board', (sf !== 'all' ? 1 : 0) + (df !== 'all' ? 1 : 0) + (gf !== 'all' ? 1 : 0) + (selArr.length ? 1 : 0));
+      updateFilterBtn('board', (sf !== 'all' ? 1 : 0) + (df !== 'all' ? 1 : 0) + (gf !== 'all' ? 1 : 0) + (ef !== 'all' ? 1 : 0) + (selArr.length ? 1 : 0));
       var tmMatches = matches.filter(function(m) {
-        return (m.game_mode || 'ffa') === 'teams' && matchSeasonFilter(m.played_at, sf) && matchDiffFilter(m.game_id, df) && (gf === 'all' || String(m.game_id) === gf) && matchPlayersFilter(m.id, selArr, compMode.board);
+        return (m.game_mode || 'ffa') === 'teams' && matchSeasonFilter(m.played_at, sf) && matchDiffFilter(m.game_id, df) && (gf === 'all' || String(m.game_id) === gf) && matchExpFilter(m, ef) && matchPlayersFilter(m.id, selArr, compMode.board);
       });
       if (!tmMatches.length) {
         box.innerHTML = '<div class="card">Командных партий для выбранных фильтров пока нет.</div>';
@@ -4073,9 +4215,9 @@
 
     if (boardMode === 'coop') {
       if (!window.coopExpanded) window.coopExpanded = {};
-      updateFilterBtn('board', (sf !== 'all' ? 1 : 0) + (df !== 'all' ? 1 : 0) + (gf !== 'all' ? 1 : 0) + (selArr.length ? 1 : 0));
+      updateFilterBtn('board', (sf !== 'all' ? 1 : 0) + (df !== 'all' ? 1 : 0) + (gf !== 'all' ? 1 : 0) + (ef !== 'all' ? 1 : 0) + (selArr.length ? 1 : 0));
       var cm = matches.filter(function(m) {
-        return (m.game_mode || 'ffa') === 'coop' && matchSeasonFilter(m.played_at, sf) && matchDiffFilter(m.game_id, df) && (gf === 'all' || String(m.game_id) === gf) && matchPlayersFilter(m.id, selArr, compMode.board);
+        return (m.game_mode || 'ffa') === 'coop' && matchSeasonFilter(m.played_at, sf) && matchDiffFilter(m.game_id, df) && (gf === 'all' || String(m.game_id) === gf) && matchExpFilter(m, ef) && matchPlayersFilter(m.id, selArr, compMode.board);
       });
       if (!cm.length) {
         box.innerHTML = '<div class="card">Кооперативных партий для выбранных фильтров пока нет.</div>';
@@ -4175,11 +4317,11 @@
       return;
     }
 
-    updateFilterBtn('board', (sf !== 'all' ? 1 : 0) + (df !== 'all' ? 1 : 0) + (gf !== 'all' ? 1 : 0) + (mf !== 'all' ? 1 : 0) + (selArr.length ? 1 : 0));
+    updateFilterBtn('board', (sf !== 'all' ? 1 : 0) + (df !== 'all' ? 1 : 0) + (gf !== 'all' ? 1 : 0) + (ef !== 'all' ? 1 : 0) + (mf !== 'all' ? 1 : 0) + (selArr.length ? 1 : 0));
     var fm = matches.filter(function(m) {
       var mode = m.game_mode || 'ffa';
       if (mode === 'coop') return false;
-      return matchSeasonFilter(m.played_at, sf) && matchDiffFilter(m.game_id, df) && (gf === 'all' || String(m.game_id) === gf) && (mf === 'all' || mode === mf) && matchPlayersFilter(m.id, selArr, compMode.board);
+      return matchSeasonFilter(m.played_at, sf) && matchDiffFilter(m.game_id, df) && (gf === 'all' || String(m.game_id) === gf) && matchExpFilter(m, ef) && (mf === 'all' || mode === mf) && matchPlayersFilter(m.id, selArr, compMode.board);
     });
     var matchMap = {};
     fm.forEach(function(m) { matchMap[m.id] = m; });
@@ -4308,6 +4450,7 @@
     document.getElementById('hist-diff').value = 'all';
     fillFilterGames('hist');
     document.getElementById('hist-game').value = 'all';
+    fillFilterExpansions('hist');
     document.getElementById('hist-mode').value = 'all';
     var hr = document.getElementById('hist-roster');
     if (hr) hr.value = '';
@@ -4327,13 +4470,15 @@
 
   function renderHist() {
     var df = document.getElementById('hist-diff').value, gf = document.getElementById('hist-game').value;
+    var ef = document.getElementById('hist-exp') ? document.getElementById('hist-exp').value : 'all';
     var mf = document.getElementById('hist-mode').value;
     var dFrom = document.getElementById('hist-from').value, dTo = document.getElementById('hist-to').value;
     var selArr = Array.from(selectedHistPlayers), staff = isStaff();
-    updateFilterBtn('hist', (df !== 'all' ? 1 : 0) + (gf !== 'all' ? 1 : 0) + (mf !== 'all' ? 1 : 0) + (selArr.length ? 1 : 0) + ((dFrom || dTo) ? 1 : 0));
+    updateFilterBtn('hist', (df !== 'all' ? 1 : 0) + (gf !== 'all' ? 1 : 0) + (ef !== 'all' ? 1 : 0) + (mf !== 'all' ? 1 : 0) + (selArr.length ? 1 : 0) + ((dFrom || dTo) ? 1 : 0));
     var fm = matches.filter(function(m) {
       if (!matchDiffFilter(m.game_id, df)) return false;
       if (gf !== 'all' && String(m.game_id) !== gf) return false;
+      if (!matchExpFilter(m, ef)) return false;
       if (mf !== 'all' && (m.game_mode || 'ffa') !== mf) return false;
       if (!matchPlayersFilter(m.id, selArr, compMode.hist)) return false;
       var mDay = new Date(new Date(m.played_at).getTime() + 3 * 3600000).toISOString().slice(0, 10);
@@ -4355,7 +4500,9 @@
       if (g) {
         metaParts.push(esc(DIFF_TEXT_ONLY[g.difficulty || 'medium'] || DIFF_TEXT_ONLY.medium));
       }
-      var modeLine = '<div class="hint" style="margin-top:2px;">' + metaParts.join(' &bull; ') + '</div>';
+      var mExps = Array.isArray(m.expansions) ? m.expansions : [];
+      var expLine = mExps.length ? ('<div class="hint" style="margin-top:2px;">&#128230; ' + mExps.map(esc).join(', ') + '</div>') : '';
+      var modeLine = '<div class="hint" style="margin-top:2px;">' + metaParts.join(' &bull; ') + '</div>' + expLine;
       var lines = [];
 
       if (mType === 'coop') {
@@ -4430,7 +4577,9 @@
       subParts.push((g && g.win_type === 'points') ? '&#128290; Очки' : '&#9876;&#65039; Победа');
     }
     if (g) subParts.push(esc(DIFF_LABELS[g.difficulty || 'medium'] || DIFF_LABELS.medium));
-    document.getElementById('vm-date').innerHTML = '<div>' + esc(dStr) + '</div><div style="margin-top:3px;">' + subParts.join(' &bull; ') + '</div>';
+    var vmExps = Array.isArray(m.expansions) ? m.expansions : [];
+    var vmExpHtml = vmExps.length ? ('<div style="margin-top:3px;">&#128230; Дополнения: <b>' + vmExps.map(esc).join(', ') + '</b></div>') : '';
+    document.getElementById('vm-date').innerHTML = '<div>' + esc(dStr) + '</div><div style="margin-top:3px;">' + subParts.join(' &bull; ') + '</div>' + vmExpHtml;
 
     var pBox = document.getElementById('vm-players');
     if (mType === 'coop') {
@@ -4551,6 +4700,7 @@
     games.forEach(function(g) { eg.add(new Option(gameLabel(g), g.id)); });
     eg.value = m.game_id;
     checkState['em-players'].mode = m.game_mode || 'ffa';
+    checkState['em-players'].expansions = Array.isArray(m.expansions) ? m.expansions.slice() : [];
     var dt = new Date(m.played_at); dt.setMinutes(dt.getMinutes() - dt.getTimezoneOffset());
     document.getElementById('em-date').value = dt.toISOString().slice(0, 16);
     document.getElementById('em-notes').value = m.notes || '';
@@ -4572,9 +4722,11 @@
     try {
       var meEd = mePlayer();
       var editorName = meEd ? meEd.name : (tg.user ? ([tg.user.first_name, tg.user.last_name].filter(Boolean).join(' ') || tg.user.username) : null);
+      var edExps = (checkState['em-players'].expansions || []).slice();
       await api('matches?id=eq.' + editingMatchId, 'PATCH', {
         game_id: Number(gid),
         game_mode: mode,
+        expansions: edExps,
         played_at: new Date(document.getElementById('em-date').value).toISOString(),
         notes: document.getElementById('em-notes').value.trim() || null,
         updated_at: new Date().toISOString(),
@@ -4591,6 +4743,7 @@
       if (mObj) {
         mObj.game_id = Number(gid);
         mObj.game_mode = mode;
+        mObj.expansions = edExps;
         mObj.played_at = new Date(document.getElementById('em-date').value).toISOString();
         mObj.notes = document.getElementById('em-notes').value.trim() || null;
         mObj.updated_at = new Date().toISOString();

@@ -4186,21 +4186,53 @@
     var gameDiffMap = {};
     games.forEach(function(g) { gameDiffMap[g.id] = g.difficulty || 'medium'; });
 
+    if (!window.ratingExpanded) window.ratingExpanded = {};
     renderBoardSortBar();
+    var gameObjMap = {};
+    games.forEach(function(g) { gameObjMap[g.id] = g; });
+
     var targetPlayers = selArr.length > 0 ? activePlayers().filter(function(p) { return selectedBoardPlayers.has(p.id); }) : activePlayers();
     var mul = boardSortDir === 'asc' ? -1 : 1;
     var st = targetPlayers.map(function(p) {
       var pp = parts.filter(function(mp) { return mp.player_id === p.id && matchMap[mp.match_id]; });
       var w = 0, pts = 0;
+      var byDiff = { easy: { p: 0, w: 0, pts: 0 }, medium: { p: 0, w: 0, pts: 0 }, hard: { p: 0, w: 0, pts: 0 } };
+      var byMode = { ffa: { p: 0, w: 0 }, teams: { p: 0, w: 0 } };
+      var byType = { points: { p: 0, w: 0 }, win_loss: { p: 0, w: 0 } };
+
       pp.forEach(function(mp) {
+        var m = matchMap[mp.match_id];
+        if (!m) return;
+        var gObj = gameObjMap[m.game_id];
+        var diff = (gObj && gObj.difficulty) ? gObj.difficulty : 'medium';
+        var mMode = (m.game_mode === 'teams') ? 'teams' : 'ffa';
+        var wType = (gObj && gObj.win_type === 'points') ? 'points' : 'win_loss';
+
+        if (byDiff[diff]) byDiff[diff].p++;
+        if (byMode[mMode]) byMode[mMode].p++;
+        if (byType[wType]) byType[wType].p++;
+
         if (mp.is_winner) {
           w++;
-          var m = matchMap[mp.match_id];
-          var diff = m ? (gameDiffMap[m.game_id] || 'medium') : 'medium';
-          pts += (DIFF_POINTS[diff] || 2);
+          var addPts = DIFF_POINTS[diff] || 2;
+          pts += addPts;
+          if (byDiff[diff]) { byDiff[diff].w++; byDiff[diff].pts += addPts; }
+          if (byMode[mMode]) byMode[mMode].w++;
+          if (byType[wType]) byType[wType].w++;
         }
       });
-      return { id: p.id, name: p.name, avatar: p.avatar || '🎲', played: pp.length, wins: w, pts: pts, wr: pp.length ? Math.round((w / pp.length) * 100) : 0 };
+      return {
+        id: p.id,
+        name: p.name,
+        avatar: p.avatar || '🎲',
+        played: pp.length,
+        wins: w,
+        pts: pts,
+        wr: pp.length ? Math.round((w / pp.length) * 100) : 0,
+        byDiff: byDiff,
+        byMode: byMode,
+        byType: byType
+      };
     }).sort(function(a, b) {
       var diff = 0;
       if (boardSortBy === 'wins') diff = b.wins - a.wins;
@@ -4212,14 +4244,62 @@
     });
 
     if (!st.length) { box.innerHTML = '<div class="card">Нет данных для выбранных фильтров.</div>'; return; }
+
+    function renderStatSplitLine(label, rec, extraStarText) {
+      if (!rec || !rec.p) return '';
+      var pct = Math.round((rec.w / rec.p) * 100);
+      var col = pct >= 51 ? '#22c55e' : (pct <= 49 ? '#ef4444' : 'var(--hint)');
+      return '<div class="coop-p-item" style="padding:6px 9px;">' +
+        '<div class="coop-p-top" style="margin-bottom:0;font-size:12.5px;">' +
+          '<span>' + label + '</span>' +
+          '<span><b>' + rec.w + ' из ' + rec.p + '</b> &bull; <b style="color:' + col + ';">' + pct + '%</b>' + (extraStarText || '') + '</span>' +
+        '</div>' +
+      '</div>';
+    }
+
     box.innerHTML = st.map(function(s, i) {
+      var isOpen = Boolean(window.ratingExpanded[s.id]);
       var badges = '<span class="stat-pill">&#127942;' + s.wins + '</span>' +
         '<span class="stat-pill">&#128377;&#65039;' + s.played + '</span>' +
         '<span class="stat-pill">' + s.wr + '%</span>' +
         '<span class="stat-pill">&#11088;' + s.pts + '</span>';
-      return '<div class="row" style="gap:6px;">' +
-        '<div style="min-width:0;padding-right:4px;"><b>#' + (i + 1) + ' ' + esc(s.avatar) + ' ' + esc(s.name) + '</b></div>' +
-        '<div class="stat-cols">' + badges + '</div>' +
+
+      var detailsHtml = '';
+      if (isOpen) {
+        if (!s.played) {
+          detailsHtml = '<div class="coop-acc-box"><div class="hint" style="text-align:center;">Нет сыгранных партий в выбранном фильтре</div></div>';
+        } else {
+          var diffRows = [
+            renderStatSplitLine('🟢 Лёгкие', s.byDiff.easy, ' <span class="hint">(+' + s.byDiff.easy.pts + ' ⭐)</span>'),
+            renderStatSplitLine('🟡 Средние', s.byDiff.medium, ' <span class="hint">(+' + s.byDiff.medium.pts + ' ⭐)</span>'),
+            renderStatSplitLine('🔴 Тяжёлые', s.byDiff.hard, ' <span class="hint">(+' + s.byDiff.hard.pts + ' ⭐)</span>')
+          ].filter(Boolean).join('');
+
+          var modeRows = [
+            renderStatSplitLine('🗡️ Против всех', s.byMode.ffa, ''),
+            renderStatSplitLine('⚔️ Команды', s.byMode.teams, '')
+          ].filter(Boolean).join('');
+
+          var typeRows = [
+            renderStatSplitLine('🔢 Набор очков', s.byType.points, ''),
+            renderStatSplitLine('🏁 Победа / поражение', s.byType.win_loss, '')
+          ].filter(Boolean).join('');
+
+          var blocks = [];
+          if (diffRows) blocks.push('<div class="hint" style="font-weight:600;">По сложности:</div>' + diffRows);
+          if (modeRows) blocks.push('<div class="hint" style="font-weight:600;margin-top:2px;">По формату:</div>' + modeRows);
+          if (typeRows) blocks.push('<div class="hint" style="font-weight:600;margin-top:2px;">По типу подсчёта:</div>' + typeRows);
+
+          detailsHtml = '<div class="coop-acc-box">' + blocks.join('') + '</div>';
+        }
+      }
+
+      return '<div class="card" style="padding:10px 12px;margin-bottom:8px;cursor:pointer;" onclick="window.ratingExpanded[' + s.id + ']=!window.ratingExpanded[' + s.id + '];renderBoard();">' +
+        '<div style="display:flex;align-items:center;justify-content:space-between;gap:6px;">' +
+          '<div style="min-width:0;padding-right:4px;"><b>#' + (i + 1) + ' ' + esc(s.avatar) + ' ' + esc(s.name) + '</b></div>' +
+          '<div class="stat-cols">' + badges + '</div>' +
+        '</div>' +
+        detailsHtml +
       '</div>';
     }).join('');
   }

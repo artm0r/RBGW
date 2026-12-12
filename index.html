@@ -1627,7 +1627,7 @@
           }).join('')
         : '<div class="hint" style="margin-bottom:8px;">Дополнений пока нет (необязательно).</div>';
 
-      body.innerHTML = '<div style="font-weight:700;font-size:15px;margin-bottom:8px;">&#128230; Дополнения к игре</div>' +
+      body.innerHTML = '<div style="font-weight:700;font-size:15px;margin-bottom:8px;">Дополнения к игре</div>' +
         '<div class="inline" style="margin-bottom:8px;">' +
           '<input type="text" id="gw-inp-exp" placeholder="Название дополнения..." onkeydown="if(event.key===\'Enter\'){event.preventDefault();wizAddExpansion();}">' +
           '<button type="button" class="small" style="padding:0 14px;font-weight:600;color:var(--btn);" onclick="wizAddExpansion()">+ Добавить</button>' +
@@ -2733,7 +2733,7 @@
       return;
     }
     expBox.style.display = 'block';
-    expBox.innerHTML = '<div class="hint" style="margin-bottom:6px;">&#128230; Дополнения (необязательно):</div>' +
+    expBox.innerHTML = '<div class="hint" style="margin-bottom:6px;">Выберите дополнения</div>' +
       '<div>' + availExps.map(function(ex) {
         var isSel = st.expansions.indexOf(ex) !== -1;
         return '<span class="chip' + (isSel ? ' sel' : '') + '" onclick="toggleCheckExpansion(\'' + boxId + '\', \'' + esc(ex).replace(/'/g, "\\'") + '\')">' + esc(ex) + '</span>';
@@ -3655,7 +3655,7 @@
     var gTitle = g ? (esc(gameIcon(g)) + ' ' + esc(g.name)) : '';
     var modeName = esc(MODE_NAMES[mType] || MODE_NAMES.ffa);
     var expsLine = (Array.isArray(expsVal) && expsVal.length)
-      ? ('Дополнения: <b>📦 ' + expsVal.map(esc).join(', ') + '</b>\n')
+      ? (expsVal.map(function(ex) { return '└ ' + esc(ex); }).join('\n') + '\n')
       : '';
     var txt = '<b>🎲 Новая партия!</b>\n\nИгра: <b>' + gTitle + '</b>\n' + expsLine + 'Режим: <b>' + modeName + '</b>\n';
 
@@ -4501,7 +4501,7 @@
         metaParts.push(esc(DIFF_TEXT_ONLY[g.difficulty || 'medium'] || DIFF_TEXT_ONLY.medium));
       }
       var mExps = Array.isArray(m.expansions) ? m.expansions : [];
-      var expLine = mExps.length ? ('<div class="hint" style="margin-top:2px;">&#128230; ' + mExps.map(esc).join(', ') + '</div>') : '';
+      var expLine = mExps.length ? ('<div class="hint" style="margin-top:2px;">' + mExps.map(esc).join(', ') + '</div>') : '';
       var modeLine = '<div class="hint" style="margin-top:2px;">' + metaParts.join(' &bull; ') + '</div>' + expLine;
       var lines = [];
 

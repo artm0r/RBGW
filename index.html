@@ -140,10 +140,11 @@
     .coop-p-top { display: flex; justify-content: space-between; align-items: center; font-size: 13px; margin-bottom: 4px; }
     .coop-bar-bg { height: 4px; border-radius: 3px; background: var(--sec); overflow: hidden; }
     .coop-bar-fill { height: 100%; border-radius: 3px; transition: width 0.25s ease; }
-    .sort-bar { display: flex; align-items: center; justify-content: space-between; font-size: 12px; color: var(--hint); padding: 0 2px 8px; flex-wrap: wrap; gap: 4px; }
-    .sort-opt { cursor: pointer; padding: 2px 5px; border-radius: 6px; transition: all 0.15s; user-select: none; }
-    .sort-opt.active { color: var(--txt); font-weight: 700; background: var(--sec); }
-    .stat-pill { background: var(--bg); padding: 4px 6px; border-radius: 7px; font-weight: 600; font-size: 12px; white-space: nowrap; }
+    .sort-bar { display: flex; align-items: center; justify-content: space-between; padding: 0 12px 6px; font-size: 12px; color: var(--hint); }
+    .stat-cols { display: flex; gap: 4px; flex-shrink: 0; }
+    .sort-col { width: 42px; text-align: center; cursor: pointer; padding: 3px 0; border-radius: 6px; transition: all 0.15s; user-select: none; font-weight: 600; }
+    .sort-col.active { color: var(--txt); font-weight: 800; background: var(--sec); }
+    .stat-pill { width: 42px; text-align: center; background: var(--bg); padding: 4px 2px; border-radius: 7px; font-weight: 600; font-size: 12px; white-space: nowrap; }
   </style>
 
 </head>
@@ -3774,17 +3775,17 @@
     }
     bar.style.display = 'flex';
     var opts = [
-      { k: 'wins', lbl: '🏆 Победы' },
-      { k: 'played', lbl: '🕹️ Игры' },
-      { k: 'wr', lbl: '📈 Винрейт' },
-      { k: 'rating', lbl: '⭐ Очки' }
+      { k: 'wins', lbl: '&#127942;' },
+      { k: 'played', lbl: '&#128377;&#65039;' },
+      { k: 'wr', lbl: '%' },
+      { k: 'rating', lbl: '&#11088;' }
     ];
-    var arrow = boardSortDir === 'desc' ? '↓' : '↑';
-    bar.innerHTML = '<span>Сортировка:</span><div style="display:flex;gap:4px;flex-wrap:wrap;">' +
+    var arrow = boardSortDir === 'desc' ? '&#8595;' : '&#8593;';
+    bar.innerHTML = '<span style="font-size:11px;">Игрок</span><div class="stat-cols">' +
       opts.map(function(o) {
         var isAct = boardSortBy === o.k;
-        return '<span class="sort-opt' + (isAct ? ' active' : '') + '" onclick="setBoardSort(\'' + o.k + '\')">' +
-          o.lbl + (isAct ? (' ' + arrow) : '') + '</span>';
+        return '<span class="sort-col' + (isAct ? ' active' : '') + '" onclick="setBoardSort(\'' + o.k + '\')">' +
+          o.lbl + (isAct ? arrow : '') + '</span>';
       }).join('') +
     '</div>';
   }
@@ -4217,16 +4218,15 @@
 
     if (!st.length) { box.innerHTML = '<div class="card">Нет данных для выбранных фильтров.</div>'; return; }
     box.innerHTML = st.map(function(s, i) {
-      var badges = '<span class="stat-pill">&#127942; ' + s.wins + '</span>' +
-        '<span class="stat-pill">&#128377;&#65039; ' + s.played + '</span>' +
+      var badges = '<span class="stat-pill">' + s.wins + '</span>' +
+        '<span class="stat-pill">' + s.played + '</span>' +
         '<span class="stat-pill">' + s.wr + '%</span>' +
-        '<span class="stat-pill">&#11088; ' + s.pts + '</span>';
+        '<span class="stat-pill">' + s.pts + '</span>';
       return '<div class="row" style="gap:6px;">' +
         '<div style="min-width:0;padding-right:4px;"><b>#' + (i + 1) + ' ' + esc(s.avatar) + ' ' + esc(s.name) + '</b></div>' +
-        '<div style="display:flex;gap:4px;flex-shrink:0;">' + badges + '</div>' +
+        '<div class="stat-cols">' + badges + '</div>' +
       '</div>';
     }).join('');
-  }
 
   function clearHistFilters() {
     document.getElementById('hist-diff').value = 'all';

@@ -140,11 +140,11 @@
     .coop-p-top { display: flex; justify-content: space-between; align-items: center; font-size: 13px; margin-bottom: 4px; }
     .coop-bar-bg { height: 4px; border-radius: 3px; background: var(--sec); overflow: hidden; }
     .coop-bar-fill { height: 100%; border-radius: 3px; transition: width 0.25s ease; }
-    .sort-bar { display: flex; align-items: center; justify-content: space-between; padding: 0 12px 6px; font-size: 12px; color: var(--hint); }
-    .stat-cols { display: flex; gap: 4px; flex-shrink: 0; }
-    .sort-col { width: 42px; text-align: center; cursor: pointer; padding: 3px 0; border-radius: 6px; transition: all 0.15s; user-select: none; font-weight: 600; }
-    .sort-col.active { color: var(--txt); font-weight: 800; background: var(--sec); }
-    .stat-pill { width: 42px; text-align: center; background: var(--bg); padding: 4px 2px; border-radius: 7px; font-weight: 600; font-size: 12px; white-space: nowrap; }
+    .sort-bar { display: flex; align-items: center; justify-content: center; font-size: 12px; color: var(--hint); padding: 6px 2px 4px; flex-wrap: wrap; gap: 4px; }
+    .sort-opt { cursor: pointer; padding: 4px 7px; border-radius: 7px; transition: all 0.15s; user-select: none; }
+    .sort-opt.active { color: var(--txt); font-weight: 700; background: var(--sec); }
+    .stat-cols { display: grid; grid-template-columns: 46px 46px 38px 46px; gap: 4px; flex-shrink: 0; }
+    .stat-pill { text-align: center; background: var(--bg); padding: 4px 2px; border-radius: 7px; font-weight: 600; font-size: 11.5px; white-space: nowrap; font-variant-numeric: tabular-nums; }
   </style>
 
 </head>
@@ -319,14 +319,6 @@
       <button type="button" class="small" id="btn-board-coop" onclick="setBoardMode('coop')" style="flex:1;padding:6px 4px;">&#129309; Кооператив</button>
     </div>
     <div id="board-filter-drawer" class="filter-drawer">
-      <select id="filter-sort" onchange="onBoardSortSelect(this.value)">
-        <option value="wins_desc">🏆 Сортировка: по победам (↓)</option>
-        <option value="rating_desc">⭐ Сортировка: по очкам (↓)</option>
-        <option value="wr_desc">📈 Сортировка: по винрейту (↓)</option>
-        <option value="played_desc">🕹️ Сортировка: по играм (↓)</option>
-        <option value="wins_asc">🏆 Сортировка: по победам (↑)</option>
-        <option value="rating_asc">⭐ Сортировка: по очкам (↑)</option>
-      </select>
       <select id="filter-season" onchange="renderBoard()">
         <option value="all">За всё время</option>
         <option value="current">Текущий сезон</option>
@@ -358,7 +350,7 @@
       <button type="button" class="small" style="width:100%;" onclick="clearBoardFilters()">Сбросить все фильтры</button>
     </div>
     <div id="board-list"></div>
-    <div id="board-rating-hint" class="hint" style="text-align:center;margin-top:8px;">Очки за победу: &#128994; Лёгкая — 1, &#128993; Средняя — 2, &#128308; Тяжёлая — 3</div>
+    <div id="board-sort-bar" class="sort-bar"></div>
   </div>
 
   <div id="tab-history" class="tab">
@@ -3749,33 +3741,48 @@
     var bRat = document.getElementById('btn-board-rating');
     var bTeams = document.getElementById('btn-board-teams');
     var bCoop = document.getElementById('btn-board-coop');
-    var hint = document.getElementById('board-rating-hint');
-    var sortSel = document.getElementById('filter-sort');
+    var sortBar = document.getElementById('board-sort-bar');
     var modeSel = document.getElementById('filter-mode');
     var act = 'flex:1;padding:6px 4px;background:var(--btn);color:#fff;border-color:var(--btn);';
     var norm = 'flex:1;padding:6px 4px;';
     if (bRat) bRat.style.cssText = mode === 'rating' ? act : norm;
     if (bTeams) bTeams.style.cssText = mode === 'teams' ? act : norm;
     if (bCoop) bCoop.style.cssText = mode === 'coop' ? act : norm;
-    if (hint) hint.style.display = mode === 'rating' ? 'block' : 'none';
-    if (sortSel) sortSel.style.display = mode === 'rating' ? 'block' : 'none';
+    if (sortBar) sortBar.style.display = mode === 'rating' ? 'flex' : 'none';
     if (modeSel) modeSel.style.display = mode === 'rating' ? 'block' : 'none';
     renderBoard();
   }
 
-  function onBoardSortSelect(val) {
-    var partsSort = String(val || 'wins_desc').split('_');
-    boardSortBy = partsSort[0] || 'wins';
-    boardSortDir = partsSort[1] || 'desc';
+  function setBoardSort(key) {
+    if (boardSortBy === key) {
+      boardSortDir = boardSortDir === 'desc' ? 'asc' : 'desc';
+    } else {
+      boardSortBy = key;
+      boardSortDir = 'desc';
+    }
     renderBoard();
   }
 
-  function pluralWins(n) {
-    var abs = Math.abs(Number(n) || 0);
-    var n10 = abs % 10, n100 = abs % 100;
-    if (n10 === 1 && n100 !== 11) return n + ' победа';
-    if (n10 >= 2 && n10 <= 4 && (n100 < 10 || n100 >= 20)) return n + ' победы';
-    return n + ' побед';
+  function renderBoardSortBar() {
+    var bar = document.getElementById('board-sort-bar');
+    if (!bar) return;
+    if (boardMode !== 'rating') {
+      bar.style.display = 'none';
+      return;
+    }
+    bar.style.display = 'flex';
+    var opts = [
+      { k: 'wins', lbl: '🏆 Победы' },
+      { k: 'played', lbl: '🕹️ Игры' },
+      { k: 'wr', lbl: '📈 Винрейт' },
+      { k: 'rating', lbl: '⭐ Очки' }
+    ];
+    var arrow = boardSortDir === 'desc' ? '↓' : '↑';
+    bar.innerHTML = opts.map(function(o) {
+      var isAct = boardSortBy === o.k;
+      return '<span class="sort-opt' + (isAct ? ' active' : '') + '" onclick="setBoardSort(\'' + o.k + '\')">' +
+        o.lbl + (isAct ? (' ' + arrow) : '') + '</span>';
+    }).join('');
   }
 
   function setCompMode(scope, mode) {
@@ -3836,10 +3843,6 @@
   }
 
   function clearBoardFilters() {
-    var sortSel = document.getElementById('filter-sort');
-    if (sortSel) sortSel.value = 'wins_desc';
-    boardSortBy = 'wins';
-    boardSortDir = 'desc';
     document.getElementById('filter-season').value = 'all';
     document.getElementById('filter-diff').value = 'all';
     fillFilterGames('board');
@@ -4183,9 +4186,7 @@
     var gameDiffMap = {};
     games.forEach(function(g) { gameDiffMap[g.id] = g.difficulty || 'medium'; });
 
-    var isCustomSort = (boardSortBy !== 'wins' || boardSortDir !== 'desc');
-    updateFilterBtn('board', (sf !== 'all' ? 1 : 0) + (df !== 'all' ? 1 : 0) + (gf !== 'all' ? 1 : 0) + (mf !== 'all' ? 1 : 0) + (selArr.length ? 1 : 0) + (isCustomSort ? 1 : 0));
-
+    renderBoardSortBar();
     var targetPlayers = selArr.length > 0 ? activePlayers().filter(function(p) { return selectedBoardPlayers.has(p.id); }) : activePlayers();
     var mul = boardSortDir === 'asc' ? -1 : 1;
     var st = targetPlayers.map(function(p) {
@@ -4212,13 +4213,13 @@
 
     if (!st.length) { box.innerHTML = '<div class="card">Нет данных для выбранных фильтров.</div>'; return; }
     box.innerHTML = st.map(function(s, i) {
-      var subLine = pluralWins(s.wins) + ' &bull; ' + pluralGames(s.played) + ' &bull; ' + s.wr + '%';
-      return '<div class="row">' +
-        '<div style="min-width:0;padding-right:8px;">' +
-          '<div style="font-weight:700;font-size:15px;">#' + (i + 1) + ' ' + esc(s.avatar) + ' ' + esc(s.name) + '</div>' +
-          '<div class="hint" style="margin-top:2px;">' + subLine + '</div>' +
-        '</div>' +
-        '<span class="badge" style="font-size:14px;padding:6px 10px;flex-shrink:0;">&#11088; ' + s.pts + '</span>' +
+      var badges = '<span class="stat-pill">&#127942;' + s.wins + '</span>' +
+        '<span class="stat-pill">&#128377;&#65039;' + s.played + '</span>' +
+        '<span class="stat-pill">' + s.wr + '%</span>' +
+        '<span class="stat-pill">&#11088;' + s.pts + '</span>';
+      return '<div class="row" style="gap:6px;">' +
+        '<div style="min-width:0;padding-right:4px;"><b>#' + (i + 1) + ' ' + esc(s.avatar) + ' ' + esc(s.name) + '</b></div>' +
+        '<div class="stat-cols">' + badges + '</div>' +
       '</div>';
     }).join('');
   }

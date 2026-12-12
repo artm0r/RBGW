@@ -4501,8 +4501,12 @@
         metaParts.push(esc(DIFF_TEXT_ONLY[g.difficulty || 'medium'] || DIFF_TEXT_ONLY.medium));
       }
       var mExps = Array.isArray(m.expansions) ? m.expansions : [];
-      var expLine = mExps.length ? ('<div class="hint" style="margin-top:2px;">' + mExps.map(esc).join(', ') + '</div>') : '';
-      var modeLine = '<div class="hint" style="margin-top:2px;">' + metaParts.join(' &bull; ') + '</div>' + expLine;
+      if (mExps.length > 0) {
+        var eCnt = mExps.length, e10 = eCnt % 10, e100 = eCnt % 100;
+        var eWord = (e10 === 1 && e100 !== 11) ? 'доп' : ((e10 >= 2 && e10 <= 4 && (e100 < 10 || e100 >= 20)) ? 'допа' : 'допов');
+        metaParts.push(eCnt + ' ' + eWord);
+      }
+      var modeLine = '<div class="hint" style="margin-top:2px;">' + metaParts.join(' &bull; ') + '</div>';
       var lines = [];
 
       if (mType === 'coop') {

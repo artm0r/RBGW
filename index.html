@@ -3283,7 +3283,9 @@
     if (isPoints) recalcPlacesPreview(boxId);
   }
 
+  var isSavingMatch = false;
   async function saveMatch() {
+    if (isSavingMatch) return;
     var gid = document.getElementById('match-game').value;
     if (!gid) return alert('Выберите игру!');
     var g = games.find(function(x) { return String(x.id) === String(gid); });
@@ -3293,6 +3295,7 @@
     if (mode === 'teams' && new Set(sel.map(function(s) { return s.team; })).size < 2) {
       return alert('В командном режиме должно быть минимум 2 команды!');
     }
+    isSavingMatch = true;
     var notesVal = document.getElementById('match-notes').value.trim();
     var me = mePlayer();
     var authorName = me ? me.name : (tg.user ? ([tg.user.first_name, tg.user.last_name].filter(Boolean).join(' ') || tg.user.username) : null);
@@ -3388,6 +3391,8 @@
         }
       }
     })();
+    setTimeout(function() { isSavingMatch = false; }, 1000);
+  }
 
   function calcStats(pid) {
     var sorted = matches.slice().sort(function(a, b) { return new Date(a.played_at) - new Date(b.played_at); });
@@ -4499,10 +4504,13 @@
         updated_at: new Date().toISOString(),
         updated_by: editorName || null
       });
-      await api('match_participants?match_id=eq.' + editingMatchId, 'DELETE');
+      var oldPartIds = parts.filter(function(mp) { return mp.match_id === editingMatchId; }).map(function(mp) { return mp.id; });
       var newParts = await api('match_participants', 'POST', sel.map(function(s) {
         return { match_id: editingMatchId, player_id: s.player_id, is_winner: s.is_winner, score: s.score, place: s.place, is_special: s.is_special, team: s.team };
       }));
+      if (oldPartIds.length) {
+        await api('match_participants?id=in.(' + oldPartIds.join(',') + ')', 'DELETE');
+      }
       var mObj = matches.find(function(x) { return x.id === editingMatchId; });
       if (mObj) {
         mObj.game_id = Number(gid);

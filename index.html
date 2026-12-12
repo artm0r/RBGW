@@ -4578,7 +4578,7 @@
     var dStr = new Date(m.played_at).toLocaleString('ru-RU', { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' });
     var subParts = [esc(MODE_NAMES[mType] || MODE_NAMES.ffa)];
     if (mType !== 'coop') {
-      subParts.push((g && g.win_type === 'points') ? '&#128290; Очки' : '&#9876;&#65039; Победа');
+      subParts.push((g && g.win_type === 'points') ? '&#128290; Очки' : '&#127937; Победа');
     }
     if (g) subParts.push(esc(DIFF_LABELS[g.difficulty || 'medium'] || DIFF_LABELS.medium));
     var vmExps = Array.isArray(m.expansions) ? m.expansions : [];

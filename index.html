@@ -104,6 +104,8 @@
     .mode-pill.active { background: var(--btn); color: #fff; box-shadow: 0 1px 3px rgba(0,0,0,0.18); }
     .tm-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
     .tm-tile { min-width: 0; background: var(--bg); border-radius: 12px; padding: 10px; border: 1.5px solid var(--brd); display: flex; flex-direction: column; justify-content: space-between; transition: all 0.15s; }
+    .tm-tile.empty { opacity: 0.58; }
+    .tm-tile.active-team { border-color: var(--btn); background: rgba(59, 130, 246, 0.08); }
     .tm-tile.span-2 { grid-column: span 2; }
     .tm-tile.win { border-color: #eab308; background: rgba(234, 179, 8, 0.12); }
     .tm-tile-head { display: flex; align-items: center; justify-content: space-between; gap: 4px; margin-bottom: 4px; }
@@ -2881,14 +2883,24 @@
     renderCheck(boxId, snap, true);
   }
 
+  function setTeamTileState(card, hasMembers, isWin) {
+    if (!card) return;
+    card.classList.remove('empty', 'active-team', 'win');
+    if (!hasMembers) card.classList.add('empty');
+    else if (isWin) card.classList.add('win');
+    else card.classList.add('active-team');
+  }
+
   function toggleTeamWinCard(boxId, tNum) {
     var st = checkState[boxId];
     st.winTeams[tNum] = !st.winTeams[tNum];
     if (!st.winTeams[tNum]) st.specTeams[tNum] = false;
+    var hasMem = Object.keys(st.teamMembers).some(function(k) { return st.teamMembers[Number(k)] === tNum; });
+    var isW = Boolean(st.winTeams[tNum] || st.specTeams[tNum]);
     var card = document.getElementById(boxId + '-tbox-' + tNum);
     var btn = document.getElementById(boxId + '-twinbtn-' + tNum);
     var spBtn = document.getElementById(boxId + '-tspecbtn-' + tNum);
-    if (card) card.classList.toggle('win', Boolean(st.winTeams[tNum]));
+    setTeamTileState(card, hasMem, isW);
     if (btn) btn.classList.toggle('win', Boolean(st.winTeams[tNum]));
     if (spBtn) spBtn.classList.toggle('spec', Boolean(st.specTeams[tNum]));
   }
@@ -2897,10 +2909,12 @@
     var st = checkState[boxId];
     st.specTeams[tNum] = !st.specTeams[tNum];
     if (st.specTeams[tNum]) st.winTeams[tNum] = true;
+    var hasMem = Object.keys(st.teamMembers).some(function(k) { return st.teamMembers[Number(k)] === tNum; });
+    var isW = Boolean(st.winTeams[tNum] || st.specTeams[tNum]);
     var card = document.getElementById(boxId + '-tbox-' + tNum);
     var btn = document.getElementById(boxId + '-twinbtn-' + tNum);
     var spBtn = document.getElementById(boxId + '-tspecbtn-' + tNum);
-    if (card) card.classList.toggle('win', Boolean(st.winTeams[tNum] || st.specTeams[tNum]));
+    setTeamTileState(card, hasMem, isW);
     if (btn) btn.classList.toggle('win', Boolean(st.winTeams[tNum]));
     if (spBtn) spBtn.classList.toggle('spec', Boolean(st.specTeams[tNum]));
     recalcPlacesPreview(boxId);
@@ -2949,9 +2963,9 @@
       }
       for (var k = 1; k <= st.teamCount; k++) {
         var badge = document.getElementById(boxId + '-tmedal-' + k);
-        if (badge) badge.textContent = placeMedal(tPlaceMap[k] || 1);
+        if (badge) badge.textContent = activeTeams.has(k) ? placeMedal(tPlaceMap[k] || 1) : '';
         var card = document.getElementById(boxId + '-tbox-' + k);
-        if (card) card.classList.toggle('win', activeTeams.has(k) && tPlaceMap[k] === 1);
+        setTeamTileState(card, activeTeams.has(k), activeTeams.has(k) && tPlaceMap[k] === 1);
       }
       return;
     }
@@ -3074,7 +3088,7 @@
       if (!selectAll) {
         st.teamMembers = {};
         st.winTeams = {};
-        st.teamScores = { 1: '', 2: '', 3: '', 4: '' };
+        st.specTeams = {};
         renderCheck(boxId, null, true);
       } else {
         var list = activePlayers();
@@ -3242,7 +3256,8 @@
 
           var tile = document.createElement('div');
           tile.id = boxId + '-tbox-' + t;
-          tile.className = 'tm-tile' + (isSpan2 ? ' span-2' : '') + (isTWin ? ' win' : '');
+          var stateCls = memCnt === 0 ? ' empty' : (isTWin ? ' win' : ' active-team');
+          tile.className = 'tm-tile' + (isSpan2 ? ' span-2' : '') + stateCls;
 
           var tHead = document.createElement('div');
           tHead.className = 'tm-tile-head';

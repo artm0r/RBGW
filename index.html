@@ -101,13 +101,15 @@
     .mode-bar { display: flex; gap: 4px; margin-bottom: 10px; background: var(--bg); padding: 3px; border-radius: 10px; border: 1px solid var(--brd); }
     .mode-pill { flex: 1; display: flex; align-items: center; justify-content: center; padding: 6px 4px; border-radius: 7px; border: none; background: transparent; color: var(--hint); font-size: 11px; font-weight: 600; white-space: nowrap; cursor: pointer; transition: all 0.15s; }
     .mode-pill.active { background: var(--btn); color: #fff; box-shadow: 0 1px 3px rgba(0,0,0,0.18); }
-    .tm-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-    .tm-tile { background: var(--bg); border-radius: 12px; padding: 10px; border: 1.5px solid var(--brd); display: flex; flex-direction: column; justify-content: space-between; transition: all 0.15s; }
+    .tm-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
+    .tm-tile { min-width: 0; background: var(--bg); border-radius: 12px; padding: 10px; border: 1.5px solid var(--brd); display: flex; flex-direction: column; justify-content: space-between; transition: all 0.15s; }
     .tm-tile.span-2 { grid-column: span 2; }
     .tm-tile.win { border-color: #eab308; background: rgba(234, 179, 8, 0.12); }
     .tm-tile-head { display: flex; align-items: center; justify-content: space-between; gap: 4px; margin-bottom: 4px; }
     .tm-tile-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; display: inline-block; }
-    .tm-tile-members { font-size: 11.5px; color: var(--hint); line-height: 1.3; margin-bottom: 8px; min-height: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .tm-tile-members { font-size: 11.5px; color: var(--hint); line-height: 1.3; margin-bottom: 8px; min-height: 15px; }
+    .col-score { min-width: 48px; text-align: center; font-variant-numeric: tabular-nums; }
+    .col-pct { min-width: 48px; text-align: center; font-variant-numeric: tabular-nums; }
     .tm-tile-ctrl { display: flex; align-items: center; gap: 5px; }
     .tm-tile-ctrl .score-inp { width: 100% !important; flex: 1; min-width: 0; }
     .tm-tile-ctrl .bw { width: 100%; flex: 1; padding: 7px 6px; }
@@ -243,7 +245,7 @@
   <div id="tab-add" class="tab active">
     <h2>&#9997;&#65039; Записать партию</h2>
     <div class="card">
-      <div class="hint" style="margin-bottom:8px;">Выберите настольную игру</div>
+      <div id="match-top-hint" class="hint" style="margin-bottom:8px;">Выберите настольную игру</div>
       <div class="inline" style="margin-bottom:0;">
         <select id="match-game" onchange="onMatchGameChange()" style="margin-bottom:0;flex:1;min-width:0;"><option value="">Добавьте игру во вкладке Клуб</option></select>
         <button type="button" class="small" style="width:42px;padding:0;font-size:20px;font-weight:600;color:var(--btn);flex-shrink:0;" onclick="openGameWizard(null)" title="Добавить настольную игру">+</button>
@@ -256,8 +258,9 @@
       <div id="p-check"><p class="hint">Подключение к базе...</p></div>
     </div>
     <div class="card">
+      <div class="hint" style="margin-bottom:8px;">Дата игры и заметка</div>
       <input type="datetime-local" id="match-date">
-      <input type="text" id="match-notes" placeholder="Заметка к партии (необязательно)" style="margin-bottom:0;">
+      <input type="text" id="match-notes" placeholder="Заметка" style="margin-bottom:0;">
     </div>
     <button type="button" class="primary" id="save-btn" onclick="saveMatch()">Сохранить партию</button>
   </div>
@@ -2741,8 +2744,7 @@
       return;
     }
     expBox.style.display = 'block';
-    expBox.innerHTML = '<div class="hint" style="margin-bottom:6px;">Выберите дополнения</div>' +
-      '<div>' + availExps.map(function(ex) {
+    expBox.innerHTML = '<div>' + availExps.map(function(ex) {
         var isSel = st.expansions.indexOf(ex) !== -1;
         return '<span class="chip' + (isSel ? ' sel' : '') + '" onclick="toggleCheckExpansion(\'' + boxId + '\', \'' + esc(ex).replace(/'/g, "\\'") + '\')">' + esc(ex) + '</span>';
       }).join('') + '</div>';
@@ -3178,6 +3180,18 @@
 
     renderCheckExpansions(boxId);
 
+    if (boxId === 'p-check') {
+      var topHint = document.getElementById('match-top-hint');
+      if (topHint) {
+        var hasManyModes = availModes.length > 1;
+        var hasExps = getGameExpansions(g).length > 0;
+        if (hasManyModes && hasExps) topHint.textContent = 'Выберите настольную игру, режим и дополнения';
+        else if (hasManyModes) topHint.textContent = 'Выберите настольную игру и режим';
+        else if (hasExps) topHint.textContent = 'Выберите настольную игру и дополнения';
+        else topHint.textContent = 'Выберите настольную игру';
+      }
+    }
+
     var list = presetParts ? players.filter(function(p) { return !p.is_archived || presetParts.some(function(x) { return x.player_id === p.id; }); }) : activePlayers();
     if (!list.length) { box.innerHTML = '<p class="hint">Добавьте игроков во вкладке «Клуб»</p>'; return; }
 
@@ -3214,8 +3228,7 @@
       for (var tNum = 1; tNum <= st.teamCount; tNum++) {
         (function(t) {
           var meta = getGameTeamMeta(g, t);
-          var memList = list.filter(function(p) { return st.teamMembers[p.id] === t; });
-          var memNames = memList.map(function(p) { return p.name; }).join(', ');
+          var memCnt = list.filter(function(p) { return st.teamMembers[p.id] === t; }).length;
           var isTSpec = Boolean(st.specTeams[t]);
           var isTWin = Boolean(st.winTeams[t]) || isTSpec;
           var isSpan2 = (st.teamCount === 3 && t === 3);
@@ -3256,7 +3269,7 @@
 
           var mLine = document.createElement('div');
           mLine.className = 'tm-tile-members';
-          mLine.textContent = memNames || 'Выберите игроков ниже';
+          mLine.textContent = memCnt ? (memCnt + ' чел.') : 'Нет игроков';
           tile.appendChild(mLine);
 
           var ctrlRow = document.createElement('div');
@@ -4229,9 +4242,9 @@
               '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;gap:6px;">' +
                 '<div style="min-width:0;font-size:13px;display:flex;align-items:center;flex-wrap:wrap;gap:4px;"><b>#' + (idx + 1) + ' ' + n1 + '</b><span class="hint">+</span><b>' + n2 + '</b></div>' +
                 '<div style="display:flex;align-items:center;gap:5px;flex-shrink:0;">' +
-                  '<span class="badge">' + d.wins + ' : ' + d.losses + '</span>' +
-                  '<span class="badge" style="color:' + barCol + ';">' + dWr + '%</span>' +
-                  '<span class="hint">' + (isOpen ? '&#9652;' : '&#9662;') + '</span>' +
+                  '<span class="badge col-score">' + d.wins + ' : ' + d.losses + '</span>' +
+                  '<span class="badge col-pct" style="color:' + barCol + ';">' + dWr + '%</span>' +
+                  '<span class="hint" style="width:12px;text-align:center;">' + (isOpen ? '&#9652;' : '&#9662;') + '</span>' +
                 '</div>' +
               '</div>' +
               '<div class="coop-bar-bg"><div class="coop-bar-fill" style="width:' + dWr + '%;background:' + barCol + ';"></div></div>' +
@@ -4334,10 +4347,10 @@
         return '<div class="card" style="cursor:pointer;" onclick="window.coopExpanded[\'g_' + st.gid + '\']=!window.coopExpanded[\'g_' + st.gid + '\'];renderBoard();">' +
           '<div style="display:flex;align-items:center;justify-content:space-between;">' +
             '<div style="min-width:0;padding-right:8px;"><b>' + gTitle + '</b><div style="margin-top:2px;">' + statusTag + '</div></div>' +
-            '<div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">' +
-              '<span class="badge">' + st.clubWins + ' : ' + st.gameWins + '</span>' +
-              '<span class="badge">' + wr + '%</span>' +
-              '<span class="hint" style="margin-left:2px;">' + (gOpen ? '&#9652;' : '&#9662;') + '</span>' +
+            '<div style="display:flex;align-items:center;gap:5px;flex-shrink:0;">' +
+              '<span class="badge col-score">' + st.clubWins + ' : ' + st.gameWins + '</span>' +
+              '<span class="badge col-pct">' + wr + '%</span>' +
+              '<span class="hint" style="width:12px;text-align:center;">' + (gOpen ? '&#9652;' : '&#9662;') + '</span>' +
             '</div>' +
           '</div>' +
           (gOpen ? buildCoopPlayersHtml(st.players) : '') +

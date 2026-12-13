@@ -27,9 +27,12 @@
     button.small { padding: 6px 12px; border-radius: 8px; border: 1px solid var(--brd); background: var(--bg); color: var(--txt); font-size: 13px; cursor: pointer; white-space: nowrap; }
     .row { display: flex; align-items: center; justify-content: space-between; padding: 10px 12px; background: var(--sec); border-radius: 12px; margin-bottom: 8px; }
     .p-row { display: flex; align-items: center; justify-content: space-between; padding: 10px; background: var(--bg); border-radius: 10px; margin-bottom: 6px; border: 1.5px solid transparent; transition: all 0.15s; }
-    .p-row.pick { cursor: pointer; opacity: 0.72; }
-    .p-row.pick.play { opacity: 1; border-color: var(--btn); background: rgba(59, 130, 246, 0.1); }
-    .p-row.pick.play .p-name { font-weight: 700; color: var(--btn); }
+    .p-row.pick { cursor: pointer; opacity: 0.65; }
+    .p-row.pick.play { opacity: 1; border-color: #64748b; background: rgba(100, 116, 139, 0.11); }
+    .p-row.pick.play .p-name { font-weight: 700; color: var(--txt); }
+    .p-row.pick.play.win-row { border-color: #eab308; background: rgba(234, 179, 8, 0.12); }
+    .p-row.pick.play.win-row .p-name { color: #ca8a04; }
+    @media (prefers-color-scheme: dark) { .p-row.pick.play.win-row .p-name { color: #facc15; } }
     .badge { background: var(--bg); padding: 4px 8px; border-radius: 8px; font-weight: 600; font-size: 13px; }
     .t-btn { padding: 6px 10px; border-radius: 8px; border: 1px solid var(--brd); background: var(--sec); color: var(--hint); font-size: 13px; font-weight: 600; cursor: pointer; }
     .t-btn.play { background: #3b82f6; color: #fff; border-color: #3b82f6; }
@@ -105,7 +108,7 @@
     .tm-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
     .tm-tile { min-width: 0; background: var(--bg); border-radius: 12px; padding: 10px; border: 1.5px solid var(--brd); display: flex; flex-direction: column; justify-content: space-between; transition: all 0.15s; }
     .tm-tile.empty { opacity: 0.58; }
-    .tm-tile.active-team { border-color: var(--btn); background: rgba(59, 130, 246, 0.08); }
+    .tm-tile.active-team { border-color: #64748b; background: rgba(100, 116, 139, 0.11); }
     .tm-tile.span-2 { grid-column: span 2; }
     .tm-tile.win { border-color: #eab308; background: rgba(234, 179, 8, 0.12); }
     .tm-tile-head { display: flex; align-items: center; justify-content: space-between; gap: 4px; margin-bottom: 4px; }
@@ -2819,6 +2822,12 @@
         ? 'flex:1;padding:10px 6px;font-size:13px;font-weight:700;border-radius:10px;border:1.5px solid #ef4444;background:rgba(239,68,68,0.15);color:#ef4444;cursor:pointer;'
         : 'flex:1;padding:10px 6px;font-size:13px;font-weight:600;border-radius:10px;border:1.5px solid var(--brd);background:var(--bg);color:var(--hint);cursor:pointer;';
     }
+    var box = document.getElementById(boxId);
+    if (box) {
+      box.querySelectorAll('.p-row').forEach(function(r) {
+        r.classList.toggle('win-row', r.classList.contains('play') && st.coopWin);
+      });
+    }
     recalcPlacesPreview(boxId);
   }
 
@@ -2973,7 +2982,11 @@
     var active = [];
     box.querySelectorAll('.p-row').forEach(function(r) {
       var tag = r.querySelector('.place-tag');
-      if (!r.classList.contains('play')) { if (tag) tag.textContent = ''; return; }
+      if (!r.classList.contains('play')) {
+        r.classList.remove('win-row');
+        if (tag) tag.textContent = '';
+        return;
+      }
       var scInp = r.querySelector('.score-inp');
       var raw = scInp ? scInp.value.trim() : '';
       var num = (raw === '' || raw === '-') ? 0 : Number(raw);
@@ -2990,7 +3003,11 @@
       normList[j].place = curPlace;
       normList[j].isWinner = (curPlace === 1);
     }
-    active.forEach(function(x) { var tag = x.row.querySelector('.place-tag'); if (tag) tag.textContent = placeMedal(x.place); });
+    active.forEach(function(x) {
+      var tag = x.row.querySelector('.place-tag');
+      if (tag) tag.textContent = placeMedal(x.place);
+      x.row.classList.toggle('win-row', Boolean(x.isWinner));
+    });
   }
 
   function collectParticipants(boxId, gameObj) {
@@ -3104,9 +3121,11 @@
     var box = document.getElementById(boxId);
     if (!box) return;
     box.querySelectorAll('.p-row').forEach(function(r) {
-      if (selectAll) r.classList.add('play');
-      else {
-        r.classList.remove('play');
+      if (selectAll) {
+        r.classList.add('play');
+        if (st.mode === 'coop') r.classList.toggle('win-row', Boolean(st.coopWin));
+      } else {
+        r.classList.remove('play', 'win-row');
         var inp = r.querySelector('.score-inp'); if (inp) inp.value = '';
         var bw = r.querySelector('.bw'); if (bw) bw.classList.remove('win');
         var bs = r.querySelector('.bs'); if (bs) bs.classList.remove('spec');
@@ -3427,7 +3446,11 @@
       }
 
       if (st.mode === 'coop') {
-        row.onclick = function() { row.classList.toggle('play'); };
+        if (prev && st.coopWin) row.classList.add('win-row');
+        row.onclick = function() {
+          row.classList.toggle('play');
+          row.classList.toggle('win-row', row.classList.contains('play') && st.coopWin);
+        };
       } else if (isPoints) {
         var inp = document.createElement('input'); inp.type = 'text'; inp.className = 'score-inp'; inp.placeholder = 'Очки';
         inp.value = (prev && prev.score != null) ? String(prev.score) : '';
@@ -3437,10 +3460,36 @@
         if (bSpec) { bSpec.onclick = function() { bSpec.classList.toggle('spec'); if (bSpec.classList.contains('spec')) row.classList.add('play'); recalcPlacesPreview(boxId); }; }
         btns.appendChild(inp); if (bSpec) btns.appendChild(bSpec); btns.appendChild(pTag);
       } else {
+        if (prev && prev.is_winner) row.classList.add('win-row');
         var b2 = document.createElement('button'); b2.type = 'button'; b2.className = 't-btn bw' + (prev && prev.is_winner ? ' win' : ''); b2.textContent = 'Победа';
-        row.onclick = function() { row.classList.toggle('play'); if (!row.classList.contains('play')) { b2.classList.remove('win'); if (bSpec) bSpec.classList.remove('spec'); } };
-        b2.onclick = function() { b2.classList.toggle('win'); if (b2.classList.contains('win')) row.classList.add('play'); else if (bSpec) bSpec.classList.remove('spec'); };
-        if (bSpec) { bSpec.onclick = function() { bSpec.classList.toggle('spec'); if (bSpec.classList.contains('spec')) { row.classList.add('play'); b2.classList.add('win'); } }; }
+        row.onclick = function() {
+          row.classList.toggle('play');
+          if (!row.classList.contains('play')) {
+            b2.classList.remove('win');
+            row.classList.remove('win-row');
+            if (bSpec) bSpec.classList.remove('spec');
+          }
+        };
+        b2.onclick = function() {
+          b2.classList.toggle('win');
+          if (b2.classList.contains('win')) {
+            row.classList.add('play');
+            row.classList.add('win-row');
+          } else {
+            row.classList.remove('win-row');
+            if (bSpec) bSpec.classList.remove('spec');
+          }
+        };
+        if (bSpec) {
+          bSpec.onclick = function() {
+            bSpec.classList.toggle('spec');
+            if (bSpec.classList.contains('spec')) {
+              row.classList.add('play');
+              row.classList.add('win-row');
+              b2.classList.add('win');
+            }
+          };
+        }
         btns.appendChild(b2); if (bSpec) btns.appendChild(bSpec);
       }
       row.appendChild(span); row.appendChild(btns); box.appendChild(row);

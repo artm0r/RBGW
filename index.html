@@ -2803,14 +2803,20 @@
     renderCheck(boxId, snap.length ? snap : null, true);
   }
 
-  function toggleCoopOutcome(boxId) {
+  function setCoopOutcome(boxId, isWin) {
     var st = checkState[boxId];
-    st.coopWin = !st.coopWin;
-    var btn = document.getElementById(boxId + '-coop-btn');
-    if (btn) {
-      btn.className = 'coop-toggle-btn ' + (st.coopWin ? 'win' : 'lose');
-      btn.innerHTML = st.coopWin ? '&#127942; Команда победила игру' : '&#128128; Игра победила команду';
+    st.coopWin = Boolean(isWin);
+    var bWin = document.getElementById(boxId + '-coop-win');
+    var bLose = document.getElementById(boxId + '-coop-lose');
+    if (bWin && bLose) {
+      bWin.style.cssText = st.coopWin
+        ? 'flex:1;padding:10px 6px;font-size:13px;font-weight:700;border-radius:10px;border:1.5px solid #22c55e;background:rgba(34,197,94,0.15);color:#22c55e;cursor:pointer;'
+        : 'flex:1;padding:10px 6px;font-size:13px;font-weight:600;border-radius:10px;border:1.5px solid var(--brd);background:var(--bg);color:var(--hint);cursor:pointer;';
+      bLose.style.cssText = !st.coopWin
+        ? 'flex:1;padding:10px 6px;font-size:13px;font-weight:700;border-radius:10px;border:1.5px solid #ef4444;background:rgba(239,68,68,0.15);color:#ef4444;cursor:pointer;'
+        : 'flex:1;padding:10px 6px;font-size:13px;font-weight:600;border-radius:10px;border:1.5px solid var(--brd);background:var(--bg);color:var(--hint);cursor:pointer;';
     }
+    recalcPlacesPreview(boxId);
   }
 
   function setPlayerTeam(boxId, pid, tNum) {
@@ -3364,13 +3370,31 @@
     if (st.mode === 'coop') {
       var coopHost = teamsCard || box;
       if (teamsCard) teamsCard.style.display = 'block';
-      var coopBtn = document.createElement('button');
-      coopBtn.type = 'button'; coopBtn.id = boxId + '-coop-btn';
-      coopBtn.className = 'coop-toggle-btn ' + (st.coopWin ? 'win' : 'lose');
-      coopBtn.style.marginBottom = '0';
-      coopBtn.innerHTML = st.coopWin ? '&#127942; Команда победила игру' : '&#128128; Игра победила команду';
-      coopBtn.onclick = function() { toggleCoopOutcome(boxId); recalcPlacesPreview(boxId); };
-      coopHost.appendChild(coopBtn);
+      var coopTitle = document.createElement('div');
+      coopTitle.className = 'hint';
+      coopTitle.style.marginBottom = '8px';
+      coopTitle.textContent = 'Итог партии';
+      coopHost.appendChild(coopTitle);
+
+      var coopRow = document.createElement('div');
+      coopRow.style.cssText = 'display:flex;gap:8px;';
+
+      var btnWin = document.createElement('button');
+      btnWin.type = 'button';
+      btnWin.id = boxId + '-coop-win';
+      btnWin.innerHTML = '&#127942; Победа команды';
+      btnWin.onclick = function() { setCoopOutcome(boxId, true); };
+
+      var btnLose = document.createElement('button');
+      btnLose.type = 'button';
+      btnLose.id = boxId + '-coop-lose';
+      btnLose.innerHTML = '&#128128; Поражение';
+      btnLose.onclick = function() { setCoopOutcome(boxId, false); };
+
+      coopRow.appendChild(btnWin);
+      coopRow.appendChild(btnLose);
+      coopHost.appendChild(coopRow);
+      setCoopOutcome(boxId, st.coopWin);
     }
 
     list.forEach(function(p) {

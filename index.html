@@ -159,6 +159,12 @@
     .sort-opt.active { color: var(--txt); font-weight: 700; background: var(--sec); }
     .stat-cols { display: grid; grid-template-columns: 46px 46px 38px 46px; gap: 4px; flex-shrink: 0; }
     .stat-pill { text-align: center; background: var(--bg); padding: 4px 2px; border-radius: 7px; font-weight: 600; font-size: 11.5px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+    .vg-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; margin-bottom: 10px; }
+    .vg-stat { min-width: 0; background: var(--bg); border-radius: 12px; padding: 10px; border: 1px solid var(--brd); }
+    .vg-stat.span-2 { grid-column: span 2; }
+    .vg-stat.gold { border-color: #eab308; background: rgba(234, 179, 8, 0.09); }
+    .vg-box { background: var(--bg); border-radius: 12px; padding: 10px; border: 1px solid var(--brd); margin-bottom: 8px; }
+    .vg-pill { display: inline-block; background: var(--sec); border: 1px solid var(--brd); border-radius: 8px; padding: 4px 8px; font-size: 12px; font-weight: 600; margin: 0 5px 5px 0; }
   </style>
 
 </head>
@@ -1425,49 +1431,28 @@
     var onlyCoop = gModes.length === 1 && gModes[0] === 'coop';
 
     document.getElementById('vg-title').textContent = gameLabel(g);
-    var subArr = [DIFF_LABELS[g.difficulty || 'medium'] || DIFF_LABELS.medium];
+
+    var tagsArr = [DIFF_LABELS[g.difficulty || 'medium'] || DIFF_LABELS.medium];
     if (!onlyCoop) {
-      subArr.push(g.win_type === 'points' ? '&#128290; Набор очков' : '&#127937; Победа / поражение');
+      tagsArr.push(g.win_type === 'points' ? '&#128290; Набор очков' : '&#127937; Победа / поражение');
     }
-    subArr.push(gModes.map(function(m) { return MODE_NAMES[m] || m; }).join(', '));
-    document.getElementById('vg-sub').innerHTML = subArr.join(' &bull; ');
+    gModes.forEach(function(m) { tagsArr.push(MODE_NAMES[m] || m); });
+    document.getElementById('vg-sub').innerHTML = '<div style="margin-top:6px;">' +
+      tagsArr.map(function(t) { return '<span class="vg-pill">' + t + '</span>'; }).join('') +
+    '</div>';
 
-    var htmlBlocks = [];
-
-    // 1. Детали настроек (Спец-условие, Команды, Дополнения)
-    var cfgLines = [];
-    if (g.special_cond) {
-      cfgLines.push('<div class="p-row" style="padding:8px 10px;margin-bottom:6px;"><span class="hint">&#9889; Спец-условие</span><b style="color:#a855f7;text-align:right;max-width:65%;">' + esc(g.special_cond) + '</b></div>');
-    }
-    if (gModes.indexOf('teams') !== -1 && g.team_cfg && Array.isArray(g.team_cfg.names)) {
-      var validTNames = g.team_cfg.names.map(function(n) { return String(n || '').trim(); }).filter(Boolean);
-      if (validTNames.length) {
-        cfgLines.push('<div class="p-row" style="padding:8px 10px;margin-bottom:6px;"><span class="hint">&#9876;&#65039; Стороны</span><b style="text-align:right;max-width:65%;">' + validTNames.map(esc).join(' vs ') + '</b></div>');
-      }
-    }
-    var exps = getGameExpansions(g);
-    if (exps.length) {
-      var expPills = exps.map(function(ex) {
-        var exCnt = gm.filter(function(m) { return Array.isArray(m.expansions) && m.expansions.indexOf(ex) !== -1; }).length;
-        return '<span class="badge" style="margin:0 5px 5px 0;display:inline-block;">' + esc(ex) + ' <span class="hint">(' + exCnt + ')</span></span>';
-      }).join('');
-      cfgLines.push('<div style="background:var(--bg);border-radius:10px;padding:8px 10px;margin-bottom:6px;">' +
-        '<div class="hint" style="margin-bottom:6px;">&#128230; Дополнения (' + exps.length + '):</div>' +
-        '<div>' + expPills + '</div>' +
-      '</div>');
-    }
-    if (cfgLines.length) {
-      htmlBlocks.push('<div style="margin-bottom:10px;">' + cfgLines.join('') + '</div>');
-    }
-
-    // 2. Рекорды и статистика клуба по этой игре
-    var statLines = [];
-    statLines.push('<div class="p-row" style="padding:8px 10px;margin-bottom:6px;"><span class="hint">&#128377;&#65039; Сыграно в клубе</span><b>' + pluralGames(gm.length) + '</b></div>');
+    var tiles = [];
+    var lastSub = gm.length > 0
+      ? ('посл. ' + new Date(gm[0].played_at).toLocaleDateString('ru-RU', { day: 'numeric', month: 'short', year: 'numeric' }))
+      : 'партий ещё не было';
+    tiles.push({
+      lbl: '&#128377;&#65039; Сыграно',
+      val: pluralGames(gm.length),
+      sub: lastSub,
+      gold: false
+    });
 
     if (gm.length > 0) {
-      var lastDateStr = new Date(gm[0].played_at).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' });
-      statLines.push('<div class="p-row" style="padding:8px 10px;margin-bottom:6px;"><span class="hint">&#128197; Последняя партия</span><b>' + esc(lastDateStr) + '</b></div>');
-
       var compMatches = gm.filter(function(m) { return (m.game_mode || 'ffa') !== 'coop'; });
       var coopMatches = gm.filter(function(m) { return (m.game_mode || 'ffa') === 'coop'; });
 
@@ -1490,7 +1475,12 @@
           var bPl = players.find(function(x) { return x.id === bestPid; });
           var bName = bPl ? esc((bPl.avatar || '🎲') + ' ' + bPl.name) : 'Игрок';
           var bWr = Math.round((bestW / bestP) * 100);
-          statLines.push('<div class="p-row" style="padding:8px 10px;margin-bottom:6px;"><span class="hint">&#128081; Лидер игры</span><b>' + bName + ' (' + bestW + '/' + bestP + ' &bull; ' + bWr + '%)</b></div>');
+          tiles.push({
+            lbl: '&#128081; Лидер игры',
+            val: bName,
+            sub: bestW + ' из ' + bestP + ' &bull; ' + bWr + '%',
+            gold: false
+          });
         }
       }
 
@@ -1499,15 +1489,21 @@
           return parts.some(function(x) { return x.match_id === m.id && x.is_winner; });
         }).length;
         var cLosses = coopMatches.length - cWins;
-        statLines.push('<div class="p-row" style="padding:8px 10px;margin-bottom:6px;"><span class="hint">&#129309; Кооператив (Клуб : Игра)</span><b>&#127942; ' + cWins + ' : ' + cLosses + ' &#128128;</b></div>');
+        tiles.push({
+          lbl: '&#129309; Кооператив',
+          val: '&#127942; ' + cWins + ' : ' + cLosses + ' &#128128;',
+          sub: 'Клуб против игры',
+          gold: false
+        });
       }
 
       if (g.win_type === 'points') {
-        var maxSc = -Infinity, recPid = null, recTeam = null, recMode = 'ffa';
+        var maxSc = -Infinity, recMatchId = null, recPid = null, recTeam = null, recMode = 'ffa';
         gm.forEach(function(m) {
           parts.filter(function(x) { return x.match_id === m.id && x.score != null; }).forEach(function(x) {
             if (Number(x.score) > maxSc) {
               maxSc = Number(x.score);
+              recMatchId = m.id;
               recPid = x.player_id;
               recTeam = x.team;
               recMode = m.game_mode || 'ffa';
@@ -1516,19 +1512,67 @@
         });
         if (maxSc > -Infinity) {
           var holderTxt = '';
-          if (recMode === 'teams' && recTeam) {
-            holderTxt = esc(getGameTeamMeta(g, recTeam).name);
+          if (recMode === 'teams' && recTeam && recMatchId) {
+            var teamNames = parts.filter(function(x) { return x.match_id === recMatchId && x.team === recTeam; }).map(function(x) {
+              var pl = players.find(function(p) { return p.id === x.player_id; });
+              return pl ? esc(pl.name) : '';
+            }).filter(Boolean).join(', ');
+            holderTxt = teamNames || esc(getGameTeamMeta(g, recTeam).name);
           } else {
             var rPl = players.find(function(x) { return x.id === recPid; });
             holderTxt = rPl ? esc((rPl.avatar || '🎲') + ' ' + rPl.name) : 'Игрок';
           }
-          statLines.push('<div class="p-row" style="padding:8px 10px;margin-bottom:0;border:1px solid #eab308;background:rgba(234,179,8,0.08);"><span class="hint">&#127942; Рекорд очков</span><b>' + pluralPts(maxSc) + ' (' + holderTxt + ')</b></div>');
+          tiles.push({
+            lbl: '&#127942; Рекорд очков',
+            val: pluralPts(maxSc),
+            sub: holderTxt,
+            gold: true
+          });
         }
       }
     }
 
-    htmlBlocks.push('<div>' + statLines.join('') + '</div>');
-    document.getElementById('vg-body').innerHTML = htmlBlocks.join('');
+    var gridHtml = '<div class="vg-grid">' + tiles.map(function(t, idx) {
+      var isLastOdd = (tiles.length % 2 === 1) && (idx === tiles.length - 1);
+      var cls = 'vg-stat' + (isLastOdd ? ' span-2' : '') + (t.gold ? ' gold' : '');
+      return '<div class="' + cls + '">' +
+        '<div class="hint" style="margin-bottom:3px;">' + t.lbl + '</div>' +
+        '<div style="font-weight:700;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + t.val + '</div>' +
+        '<div class="hint" style="margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + t.sub + '</div>' +
+      '</div>';
+    }).join('') + '</div>';
+
+    var extraBoxes = [];
+    if (g.special_cond) {
+      extraBoxes.push('<div class="vg-box">' +
+        '<div class="hint" style="margin-bottom:4px;">&#9889; Особое условие победы</div>' +
+        '<div style="font-weight:600;font-size:13.5px;color:#a855f7;">' + esc(g.special_cond) + '</div>' +
+      '</div>');
+    }
+
+    if (gModes.indexOf('teams') !== -1 && g.team_cfg && Array.isArray(g.team_cfg.names)) {
+      var validTNames = g.team_cfg.names.map(function(n) { return String(n || '').trim(); }).filter(Boolean);
+      if (validTNames.length) {
+        extraBoxes.push('<div class="vg-box">' +
+          '<div class="hint" style="margin-bottom:6px;">&#9876;&#65039; Стороны / команды</div>' +
+          '<div>' + validTNames.map(function(n) { return '<span class="vg-pill" style="margin-bottom:2px;">' + esc(n) + '</span>'; }).join('') + '</div>' +
+        '</div>');
+      }
+    }
+
+    var exps = getGameExpansions(g);
+    if (exps.length) {
+      var expPills = exps.map(function(ex) {
+        var exCnt = gm.filter(function(m) { return Array.isArray(m.expansions) && m.expansions.indexOf(ex) !== -1; }).length;
+        return '<span class="vg-pill">' + esc(ex) + ' <span class="hint">&bull; ' + exCnt + '</span></span>';
+      }).join('');
+      extraBoxes.push('<div class="vg-box" style="margin-bottom:0;">' +
+        '<div class="hint" style="margin-bottom:6px;">&#128230; Дополнения (' + exps.length + ')</div>' +
+        '<div>' + expPills + '</div>' +
+      '</div>');
+    }
+
+    document.getElementById('vg-body').innerHTML = gridHtml + extraBoxes.join('');
     document.getElementById('view-game-modal').classList.add('open');
   }
 

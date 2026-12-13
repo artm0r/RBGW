@@ -1592,7 +1592,7 @@
           var isOn = gwState.extraModes.indexOf(o.k) !== -1;
           return '<button type="button" class="small" style="flex:1;padding:8px;' + (isOn ? 'background:var(--btn);color:#fff;border-color:var(--btn);font-weight:600;' : '') + '" onclick="wizToggleExtraMode(\'' + o.k + '\')">' + (isOn ? '✓ ' : '+ ') + o.t + '</button>';
         }).join('') + '</div>';
-      tip.innerHTML = '&#128161; Основной режим подставится по умолчанию при записи партии. Если игра поддерживает несколько форматов, добавьте их ниже.';
+      tip.innerHTML = '&#128161; Основной режим подставится по умолчанию при записи партии. Если игра поддерживает несколько режимов, добавьте их ниже.';
     } else if (curKey === 'team_count') {
       var cntOpts = [
         { v: 0, t: '🔄 Любое (от 2 до 4)', d: 'Количество команд можно менять при записи партии' },
@@ -1620,7 +1620,7 @@
         { k: 'win_loss', t: '🏁 Победа / поражение', d: 'Отмечаем только победившую сторону (без подсчёта баллов)' },
         { k: 'points', t: '🔢 Набор очков', d: 'Вводим очки, а места и медали считаются автоматически' }
       ];
-      body.innerHTML = '<div style="font-weight:700;font-size:15px;margin-bottom:8px;">Как определяется победитель?</div>' +
+      body.innerHTML = '<div style="font-weight:700;font-size:15px;margin-bottom:8px;">Тип подсчёта итогов</div>' +
         types.map(function(o) {
           return '<div class="wiz-opt' + (gwState.winType === o.k ? ' sel' : '') + '" onclick="gwState.winType=\'' + o.k + '\';renderGameWizard()">' +
             '<div><div class="wiz-opt-title">' + o.t + '</div><div class="wiz-opt-desc">' + o.d + '</div></div></div>';
@@ -4574,7 +4574,7 @@
 
           var blocks = [];
           if (diffRows) blocks.push('<div class="hint" style="font-weight:600;">По сложности:</div>' + diffRows);
-          if (modeRows) blocks.push('<div class="hint" style="font-weight:600;margin-top:2px;">По формату:</div>' + modeRows);
+          if (modeRows) blocks.push('<div class="hint" style="font-weight:600;margin-top:2px;">По режиму:</div>' + modeRows);
           if (typeRows) blocks.push('<div class="hint" style="font-weight:600;margin-top:2px;">По типу подсчёта:</div>' + typeRows);
 
           detailsHtml = '<div class="coop-acc-box">' + blocks.join('') + '</div>';

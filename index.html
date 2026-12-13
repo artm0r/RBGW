@@ -22,7 +22,8 @@
     h2 { font-size: 20px; margin-bottom: 12px; }
     .card { background: var(--sec); border-radius: 14px; padding: 12px; margin-bottom: 10px; }
     select, input[type="text"], input[type="date"], input[type="datetime-local"] { width: 100%; padding: 11px; border-radius: 10px; border: 1px solid var(--brd); background: var(--bg); color: var(--txt); font-size: 15px; margin-bottom: 10px; }
-    button.primary { width: 100%; padding: 13px; border: none; border-radius: 12px; background: var(--btn); color: #fff; font-size: 16px; font-weight: 600; cursor: pointer; }
+    button.primary { width: 100%; padding: 13px; border: none; border-radius: 12px; background: var(--btn); color: #fff; font-size: 16px; font-weight: 600; cursor: pointer; transition: transform 0.1s ease, opacity 0.15s ease, background 0.2s ease; }
+    button.primary:active { transform: scale(0.98); opacity: 0.88; }
     button.small { padding: 6px 12px; border-radius: 8px; border: 1px solid var(--brd); background: var(--bg); color: var(--txt); font-size: 13px; cursor: pointer; white-space: nowrap; }
     .row { display: flex; align-items: center; justify-content: space-between; padding: 10px 12px; background: var(--sec); border-radius: 12px; margin-bottom: 8px; }
     .p-row { display: flex; align-items: center; justify-content: space-between; padding: 10px; background: var(--bg); border-radius: 10px; margin-bottom: 6px; border: 1.5px solid transparent; transition: all 0.15s; }
@@ -3488,15 +3489,27 @@
     matches.sort(function(a, b) { return new Date(b.played_at) - new Date(a.played_at); });
     parts = parts.concat(tempParts);
 
-    renderBoard();
-    renderHist();
-    renderPlayersTab();
-    renderGamesList();
-    document.getElementById('match-notes').value = '';
-    renderCheck();
-    goTab('leaderboard');
+    var saveBtn = document.getElementById('save-btn');
+    if (saveBtn) {
+      saveBtn.style.background = '#22c55e';
+      saveBtn.textContent = '✅ Партия записана!';
+    }
     var sdk = window.Telegram && window.Telegram.WebApp;
     if (sdk && sdk.HapticFeedback) sdk.HapticFeedback.notificationOccurred('success');
+
+    setTimeout(function() {
+      renderBoard();
+      renderHist();
+      renderPlayersTab();
+      renderGamesList();
+      document.getElementById('match-notes').value = '';
+      renderCheck();
+      goTab('leaderboard');
+      if (saveBtn) {
+        saveBtn.style.background = '';
+        saveBtn.textContent = 'Сохранить партию';
+      }
+    }, 220);
 
     (async function() {
       var createdMatch = null;

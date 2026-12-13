@@ -1464,23 +1464,42 @@
             if (x.is_winner) pWins[x.player_id] = (pWins[x.player_id] || 0) + 1;
           });
         });
-        var bestPid = null, bestW = 0, bestP = 0;
+        var maxW = 0;
         Object.keys(pPlays).forEach(function(pidStr) {
-          var pid = Number(pidStr), w = pWins[pid] || 0, p = pPlays[pid] || 0;
-          if (w > bestW || (w === bestW && w > 0 && p < bestP)) {
-            bestW = w; bestP = p; bestPid = pid;
-          }
+          var w = pWins[Number(pidStr)] || 0;
+          if (w > maxW) maxW = w;
         });
-        if (bestPid && bestW > 0) {
-          var bPl = players.find(function(x) { return x.id === bestPid; });
-          var bName = bPl ? esc((bPl.avatar || '🎲') + ' ' + bPl.name) : 'Игрок';
-          var bWr = Math.round((bestW / bestP) * 100);
-          tiles.push({
-            lbl: '&#128081; Лидер игры',
-            val: bName,
-            sub: bestW + ' из ' + bestP + ' &bull; ' + bWr + '%',
-            gold: false
-          });
+        if (maxW > 0) {
+          var leaders = Object.keys(pPlays).map(function(pidStr) {
+            var pid = Number(pidStr);
+            return { pid: pid, w: pWins[pid] || 0, p: pPlays[pid] || 0 };
+          }).filter(function(x) { return x.w === maxW; }).sort(function(a, b) { return a.p - b.p; });
+
+          if (leaders.length === 1) {
+            var ld = leaders[0];
+            var bPl = players.find(function(x) { return x.id === ld.pid; });
+            var bName = bPl ? esc((bPl.avatar || '🎲') + ' ' + bPl.name) : 'Игрок';
+            var bWr = Math.round((ld.w / ld.p) * 100);
+            tiles.push({
+              lbl: '&#128081; Лидер игры',
+              val: bName,
+              sub: ld.w + ' из ' + ld.p + ' &bull; ' + bWr + '%',
+              gold: false
+            });
+          } else {
+            var namesStr = leaders.map(function(ld) {
+              var pl = players.find(function(x) { return x.id === ld.pid; });
+              return pl ? esc((pl.avatar || '🎲') + ' ' + pl.name) : '';
+            }).filter(Boolean).join(', ');
+            var w10 = maxW % 10, w100 = maxW % 100;
+            var wWord = (w10 === 1 && w100 !== 11) ? 'победе' : 'побед';
+            tiles.push({
+              lbl: '&#128081; Лидеры игры',
+              val: namesStr,
+              sub: 'по ' + maxW + ' ' + wWord,
+              gold: false
+            });
+          }
         }
       }
 
@@ -1497,37 +1516,57 @@
         });
       }
 
-      if (g.win_type === 'points') {
-        var maxSc = -Infinity, recMatchId = null, recPid = null, recTeam = null, recMode = 'ffa';
-        gm.forEach(function(m) {
-          parts.filter(function(x) { return x.match_id === m.id && x.score != null; }).forEach(function(x) {
-            if (Number(x.score) > maxSc) {
-              maxSc = Number(x.score);
-              recMatchId = m.id;
-              recPid = x.player_id;
-              recTeam = x.team;
-              recMode = m.game_mode || 'ffa';
-            }
+      if (g.win_type === 'points' && g.track_record !== false) {
+        var ffaMatches = gm.filter(function(m) { return (m.game_mode || 'ffa') === 'ffa'; });
+        var teamMatches = gm.filter(function(m) { return (m.game_mode || 'ffa') === 'teams'; });
+
+        if (ffaMatches.length > 0) {
+          var maxFfa = -Infinity, recPid = null;
+          ffaMatches.forEach(function(m) {
+            parts.filter(function(x) { return x.match_id === m.id && x.score != null; }).forEach(function(x) {
+              var sc = Number(x.score);
+              if (sc > maxFfa) {
+                maxFfa = sc;
+                recPid = x.player_id;
+              }
+            });
           });
-        });
-        if (maxSc > -Infinity) {
-          var holderTxt = '';
-          if (recMode === 'teams' && recTeam && recMatchId) {
-            var teamNames = parts.filter(function(x) { return x.match_id === recMatchId && x.team === recTeam; }).map(function(x) {
+          if (maxFfa > -Infinity) {
+            var rPl = players.find(function(x) { return x.id === recPid; });
+            var ffaHolder = rPl ? esc((rPl.avatar || '🎲') + ' ' + rPl.name) : 'Игрок';
+            tiles.push({
+              lbl: '&#127942; Рекорд очков',
+              val: pluralPts(maxFfa),
+              sub: ffaHolder,
+              gold: true
+            });
+          }
+        }
+
+        if (teamMatches.length > 0) {
+          var maxTm = -Infinity, recTmMatchId = null, recTeamNum = null;
+          teamMatches.forEach(function(m) {
+            parts.filter(function(x) { return x.match_id === m.id && x.score != null; }).forEach(function(x) {
+              var sc = Number(x.score);
+              if (sc > maxTm) {
+                maxTm = sc;
+                recTmMatchId = m.id;
+                recTeamNum = x.team || 1;
+              }
+            });
+          });
+          if (maxTm > -Infinity && recTmMatchId) {
+            var tmNames = parts.filter(function(x) { return x.match_id === recTmMatchId && (x.team || 1) === recTeamNum; }).map(function(x) {
               var pl = players.find(function(p) { return p.id === x.player_id; });
               return pl ? esc(pl.name) : '';
             }).filter(Boolean).join(', ');
-            holderTxt = teamNames || esc(getGameTeamMeta(g, recTeam).name);
-          } else {
-            var rPl = players.find(function(x) { return x.id === recPid; });
-            holderTxt = rPl ? esc((rPl.avatar || '🎲') + ' ' + rPl.name) : 'Игрок';
+            tiles.push({
+              lbl: '&#9876;&#65039; Рекорд команды',
+              val: pluralPts(maxTm),
+              sub: tmNames || esc(getGameTeamMeta(g, recTeamNum).name),
+              gold: true
+            });
           }
-          tiles.push({
-            lbl: '&#127942; Рекорд очков',
-            val: pluralPts(maxSc),
-            sub: holderTxt,
-            gold: true
-          });
         }
       }
     }
@@ -1537,8 +1576,8 @@
       var cls = 'vg-stat' + (isLastOdd ? ' span-2' : '') + (t.gold ? ' gold' : '');
       return '<div class="' + cls + '">' +
         '<div class="hint" style="margin-bottom:3px;">' + t.lbl + '</div>' +
-        '<div style="font-weight:700;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + t.val + '</div>' +
-        '<div class="hint" style="margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + t.sub + '</div>' +
+        '<div style="font-weight:700;font-size:13.5px;line-height:1.25;">' + t.val + '</div>' +
+        '<div class="hint" style="margin-top:3px;line-height:1.25;">' + t.sub + '</div>' +
       '</div>';
     }).join('') + '</div>';
 
@@ -1563,8 +1602,7 @@
     var exps = getGameExpansions(g);
     if (exps.length) {
       var expPills = exps.map(function(ex) {
-        var exCnt = gm.filter(function(m) { return Array.isArray(m.expansions) && m.expansions.indexOf(ex) !== -1; }).length;
-        return '<span class="vg-pill">' + esc(ex) + ' <span class="hint">&bull; ' + exCnt + '</span></span>';
+        return '<span class="vg-pill">' + esc(ex) + '</span>';
       }).join('');
       extraBoxes.push('<div class="vg-box" style="margin-bottom:0;">' +
         '<div class="hint" style="margin-bottom:6px;">&#128230; Дополнения (' + exps.length + ')</div>' +
@@ -1587,6 +1625,7 @@
     teamCount: 0,
     teamNames: ['', '', '', ''],
     winType: 'win_loss',
+    trackRecord: true,
     hasSpec: false,
     specCond: '',
     expansions: []
@@ -1629,6 +1668,7 @@
         teamCount: Number(tc.count || 0),
         teamNames: tNames,
         winType: g.win_type || 'win_loss',
+        trackRecord: g.track_record !== false,
         hasSpec: Boolean(g.special_cond),
         specCond: g.special_cond || '',
         expansions: getGameExpansions(g).slice()
@@ -1646,6 +1686,7 @@
         teamCount: 0,
         teamNames: ['', '', '', ''],
         winType: 'win_loss',
+        trackRecord: true,
         hasSpec: false,
         specCond: '',
         expansions: []
@@ -1786,12 +1827,20 @@
         { k: 'win_loss', t: '🏁 Победа / поражение', d: 'Отмечаем только победившую сторону (без подсчёта баллов)' },
         { k: 'points', t: '🔢 Набор очков', d: 'Вводим очки, а места и медали считаются автоматически' }
       ];
+      var recToggleHtml = gwState.winType === 'points'
+        ? ('<div style="margin-top:10px;padding-top:10px;border-top:1px solid var(--brd);">' +
+            '<div class="wiz-opt' + (gwState.trackRecord ? ' sel' : '') + '" style="margin-bottom:0;" onclick="gwState.trackRecord=!gwState.trackRecord;renderGameWizard()">' +
+              '<div><div class="wiz-opt-title">' + (gwState.trackRecord ? '🏆 Рекорд очков: Включён' : '🏆 Рекорд очков: Отключён') + '</div>' +
+              '<div class="wiz-opt-desc">' + (gwState.trackRecord ? 'Максимальный счёт отображается в паспорте игры' : 'Для игр до лимита очков (например, до 5 или 10)') + '</div></div>' +
+            '</div>' +
+          '</div>')
+        : '';
       body.innerHTML = '<div style="font-weight:700;font-size:15px;margin-bottom:8px;">Тип подсчёта итогов</div>' +
         types.map(function(o) {
           return '<div class="wiz-opt' + (gwState.winType === o.k ? ' sel' : '') + '" onclick="gwState.winType=\'' + o.k + '\';renderGameWizard()">' +
             '<div><div class="wiz-opt-title">' + o.t + '</div><div class="wiz-opt-desc">' + o.d + '</div></div></div>';
-        }).join('');
-      tip.innerHTML = '&#128161; Выберите «Набор очков», если в конце партии вы считаете победные баллы. Если важен только факт победы — первый вариант.';
+        }).join('') + recToggleHtml;
+      tip.innerHTML = '&#128161; Выберите «Набор очков», если в конце партии вы считаете победные баллы. Отключите рекорд, если в игре побеждают при достижении фиксированного лимита.';
     } else if (curKey === 'spec') {
       body.innerHTML = '<div style="font-weight:700;font-size:15px;margin-bottom:8px;">Особое условие победы</div>' +
         '<div class="wiz-opt' + (gwState.hasSpec ? ' sel' : '') + '" onclick="gwState.hasSpec=!gwState.hasSpec;renderGameWizard()">' +
@@ -1882,6 +1931,7 @@
         icon: gwState.icon || '🎲',
         difficulty: gwState.diff,
         win_type: finalWinType,
+        track_record: finalWinType === 'points' ? Boolean(gwState.trackRecord) : false,
         modes: allModes,
         team_cfg: teamCfg,
         special_cond: finalSpec,

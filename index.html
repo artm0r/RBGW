@@ -3785,25 +3785,20 @@
 
     var saveBtn = document.getElementById('save-btn');
     if (saveBtn) {
+      saveBtn.disabled = true;
       saveBtn.style.background = '#22c55e';
-      saveBtn.textContent = '✅ Партия записана!';
+      saveBtn.textContent = '✅ Сохраняем...';
     }
     var sdk = window.Telegram && window.Telegram.WebApp;
     if (sdk && sdk.HapticFeedback) sdk.HapticFeedback.notificationOccurred('success');
 
-    setTimeout(function() {
-      renderBoard();
-      renderHist();
-      renderPlayersTab();
-      renderGamesList();
-      document.getElementById('match-notes').value = '';
-      renderCheck();
-      goTab('leaderboard');
-      if (saveBtn) {
-        saveBtn.style.background = '';
-        saveBtn.textContent = 'Сохранить партию';
-      }
-    }, 220);
+    renderBoard();
+    renderHist();
+    renderPlayersTab();
+    renderGamesList();
+    document.getElementById('match-notes').value = '';
+    renderCheck();
+    goTab('leaderboard');
 
     (async function() {
       var createdMatch = null;
@@ -3835,7 +3830,9 @@
         renderHist();
 
         var unlocked = await checkAchs(false);
-        await notifyTg(Number(gid), sel, unlocked, notesVal, mode, playedAtIso, expsVal);
+        enqueueTgNotify(function() {
+          return notifyTg(Number(gid), sel, unlocked, notesVal, mode, playedAtIso, expsVal);
+        });
       } catch (e) {
         if (!partsSaved) {
           if (createdMatch && createdMatch.id) {
@@ -3855,9 +3852,24 @@
         } else {
           console.error('Ошибка фоновой проверки достижений или уведомления:', e);
         }
+      } finally {
+        isSavingMatch = false;
+        if (saveBtn) {
+          saveBtn.disabled = false;
+          saveBtn.style.background = '';
+          saveBtn.textContent = 'Сохранить партию';
+        }
       }
     })();
-    setTimeout(function() { isSavingMatch = false; }, 1000);
+  }
+
+  var tgNotifyChain = Promise.resolve();
+  function enqueueTgNotify(fn) {
+    tgNotifyChain = tgNotifyChain.then(function() {
+      return fn().then(function() {
+        return new Promise(function(r) { setTimeout(r, 3200); });
+      });
+    }).catch(function() {});
   }
 
   function calcStats(pid) {

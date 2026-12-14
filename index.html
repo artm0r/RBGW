@@ -1298,15 +1298,13 @@
   async function reload() {
     var q = encodeURIComponent(chatId);
     var res = await Promise.all([
-      api('games?chat_id=eq.' + q + '&order=name.asc'),
-      api('players?chat_id=eq.' + q + '&order=name.asc'),
-      api('matches?chat_id=eq.' + q + '&order=played_at.desc'),
-      api('match_participants'),
-      api('player_achievements'),
+      api('games?chat_id=eq.' + q + '&order=name.asc&limit=1000'),
+      api('players?chat_id=eq.' + q + '&order=name.asc&limit=1000'),
+      api('matches?chat_id=eq.' + q + '&order=played_at.desc&limit=5000'),
       api('room_settings?chat_id=eq.' + q).catch(function() { return []; })
     ]);
     games = res.at(0) || []; players = res.at(1) || []; matches = res.at(2) || [];
-    var rsRows = res.at(5) || [];
+    var rsRows = res.at(3) || [];
     if (rsRows.length) {
       var r = rsRows.at(0);
       roomCfg.pinned_game_id = r.pinned_game_id || null;
@@ -1316,10 +1314,26 @@
     } else {
       roomCfg = { pinned_game_id: null, rosters: [], pinned_roster_id: null, guest_password: '' };
     }
-    var mIds = new Set(matches.map(function(m) { return m.id; }));
-    parts = (res.at(3) || []).filter(function(mp) { return mIds.has(mp.match_id); });
-    var pIds = new Set(players.map(function(p) { return p.id; }));
-    achs = (res.at(4) || []).filter(function(a) { return pIds.has(a.player_id); });
+
+    var matchIds = matches.map(function(m) { return m.id; });
+    var playerIds = players.map(function(p) { return p.id; });
+
+    var partsPromises = [];
+    for (var i = 0; i < matchIds.length; i += 200) {
+      var chunk = matchIds.slice(i, i + 200);
+      partsPromises.push(api('match_participants?match_id=in.(' + chunk.join(',') + ')&limit=5000'));
+    }
+    var achPromise = playerIds.length
+      ? api('player_achievements?player_id=in.(' + playerIds.join(',') + ')&limit=5000')
+      : Promise.resolve([]);
+
+    var extraRes = await Promise.all([
+      Promise.all(partsPromises),
+      achPromise
+    ]);
+
+    parts = [].concat.apply([], extraRes.at(0) || []);
+    achs = extraRes.at(1) || [];
 
     updateSeasonOptions();
     fillFilterGames('board');

@@ -3801,32 +3801,35 @@
     goTab('leaderboard');
 
     (async function() {
-      var createdMatch = null;
-      var partsSaved = false;
+      var savedOk = false;
       try {
-        var m = await api('matches', 'POST', [{
-          chat_id: chatId,
-          game_id: Number(gid),
-          game_mode: mode,
-          expansions: expsVal,
-          played_at: playedAtIso,
-          notes: notesVal || null,
-          created_by: authorName || null,
-          created_at: nowIso
-        }]);
-        createdMatch = m && m.at(0);
-        if (!createdMatch || !createdMatch.id) {
-          throw new Error('Сервер не вернул ID созданной партии');
+        var rpcRes = await api('rpc/create_match_atomic', 'POST', {
+          p_chat_id: chatId,
+          p_game_id: Number(gid),
+          p_game_mode: mode,
+          p_expansions: expsVal,
+          p_played_at: playedAtIso,
+          p_notes: notesVal || null,
+          p_created_by: authorName || null,
+          p_participants: sel.map(function(s) {
+            return {
+              player_id: s.player_id,
+              is_winner: s.is_winner,
+              score: s.score,
+              place: s.place,
+              is_special: s.is_special,
+              team: s.team
+            };
+          })
+        });
+        if (!rpcRes || !rpcRes.match || !rpcRes.match.id) {
+          throw new Error('Сервер не подтвердил сохранение партии');
         }
-        var mid = createdMatch.id;
-        var createdParts = await api('match_participants', 'POST', sel.map(function(s) {
-          return { match_id: mid, player_id: s.player_id, is_winner: s.is_winner, score: s.score, place: s.place, is_special: s.is_special, team: s.team };
-        }));
-        partsSaved = true;
+        savedOk = true;
 
         var mIdx = matches.findIndex(function(x) { return x.id === tempId; });
-        if (mIdx !== -1) matches[mIdx] = createdMatch;
-        parts = parts.filter(function(mp) { return mp.match_id !== tempId; }).concat(createdParts || []);
+        if (mIdx !== -1) matches[mIdx] = rpcRes.match;
+        parts = parts.filter(function(mp) { return mp.match_id !== tempId; }).concat(rpcRes.participants || []);
         renderHist();
 
         var unlocked = await checkAchs(false);
@@ -3834,14 +3837,7 @@
           return notifyTg(Number(gid), sel, unlocked, notesVal, mode, playedAtIso, expsVal);
         });
       } catch (e) {
-        if (!partsSaved) {
-          if (createdMatch && createdMatch.id) {
-            try {
-              await api('matches?id=eq.' + createdMatch.id, 'DELETE');
-            } catch (delErr) {
-              console.error('Не удалось удалить осиротевшую партию ID=' + createdMatch.id + ':', delErr);
-            }
-          }
+        if (!savedOk) {
           matches = matches.filter(function(x) { return x.id !== tempId; });
           parts = parts.filter(function(mp) { return mp.match_id !== tempId; });
           renderBoard();

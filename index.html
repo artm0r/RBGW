@@ -172,15 +172,23 @@
     .pag-btn:disabled { opacity: 0.4; cursor: default; }
     .cal-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
     .cal-wdays { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; text-align: center; font-size: 11px; font-weight: 700; color: var(--hint); margin-bottom: 6px; }
-    .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
-    .cal-cell { min-height: 46px; border-radius: 10px; background: var(--bg); border: 1.5px solid transparent; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 3px 2px; cursor: pointer; transition: all 0.15s; user-select: none; }
+    .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; }
+    .cal-grid.full .cal-cell { min-height: max(66px, calc((100vh - 285px) / 6)); justify-content: space-between; padding: 5px 3px; }
+    .cal-grid.mini { gap: 4px; }
+    .cal-grid.mini .cal-cell { min-height: 44px; justify-content: center; padding: 3px 2px; }
+    .cal-cell { border-radius: 10px; background: var(--bg); border: 1.5px solid transparent; display: flex; flex-direction: column; align-items: center; cursor: pointer; transition: all 0.15s; user-select: none; overflow: hidden; }
     .cal-cell.empty { background: transparent; cursor: default; pointer-events: none; }
     .cal-cell.has-games { background: rgba(59, 130, 246, 0.12); border-color: rgba(59, 130, 246, 0.35); }
     .cal-cell.marathon { border-color: #eab308; background: rgba(234, 179, 8, 0.12); }
     .cal-cell.sel { border-color: var(--btn) !important; box-shadow: 0 0 0 1.5px var(--btn); }
     .cal-day { font-size: 12px; font-weight: 600; line-height: 1.1; }
+    .cal-grid.full .cal-day { align-self: flex-start; padding-left: 2px; }
     .cal-cell.has-games .cal-day { font-weight: 800; }
-    .cal-tag { font-size: 11px; margin-top: 2px; line-height: 1.1; white-space: nowrap; }
+    .cal-icons-full { font-size: 15px; line-height: 1.15; letter-spacing: -1px; margin: 2px 0; }
+    .cal-cnt-pill { font-size: 10px; font-weight: 700; padding: 1px 5px; border-radius: 6px; background: var(--sec); color: var(--txt); }
+    .cal-cell.marathon .cal-cnt-pill { background: rgba(234, 179, 8, 0.25); color: #ca8a04; }
+    @media (prefers-color-scheme: dark) { .cal-cell.marathon .cal-cnt-pill { color: #facc15; } }
+    .cal-tag-mini { font-size: 11px; margin-top: 2px; line-height: 1.1; white-space: nowrap; }
   </style>
 
 </head>
@@ -5179,6 +5187,57 @@
     if (histPage > totalPages) histPage = totalPages;
     var pageItems = fm.slice((histPage - 1) * HIST_PAGE_SIZE, histPage * HIST_PAGE_SIZE);
 
+  function renderMatchCard(m, staff, curYear) {
+    var g = games.find(function(x) { return x.id === m.game_id; }), mp = sortWinnersFirst(parts.filter(function(x) { return x.match_id === m.id; }));
+    var mType = m.game_mode || 'ffa';
+    var hasScores = g && g.win_type === 'points' && mp.some(function(x) { return x.score != null; });
+    var dtObj = new Date(m.played_at);
+    var dOpts = { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' };
+    if (dtObj.getFullYear() !== curYear) dOpts.year = 'numeric';
+    var d = dtObj.toLocaleDateString('ru-RU', dOpts);
+    var metaParts = [esc(MODE_TEXT_SHORT[mType] || MODE_TEXT_SHORT.ffa)];
+    if (mType !== 'coop') metaParts.push((g && g.win_type === 'points') ? 'Очки' : 'Победа');
+    if (g) metaParts.push(esc(DIFF_TEXT_ONLY[g.difficulty || 'medium'] || DIFF_TEXT_ONLY.medium));
+    var mExps = Array.isArray(m.expansions) ? m.expansions : [];
+    if (mExps.length > 0) metaParts.push(mExps.length + ' доп.');
+    var modeLine = '<div class="hint" style="margin-top:2px;">' + metaParts.join(' &bull; ') + '</div>';
+    var lines = [];
+    if (mType === 'coop') {
+      var isCoopWin = mp.some(function(x) { return x.is_winner; });
+      var names = mp.map(function(x) { var pl = players.find(function(p) { return p.id === x.player_id; }); return pl ? esc(pl.name) : ''; }).filter(Boolean).join(', ');
+      lines.push(isCoopWin ? ('<div>&#127942; <b>Победа команды:</b> ' + names + '</div>') : ('<div>&#128128; <b>Поражение от игры:</b> ' + names + '</div>'));
+    } else if (mType === 'teams') {
+      var tMap = {};
+      mp.forEach(function(x) { var t = x.team || 1; if (!tMap[t]) tMap[t] = []; tMap[t].push(x); });
+      var sortedTeams = Object.keys(tMap).sort(function(a, b) { return (tMap[b][0].is_winner ? 1 : 0) - (tMap[a][0].is_winner ? 1 : 0) || (tMap[a][0].place || 9) - (tMap[b][0].place || 9); });
+      var winTeamRows = [], loseTeamRows = [];
+      sortedTeams.forEach(function(tKey) {
+        var mem = tMap[tKey], tMeta = getGameTeamMeta(g, Number(tKey)), isW = mem[0].is_winner;
+        var nms = mem.map(function(x) { var pl = players.find(function(p) { return p.id === x.player_id; }); return pl ? esc(pl.name) : ''; }).filter(Boolean).join(', ');
+        var tTitle = esc(tMeta.name);
+        if (hasScores) {
+          var isSh = mem.length > 1 && mem.every(function(x) { return x.score === mem[0].score; });
+          tTitle += ' (' + (isSh ? (mem[0].score || 0) : mem.reduce(function(a, x) { return a + (x.score || 0); }, 0)) + ')';
+        }
+        if (isW) winTeamRows.push('<b>' + tTitle + '</b>: ' + nms); else loseTeamRows.push(tTitle + ': ' + nms);
+      });
+      if (winTeamRows.length) lines.push('<div>&#127942; ' + winTeamRows.join(' &bull; ') + '</div>');
+      if (loseTeamRows.length) lines.push('<div style="margin-top:2px;">&#128128; ' + loseTeamRows.join(' &bull; ') + '</div>');
+    } else {
+      var fmtFfa = function(x, isBold) {
+        var pl = players.find(function(p) { return p.id === x.player_id; }), nm = pl ? esc(pl.name) : '';
+        var sc = (hasScores && x.score != null) ? (' (' + x.score + ')') : '';
+        return isBold ? ('<b>' + nm + sc + '</b>') : (nm + sc);
+      };
+      var winP = mp.filter(function(x) { return x.is_winner; }), loseP = mp.filter(function(x) { return !x.is_winner; });
+      if (winP.length) lines.push('<div>&#127942; ' + winP.map(function(x) { return fmtFfa(x, true); }).join(', ') + '</div>');
+      if (loseP.length) lines.push('<div style="margin-top:2px;">&#128128; ' + loseP.map(function(x) { return fmtFfa(x, false); }).join(', ') + '</div>');
+    }
+    var nt = m.notes ? '<div class="hint" style="margin-top:6px;font-style:italic;">' + esc(m.notes) + '</div>' : '';
+    var btns = (staff && String(m.id).indexOf('tmp_') !== 0) ? ('<button type="button" class="small" onclick="event.stopPropagation();openEditMatch(' + m.id + ')">&#9999;&#65039;</button><button type="button" class="small" style="color:red;" onclick="event.stopPropagation();delMatch(' + m.id + ')">&#128465;</button>') : '';
+    return '<div class="card" style="cursor:pointer;" onclick="openViewMatch(' + m.id + ')"><div style="display:flex;justify-content:space-between;align-items:center;"><b>' + (g ? esc(gameLabel(g)) : 'Игра') + '</b><div style="display:flex;gap:6px;align-items:center;"><span class="hint">' + d + '</span>' + btns + '</div></div>' + modeLine + '<div style="font-size:14px;margin-top:6px;">' + lines.join('') + '</div>' + nt + '</div>';
+  }
+
     var curYear = new Date().getFullYear();
     var box = document.getElementById('hist-list');
     var pagBox = document.getElementById('hist-pagination');
@@ -5202,87 +5261,7 @@
         pagBox.innerHTML = pBtns;
       }
     }
-    box.innerHTML = pageItems.map(function(m) {
-      var g = games.find(function(x) { return x.id === m.game_id; }), mp = sortWinnersFirst(parts.filter(function(x) { return x.match_id === m.id; }));
-      var mType = m.game_mode || 'ffa';
-      var hasScores = g && g.win_type === 'points' && mp.some(function(x) { return x.score != null; });
-      var dtObj = new Date(m.played_at);
-      var dOpts = { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' };
-      if (dtObj.getFullYear() !== curYear) dOpts.year = 'numeric';
-      var d = dtObj.toLocaleDateString('ru-RU', dOpts);
-      var metaParts = [esc(MODE_TEXT_SHORT[mType] || MODE_TEXT_SHORT.ffa)];
-      if (mType !== 'coop') {
-        metaParts.push((g && g.win_type === 'points') ? 'Очки' : 'Победа');
-      }
-      if (g) {
-        metaParts.push(esc(DIFF_TEXT_ONLY[g.difficulty || 'medium'] || DIFF_TEXT_ONLY.medium));
-      }
-      var mExps = Array.isArray(m.expansions) ? m.expansions : [];
-      if (mExps.length > 0) {
-        var eCnt = mExps.length, e10 = eCnt % 10, e100 = eCnt % 100;
-        var eWord = (e10 === 1 && e100 !== 11) ? 'доп' : ((e10 >= 2 && e10 <= 4 && (e100 < 10 || e100 >= 20)) ? 'допа' : 'допов');
-        metaParts.push(eCnt + ' ' + eWord);
-      }
-      var modeLine = '<div class="hint" style="margin-top:2px;">' + metaParts.join(' &bull; ') + '</div>';
-      var lines = [];
-
-      if (mType === 'coop') {
-        var isCoopWin = mp.some(function(x) { return x.is_winner; });
-        var names = mp.map(function(x) {
-          var pl = players.find(function(p) { return p.id === x.player_id; });
-          return pl ? esc(pl.name) : '';
-        }).filter(Boolean).join(', ');
-        lines.push(isCoopWin
-          ? ('<div>&#127942; <b>Победа команды:</b> ' + names + '</div>')
-          : ('<div>&#128128; <b>Поражение от игры:</b> ' + names + '</div>'));
-      } else if (mType === 'teams') {
-        var tMap = {};
-        mp.forEach(function(x) { var t = x.team || 1; if (!tMap[t]) tMap[t] = []; tMap[t].push(x); });
-        var sortedTeams = Object.keys(tMap).sort(function(a, b) {
-          var wa = tMap[a][0].is_winner ? 1 : 0;
-          var wb = tMap[b][0].is_winner ? 1 : 0;
-          if (wa !== wb) return wb - wa;
-          return (tMap[a][0].place || 9) - (tMap[b][0].place || 9);
-        });
-        var winTeamRows = [], loseTeamRows = [];
-        sortedTeams.forEach(function(tKey) {
-          var tNum = Number(tKey), mem = tMap[tKey], tMeta = getGameTeamMeta(g, tNum);
-          var isW = mem[0].is_winner;
-          var nms = mem.map(function(x) { var pl = players.find(function(p) { return p.id === x.player_id; }); return pl ? esc(pl.name) : ''; }).filter(Boolean).join(', ');
-          var tTitle = esc(tMeta.name);
-          if (hasScores) {
-            var isSh = mem.length > 1 && mem.every(function(x) { return x.score === mem[0].score; });
-            var sc = isSh ? (mem[0].score || 0) : mem.reduce(function(a, x) { return a + (x.score || 0); }, 0);
-            tTitle += ' (' + sc + ')';
-          }
-          if (isW) winTeamRows.push('<b>' + tTitle + '</b>: ' + nms);
-          else loseTeamRows.push(tTitle + ': ' + nms);
-        });
-        if (winTeamRows.length) lines.push('<div>&#127942; ' + winTeamRows.join(' &bull; ') + '</div>');
-        if (loseTeamRows.length) lines.push('<div style="margin-top:2px;">&#128128; ' + loseTeamRows.join(' &bull; ') + '</div>');
-      } else {
-        var winParts = mp.filter(function(x) { return x.is_winner; });
-        var loseParts = mp.filter(function(x) { return !x.is_winner; });
-        var fmtFfa = function(x, isBold) {
-          var pl = players.find(function(p) { return p.id === x.player_id; });
-          var nm = pl ? esc(pl.name) : '';
-          var sc = (hasScores && x.score != null) ? (' (' + x.score + ')') : '';
-          return isBold ? ('<b>' + nm + sc + '</b>') : (nm + sc);
-        };
-        if (winParts.length) {
-          lines.push('<div>&#127942; ' + winParts.map(function(x) { return fmtFfa(x, true); }).join(', ') + '</div>');
-        }
-        if (loseParts.length) {
-          lines.push('<div style="margin-top:2px;">&#128128; ' + loseParts.map(function(x) { return fmtFfa(x, false); }).join(', ') + '</div>');
-        }
-      }
-
-      var pt = lines.join('');
-      var nt = m.notes ? '<div class="hint" style="margin-top:6px;font-style:italic;">' + esc(m.notes) + '</div>' : '';
-      var isTemp = String(m.id).indexOf('tmp_') === 0;
-      var btns = (staff && !isTemp) ? ('<button type="button" class="small" onclick="event.stopPropagation();openEditMatch(' + m.id + ')">&#9999;&#65039;</button><button type="button" class="small" style="color:red;" onclick="event.stopPropagation();delMatch(' + m.id + ')">&#128465;</button>') : '';
-      return '<div class="card" style="cursor:pointer;" onclick="openViewMatch(' + m.id + ')"><div style="display:flex;justify-content:space-between;align-items:center;"><b>' + (g ? esc(gameLabel(g)) : 'Игра') + '</b><div style="display:flex;gap:6px;align-items:center;"><span class="hint">' + d + '</span>' + btns + '</div></div>' + modeLine + '<div style="font-size:14px;margin-top:6px;">' + pt + '</div>' + nt + '</div>';
-    }).join('');
+    box.innerHTML = pageItems.map(function(m) { return renderMatchCard(m, staff, curYear); }).join('');
   }
 
   function renderHistCalendar(fm, staff) {
@@ -5308,6 +5287,7 @@
     var firstDow = (new Date(Date.UTC(calYear, calMonth, 1)).getUTCDay() + 6) % 7;
     var daysInMonth = new Date(Date.UTC(calYear, calMonth + 1, 0)).getUTCDate();
     var mPrefix = calYear + '-' + (calMonth + 1 < 10 ? '0' : '') + (calMonth + 1) + '-';
+    var hasDaySelected = Boolean(calSelectedDay && calSelectedDay.indexOf(mPrefix) === 0 && byDay[calSelectedDay]);
 
     var monthDaysCnt = 0, monthMatchesCnt = 0;
     var cellsHtml = '';
@@ -5319,37 +5299,43 @@
       var cnt = dayMatches.length;
       if (cnt > 0) { monthDaysCnt++; monthMatchesCnt += cnt; }
 
-      var tagHtml = '';
-      if (cnt === 1) {
-        var g1 = games.find(function(x) { return x.id === dayMatches[0].game_id; });
-        tagHtml = '<div class="cal-tag">' + esc(gameIcon(g1)) + '</div>';
-      } else if (cnt > 1) {
-        tagHtml = '<div class="cal-tag">🎲×' + cnt + '</div>';
+      var innerHtml = '';
+      if (cnt > 0) {
+        if (hasDaySelected) {
+          var gMini = games.find(function(x) { return x.id === dayMatches[0].game_id; });
+          innerHtml = '<div class="cal-tag-mini">' + (cnt === 1 ? esc(gameIcon(gMini)) : ('🎲×' + cnt)) + '</div>';
+        } else {
+          var uniqIcons = [];
+          dayMatches.forEach(function(m) {
+            var ic = gameIcon(games.find(function(x) { return x.id === m.game_id; }));
+            if (uniqIcons.indexOf(ic) === -1 && uniqIcons.length < 3) uniqIcons.push(ic);
+          });
+          var pWord = (cnt % 10 === 1 && cnt % 100 !== 11) ? 'игра' : ((cnt % 10 >= 2 && cnt % 10 <= 4 && (cnt % 100 < 10 || cnt % 100 >= 20)) ? 'игры' : 'игр');
+          innerHtml = '<div class="cal-icons-full">' + uniqIcons.map(esc).join('') + '</div>' +
+            '<div class="cal-cnt-pill">' + cnt + ' ' + pWord + '</div>';
+        }
       }
 
       var cls = 'cal-cell' + (cnt > 0 ? ' has-games' : '') + (cnt >= 3 ? ' marathon' : '') + (calSelectedDay === dk ? ' sel' : '');
       var clickAttr = cnt > 0 ? (' onclick="selectCalDay(\'' + dk + '\')"') : '';
-      cellsHtml += '<div class="' + cls + '"' + clickAttr + '><div class="cal-day">' + d + '</div>' + tagHtml + '</div>';
+      cellsHtml += '<div class="' + cls + '"' + clickAttr + '><div class="cal-day">' + d + '</div>' + innerHtml + '</div>';
     }
 
-    var sumTxt = monthMatchesCnt > 0
-      ? ('Игровых дней: ' + monthDaysCnt + ' • Партий: ' + monthMatchesCnt)
-      : 'В этом месяце партий не было';
+    var sumTxt = monthMatchesCnt > 0 ? ('Игровых дней: ' + monthDaysCnt + ' • Партий: ' + monthMatchesCnt) : 'В этом месяце партий не было';
+    var gridCls = 'cal-grid ' + (hasDaySelected ? 'mini' : 'full');
 
-    calBox.innerHTML = '<div class="card">' +
+    calBox.innerHTML = '<div class="card" style="margin-bottom:8px;">' +
       '<div class="cal-head">' +
         '<button type="button" class="small" onclick="shiftCalMonth(-1)">&larr;</button>' +
-        '<div style="text-align:center;"><b>' + mNames[calMonth] + ' ' + calYear + '</b><div class="hint">' + sumTxt + '</div></div>' +
+        '<div style="text-align:center;cursor:pointer;" onclick="calAutoPositioned=false;calSelectedDay=\'\';renderHist(true);" title="К последней игре"><b>' + mNames[calMonth] + ' ' + calYear + '</b><div class="hint">' + sumTxt + '</div></div>' +
         '<button type="button" class="small" onclick="shiftCalMonth(1)">&rarr;</button>' +
       '</div>' +
       '<div class="cal-wdays"><div>Пн</div><div>Вт</div><div>Ср</div><div>Чт</div><div>Пт</div><div>Сб</div><div>Вс</div></div>' +
-      '<div class="cal-grid">' + cellsHtml + '</div>' +
+      '<div class="' + gridCls + '">' + cellsHtml + '</div>' +
     '</div>';
 
-    if (!calSelectedDay || calSelectedDay.indexOf(mPrefix) !== 0 || !byDay[calSelectedDay]) {
-      dayListBox.innerHTML = monthMatchesCnt > 0
-        ? '<div class="hint" style="text-align:center;padding:4px 0;">Нажмите на подсвеченную дату, чтобы посмотреть партии дня</div>'
-        : '';
+    if (!hasDaySelected) {
+      dayListBox.innerHTML = '';
       return;
     }
 
@@ -5358,22 +5344,11 @@
     var titleDate = new Date(Date.UTC(Number(dParts[0]), Number(dParts[1]) - 1, Number(dParts[2]))).toLocaleDateString('ru-RU', { timeZone: 'UTC', day: 'numeric', month: 'long', year: 'numeric' });
     var curYear = new Date().getFullYear();
 
-    dayListBox.innerHTML = '<div class="hint" style="margin:4px 2px 8px;font-weight:600;">&#128197; ' + esc(titleDate) + ' (' + selList.length + '):</div>' +
-      selList.map(function(m) {
-        var g = games.find(function(x) { return x.id === m.game_id; }), mp = sortWinnersFirst(parts.filter(function(x) { return x.match_id === m.id; }));
-        var timeStr = new Date(m.played_at).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
-        var wNames = mp.filter(function(x) { return x.is_winner; }).map(function(x) {
-          var pl = players.find(function(p) { return p.id === x.player_id; });
-          return pl ? esc(pl.name) : '';
-        }).filter(Boolean).join(', ');
-        var resLine = (m.game_mode === 'coop')
-          ? (wNames ? ('&#127942; Победа команды') : '&#128128; Поражение от игры')
-          : ('&#127942; <b>' + (wNames || '—') + '</b>');
-        return '<div class="card" style="cursor:pointer;" onclick="openViewMatch(' + m.id + ')">' +
-          '<div style="display:flex;justify-content:space-between;align-items:center;"><b>' + (g ? esc(gameLabel(g)) : 'Игра') + '</b><span class="hint">' + timeStr + '</span></div>' +
-          '<div style="font-size:14px;margin-top:4px;">' + resLine + '</div>' +
-        '</div>';
-      }).join('');
+    dayListBox.innerHTML = '<div style="display:flex;justify-content:space-between;align-items:center;margin:4px 2px 8px;">' +
+      '<span class="hint" style="font-weight:600;">&#128197; ' + esc(titleDate) + ' (' + selList.length + ')</span>' +
+      '<button type="button" class="small" style="padding:4px 9px;font-size:12px;" onclick="selectCalDay(\'\')">&#128316; Развернуть календарь</button>' +
+    '</div>' +
+    selList.map(function(m) { return renderMatchCard(m, staff, curYear); }).join('');
   }
 
   function openViewMatch(mid) {

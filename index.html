@@ -415,6 +415,7 @@
       </div>
       <button type="button" class="small" style="width:100%;" onclick="clearHistFilters()">Сбросить все фильтры</button>
     </div>
+    <div id="hist-count-bar" class="hint" style="margin:0 2px 8px;font-weight:600;"></div>
     <div id="hist-list"></div>
   </div>
 
@@ -559,16 +560,24 @@
   <div id="edit-match-modal" class="modal" onclick="if(event.target===this)this.classList.remove('open')">
     <div class="modal-box">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
-        <h3>Редактировать партию</h3>
+        <h3>&#9999;&#65039; Редактировать партию</h3>
         <button type="button" class="small" onclick="document.getElementById('edit-match-modal').classList.remove('open')">X</button>
       </div>
-      <select id="em-game" onchange="renderCheck('em-players')"></select>
-      <div id="em-players-exps" style="display:none;margin-bottom:4px;"></div>
-      <input type="datetime-local" id="em-date">
-      <input type="text" id="em-notes" placeholder="Заметка">
-      <div id="em-players-modes"></div>
-      <div id="em-players-teams-card" class="card" style="display:none;margin-bottom:10px;"></div>
-      <div id="em-players" style="margin-bottom:10px;"></div>
+      <div class="card">
+        <div id="em-top-hint" class="hint" style="margin-bottom:8px;">Выберите настольную игру</div>
+        <select id="em-game" onchange="renderCheck('em-players')" style="margin-bottom:0;"></select>
+        <div id="em-players-modes"></div>
+        <div id="em-players-exps" style="display:none;margin-top:10px;"></div>
+      </div>
+      <div id="em-players-teams-card" class="card" style="display:none;"></div>
+      <div class="card">
+        <div id="em-players"></div>
+      </div>
+      <div class="card">
+        <div class="hint" style="margin-bottom:8px;">Дата игры и заметка</div>
+        <input type="datetime-local" id="em-date">
+        <input type="text" id="em-notes" placeholder="Заметка" style="margin-bottom:0;">
+      </div>
       <button type="button" class="primary" id="em-save-btn" onclick="saveMatchEdit()">Сохранить изменения</button>
     </div>
   </div>
@@ -692,12 +701,17 @@
         <div class="hint">&#128161; Закреплённые игра и состав открываются в таблице при входе в бота, но в фильтрах всегда можно выбрать общий зачёт или другие варианты.</div>
       </div>
 
-      <div class="card" id="manage-add-player-card" style="padding:10px;margin-bottom:0;display:none;">
+      <div class="card" id="manage-add-player-card" style="padding:10px;margin-bottom:10px;display:none;">
         <div style="font-size:13px;font-weight:600;margin-bottom:6px;">&#10133; Добавить игрока вручную</div>
         <div class="inline" style="margin-bottom:0;">
           <input type="text" id="new-player" placeholder="Имя нового друга...">
           <button type="button" class="small" onclick="addPlayer()">+ Добавить</button>
         </div>
+      </div>
+
+      <div class="card" id="manage-archive-card" style="padding:10px;margin-bottom:0;display:none;">
+        <div style="font-size:13px;font-weight:600;margin-bottom:6px;">&#128452;&#65039; Архив игроков</div>
+        <div id="archived-players-list"></div>
       </div>
     </div>
   </div>
@@ -1031,8 +1045,14 @@
 
   function renderRoomManageControls() {
     var staff = isStaff();
+    var owner = isOwner();
     var passCard = document.getElementById('manage-pass-card');
     var addCard = document.getElementById('manage-add-player-card');
+    var archCard = document.getElementById('manage-archive-card');
+    if (archCard) {
+      archCard.style.display = owner ? 'block' : 'none';
+      if (owner) renderArchivedPlayersList();
+    }
     var pinEdit = document.getElementById('pin-game-edit-box');
     var pinView = document.getElementById('pin-game-view-box');
     var rForm = document.getElementById('roster-form-box');
@@ -1231,6 +1251,63 @@
       navigator.clipboard.writeText(link);
     }
     alert('✅ Актуальная ссылка скопирована:\n' + link + '\n\nЗакрепите её в групповом чате.');
+  }
+
+  function renderArchivedPlayersList() {
+    var box = document.getElementById('archived-players-list');
+    if (!box) return;
+    var archList = players.filter(function(p) { return Boolean(p.is_archived); });
+    if (!archList.length) {
+      box.innerHTML = '<div class="hint">В архиве никого нет.</div>';
+      return;
+    }
+    box.innerHTML = archList.map(function(p) {
+      var pMatchesCnt = parts.filter(function(mp) { return mp.player_id === p.id; }).length;
+      return '<div class="p-row" style="margin-bottom:6px;padding:8px 10px;">' +
+        '<div style="min-width:0;padding-right:6px;">' +
+          '<b>' + esc(p.avatar || '🎲') + ' ' + esc(p.name) + '</b>' +
+          '<div class="hint">' + pluralGames(pMatchesCnt) + '</div>' +
+        '</div>' +
+        '<div style="display:flex;gap:5px;flex-shrink:0;">' +
+          '<button type="button" class="small" style="padding:4px 8px;color:#22c55e;border-color:#22c55e;" onclick="restoreArchivedPlayer(' + p.id + ')" title="Вернуть в клуб">&#9851;&#65039; Вернуть</button>' +
+          '<button type="button" class="small" style="padding:4px 8px;color:#ef4444;" onclick="deletePlayerForever(' + p.id + ')" title="Удалить навсегда">&#128465;</button>' +
+        '</div>' +
+      '</div>';
+    }).join('');
+  }
+
+  async function restoreArchivedPlayer(pid) {
+    if (!isOwner()) return;
+    var p = players.find(function(x) { return x.id === pid; });
+    if (!p) return;
+    try {
+      await api('players?id=eq.' + pid, 'PATCH', { is_archived: false });
+      p.is_archived = false;
+      refreshPlayersUI();
+      checkAchs(true);
+    } catch (e) {
+      alert('Ошибка восстановления: ' + e.message);
+    }
+  }
+
+  async function deletePlayerForever(pid) {
+    if (!isOwner()) return;
+    var p = players.find(function(x) { return x.id === pid; });
+    if (!p) return;
+    var msg = 'Удалить игрока «' + p.name + '» НАВСЕГДА?\n\nВсе его записи в партиях и достижения будут безвозвратно удалены из базы!';
+    if (!confirm(msg)) return;
+    try {
+      await api('player_achievements?player_id=eq.' + pid, 'DELETE');
+      await api('match_participants?player_id=eq.' + pid, 'DELETE');
+      await api('players?id=eq.' + pid, 'DELETE');
+      achs = achs.filter(function(a) { return a.player_id !== pid; });
+      parts = parts.filter(function(mp) { return mp.player_id !== pid; });
+      players = players.filter(function(x) { return x.id !== pid; });
+      refreshPlayersUI();
+      checkAchs(true);
+    } catch (e) {
+      alert('Ошибка удаления: ' + e.message);
+    }
   }
 
   var splashStart = Date.now();
@@ -1864,36 +1941,29 @@
         (gwState.hasSpec ? '<input type="text" id="gw-inp-spec" placeholder="Например: 4 русалки или Научная победа" value="' + esc(gwState.specCond) + '" oninput="gwState.specCond=this.value" style="margin-top:6px;margin-bottom:0;">' : '');
       tip.innerHTML = '&#128161; При записи партии рядом с игроком или командой появится кнопка ⚡, которая сразу присуждает 1-е место по этому условию.';
     } else if (curKey === 'expansions') {
-      var listHtml = gwState.expansions.length
+      var rowsHtml = gwState.expansions.length
         ? gwState.expansions.map(function(ex, idx) {
-            return '<div class="p-row" style="margin-bottom:6px;padding:8px 10px;">' +
-              '<span style="font-size:14px;font-weight:600;">&#128230; ' + esc(ex) + '</span>' +
-              '<button type="button" class="small" style="color:#ef4444;padding:4px 8px;" onclick="wizRemoveExpansion(' + idx + ')">&#10005;</button>' +
+            return '<div class="inline" style="margin-bottom:8px;">' +
+              '<input type="text" placeholder="Дополнение ' + (idx + 1) + '" value="' + esc(ex) + '" oninput="gwState.expansions[' + idx + ']=this.value">' +
+              '<button type="button" class="small" style="width:38px;padding:0;color:#ef4444;flex-shrink:0;" onclick="wizRemoveExpansion(' + idx + ')" title="Удалить">&#10005;</button>' +
             '</div>';
           }).join('')
         : '<div class="hint" style="margin-bottom:8px;">Дополнений пока нет (необязательно).</div>';
 
-      body.innerHTML = '<div style="font-weight:700;font-size:15px;margin-bottom:8px;">Дополнения к игре</div>' +
-        '<div class="inline" style="margin-bottom:8px;">' +
-          '<input type="text" id="gw-inp-exp" placeholder="Название дополнения..." onkeydown="if(event.key===\'Enter\'){event.preventDefault();wizAddExpansion();}">' +
-          '<button type="button" class="small" style="padding:0 14px;font-weight:600;color:var(--btn);" onclick="wizAddExpansion()">+ Добавить</button>' +
-        '</div>' +
-        '<div style="max-height:145px;overflow-y:auto;">' + listHtml + '</div>';
-      tip.innerHTML = '&#128161; Если у игры есть дополнения, добавьте их сюда — вы сможете отмечать их при записи партии и фильтровать статистику отдельно от базы.';
+      body.innerHTML = '<div style="font-weight:700;font-size:15px;margin-bottom:8px;">Дополнения (необязательно)</div>' +
+        '<div style="max-height:175px;overflow-y:auto;">' + rowsHtml + '</div>' +
+        '<button type="button" class="small" style="width:100%;padding:8px;font-weight:600;color:var(--btn);" onclick="wizAddExpansion()">+ Добавить дополнение</button>';
+      tip.innerHTML = '&#128161; Вы можете вписать названия дополнений или отредактировать существующие. При записи партии их можно будет отмечать в один тап.';
     }
   }
 
   function wizAddExpansion() {
-    var inp = document.getElementById('gw-inp-exp');
-    if (!inp) return;
-    var val = inp.value.trim();
-    if (!val) return;
-    if (gwState.expansions.some(function(x) { return x.toLowerCase() === val.toLowerCase(); })) {
-      return alert('Такое дополнение уже добавлено!');
-    }
-    gwState.expansions.push(val);
+    gwState.expansions.push('');
     renderGameWizard();
-    setTimeout(function() { var el = document.getElementById('gw-inp-exp'); if (el) el.focus(); }, 30);
+    setTimeout(function() {
+      var inps = document.querySelectorAll('#gw-body input[type="text"]');
+      if (inps.length) inps[inps.length - 1].focus();
+    }, 30);
   }
 
   function wizRemoveExpansion(idx) {
@@ -1940,6 +2010,13 @@
     activeBtn.disabled = true;
     activeBtn.textContent = 'Сохранение...';
     try {
+      var cleanExps = [];
+      (gwState.expansions || []).forEach(function(raw) {
+        var s = String(raw || '').trim();
+        if (s && !cleanExps.some(function(x) { return x.toLowerCase() === s.toLowerCase(); })) {
+          cleanExps.push(s);
+        }
+      });
       var payload = {
         name: gwState.name.trim(),
         icon: gwState.icon || '🎲',
@@ -1949,7 +2026,7 @@
         modes: allModes,
         team_cfg: teamCfg,
         special_cond: finalSpec,
-        expansions: gwState.expansions
+        expansions: cleanExps
       };
       if (gwState.editId) {
         var updRows = await api('games?id=eq.' + gwState.editId, 'PATCH', payload);
@@ -3450,16 +3527,15 @@
 
     renderCheckExpansions(boxId);
 
-    if (boxId === 'p-check') {
-      var topHint = document.getElementById('match-top-hint');
-      if (topHint) {
-        var hasManyModes = availModes.length > 1;
-        var hasExps = getGameExpansions(g).length > 0;
-        if (hasManyModes && hasExps) topHint.textContent = 'Выберите настольную игру, режим и дополнения';
-        else if (hasManyModes) topHint.textContent = 'Выберите настольную игру и режим';
-        else if (hasExps) topHint.textContent = 'Выберите настольную игру и дополнения';
-        else topHint.textContent = 'Выберите настольную игру';
-      }
+    var topHintId = boxId === 'em-players' ? 'em-top-hint' : 'match-top-hint';
+    var topHint = document.getElementById(topHintId);
+    if (topHint) {
+      var hasManyModes = availModes.length > 1;
+      var hasExps = getGameExpansions(g).length > 0;
+      if (hasManyModes && hasExps) topHint.textContent = 'Выберите настольную игру, режим и дополнения';
+      else if (hasManyModes) topHint.textContent = 'Выберите настольную игру и режим';
+      else if (hasExps) topHint.textContent = 'Выберите настольную игру и дополнения';
+      else topHint.textContent = 'Выберите настольную игру';
     }
 
     var list = presetParts ? players.filter(function(p) { return !p.is_archived || presetParts.some(function(x) { return x.player_id === p.id; }); }) : activePlayers();
@@ -3748,7 +3824,9 @@
     }
     isSavingMatch = true;
     var notesVal = document.getElementById('match-notes').value.trim();
-    var expsVal = (checkState['p-check'].expansions || []).slice();
+    var rawExpsVal = checkState['p-check'].expansions || [];
+    var availGameExps = getGameExpansions(g);
+    var expsVal = availGameExps.filter(function(ex) { return rawExpsVal.indexOf(ex) !== -1; });
     var me = mePlayer();
     var authorName = me ? me.name : (tg.user ? ([tg.user.first_name, tg.user.last_name].filter(Boolean).join(' ') || tg.user.username) : null);
     var playedAtIso = new Date(document.getElementById('match-date').value).toISOString();
@@ -4037,8 +4115,16 @@
     var winList = sel.filter(function(s) { return s.is_winner; }).map(function(s) { return players.find(function(x) { return x.id === s.player_id; }); }).filter(Boolean);
     var gTitle = g ? (esc(gameIcon(g)) + ' ' + esc(g.name)) : '';
     var modeName = esc(MODE_NAMES[mType] || MODE_NAMES.ffa);
-    var expsLine = (Array.isArray(expsVal) && expsVal.length)
-      ? (expsVal.map(function(ex) { return '└ ' + esc(ex); }).join('\n') + '\n')
+    var orderedExps = Array.isArray(expsVal) ? expsVal.slice() : [];
+    if (g && Array.isArray(g.expansions) && g.expansions.length) {
+      orderedExps.sort(function(a, b) {
+        var ia = g.expansions.indexOf(a);
+        var ib = g.expansions.indexOf(b);
+        return (ia === -1 ? 999 : ia) - (ib === -1 ? 999 : ib);
+      });
+    }
+    var expsLine = orderedExps.length
+      ? (orderedExps.map(function(ex) { return '└ ' + esc(ex); }).join('\n') + '\n')
       : '';
     var txt = '<b>🎲 Новая партия!</b>\n\nИгра: <b>' + gTitle + '</b>\n' + expsLine + 'Режим: <b>' + modeName + '</b>\n';
 
@@ -4869,13 +4955,23 @@
       if (dTo && mDay > dTo) return false;
       return true;
     });
+    var cntBar = document.getElementById('hist-count-bar');
+    if (cntBar) {
+      var hCnt = fm.length, h10 = hCnt % 10, h100 = hCnt % 100;
+      var hWord = (h10 === 1 && h100 !== 11) ? 'партия' : ((h10 >= 2 && h10 <= 4 && (h100 < 10 || h100 >= 20)) ? 'партии' : 'партий');
+      cntBar.textContent = 'Найдено: ' + hCnt + ' ' + hWord;
+    }
+    var curYear = new Date().getFullYear();
     var box = document.getElementById('hist-list');
     if (!fm.length) { box.innerHTML = '<div class="card">Партий не найдено.</div>'; return; }
     box.innerHTML = fm.map(function(m) {
       var g = games.find(function(x) { return x.id === m.game_id; }), mp = sortWinnersFirst(parts.filter(function(x) { return x.match_id === m.id; }));
       var mType = m.game_mode || 'ffa';
       var hasScores = g && g.win_type === 'points' && mp.some(function(x) { return x.score != null; });
-      var d = new Date(m.played_at).toLocaleDateString('ru-RU', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+      var dtObj = new Date(m.played_at);
+      var dOpts = { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' };
+      if (dtObj.getFullYear() !== curYear) dOpts.year = 'numeric';
+      var d = dtObj.toLocaleDateString('ru-RU', dOpts);
       var metaParts = [esc(MODE_TEXT_SHORT[mType] || MODE_TEXT_SHORT.ffa)];
       if (mType !== 'coop') {
         metaParts.push((g && g.win_type === 'points') ? 'Очки' : 'Победа');
@@ -4964,7 +5060,14 @@
       subParts.push((g && g.win_type === 'points') ? '&#128290; Очки' : '&#127937; Победа');
     }
     if (g) subParts.push(esc(DIFF_LABELS[g.difficulty || 'medium'] || DIFF_LABELS.medium));
-    var vmExps = Array.isArray(m.expansions) ? m.expansions : [];
+    var vmExps = Array.isArray(m.expansions) ? m.expansions.slice() : [];
+    if (g && Array.isArray(g.expansions) && g.expansions.length) {
+      vmExps.sort(function(a, b) {
+        var ia = g.expansions.indexOf(a);
+        var ib = g.expansions.indexOf(b);
+        return (ia === -1 ? 999 : ia) - (ib === -1 ? 999 : ib);
+      });
+    }
     var vmExpHtml = vmExps.length ? ('<div style="margin-top:3px;">&#128230; Дополнения: <b>' + vmExps.map(esc).join(', ') + '</b></div>') : '';
     document.getElementById('vm-date').innerHTML = '<div>' + esc(dStr) + '</div><div style="margin-top:3px;">' + subParts.join(' &bull; ') + '</div>' + vmExpHtml;
 
@@ -5109,7 +5212,9 @@
     try {
       var meEd = mePlayer();
       var editorName = meEd ? meEd.name : (tg.user ? ([tg.user.first_name, tg.user.last_name].filter(Boolean).join(' ') || tg.user.username) : null);
-      var edExps = (checkState['em-players'].expansions || []).slice();
+      var rawEdExps = checkState['em-players'].expansions || [];
+      var availEdExps = getGameExpansions(g);
+      var edExps = availEdExps.filter(function(ex) { return rawEdExps.indexOf(ex) !== -1; });
       await api('matches?id=eq.' + editingMatchId, 'PATCH', {
         game_id: Number(gid),
         game_mode: mode,

@@ -166,6 +166,10 @@
     .vg-box { background: var(--bg); border-radius: 12px; padding: 10px; border: 1px solid var(--brd); margin-bottom: 8px; }
     .vg-pill { display: inline-block; background: var(--sec); border: 1px solid var(--brd); border-radius: 8px; padding: 4px 8px; font-size: 12px; font-weight: 600; margin: 0 5px 5px 0; }
     .vg-sc-cols { display: grid; grid-template-columns: 44px 44px 44px; gap: 4px; flex-shrink: 0; text-align: right; font-variant-numeric: tabular-nums; }
+    .pag-bar { display: flex; align-items: center; justify-content: center; gap: 6px; margin: 12px 0 6px; flex-wrap: wrap; }
+    .pag-btn { min-width: 34px; height: 34px; padding: 0 8px; border-radius: 9px; border: 1px solid var(--brd); background: var(--sec); color: var(--txt); font-size: 13px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
+    .pag-btn.active { background: var(--btn); color: #fff; border-color: var(--btn); }
+    .pag-btn:disabled { opacity: 0.4; cursor: default; }
   </style>
 
 </head>
@@ -420,6 +424,7 @@
     </div>
     <div id="hist-count-bar" class="hint" style="margin:0 2px 8px;font-weight:600;"></div>
     <div id="hist-list"></div>
+    <div id="hist-pagination" class="pag-bar" style="display:none;"></div>
   </div>
 
   <div id="tab-players" class="tab">
@@ -5083,7 +5088,17 @@
     });
   }
 
-  function renderHist() {
+  var histPage = 1, HIST_PAGE_SIZE = 50;
+
+  function setHistPage(p) {
+    histPage = p;
+    renderHist(true);
+    var tabEl = document.getElementById('tab-history');
+    if (tabEl) window.scrollTo({ top: tabEl.offsetTop, behavior: 'smooth' });
+  }
+
+  function renderHist(keepPage) {
+    if (!keepPage) histPage = 1;
     var df = document.getElementById('hist-diff').value, gf = document.getElementById('hist-game').value;
     var ef = document.getElementById('hist-exp') ? document.getElementById('hist-exp').value : 'all';
     var mf = document.getElementById('hist-mode').value;
@@ -5107,10 +5122,34 @@
       var hWord = (h10 === 1 && h100 !== 11) ? 'партия' : ((h10 >= 2 && h10 <= 4 && (h100 < 10 || h100 >= 20)) ? 'партии' : 'партий');
       cntBar.textContent = 'Найдено: ' + hCnt + ' ' + hWord;
     }
+    var totalPages = Math.max(1, Math.ceil(fm.length / HIST_PAGE_SIZE));
+    if (histPage > totalPages) histPage = totalPages;
+    var pageItems = fm.slice((histPage - 1) * HIST_PAGE_SIZE, histPage * HIST_PAGE_SIZE);
+
     var curYear = new Date().getFullYear();
     var box = document.getElementById('hist-list');
-    if (!fm.length) { box.innerHTML = '<div class="card">Партий не найдено.</div>'; return; }
-    box.innerHTML = fm.map(function(m) {
+    var pagBox = document.getElementById('hist-pagination');
+    if (!fm.length) {
+      box.innerHTML = '<div class="card">Партий не найдено.</div>';
+      if (pagBox) pagBox.style.display = 'none';
+      return;
+    }
+    if (pagBox) {
+      if (totalPages <= 1) {
+        pagBox.style.display = 'none';
+      } else {
+        pagBox.style.display = 'flex';
+        var pBtns = '<button type="button" class="pag-btn" onclick="setHistPage(' + (histPage - 1) + ')"' + (histPage <= 1 ? ' disabled' : '') + '>&larr;</button>';
+        var startP = Math.max(1, histPage - 2), endP = Math.min(totalPages, startP + 4);
+        if (endP - startP < 4) startP = Math.max(1, endP - 4);
+        for (var pNum = startP; pNum <= endP; pNum++) {
+          pBtns += '<button type="button" class="pag-btn' + (pNum === histPage ? ' active' : '') + '" onclick="setHistPage(' + pNum + ')">' + pNum + '</button>';
+        }
+        pBtns += '<button type="button" class="pag-btn" onclick="setHistPage(' + (histPage + 1) + ')"' + (histPage >= totalPages ? ' disabled' : '') + '>&rarr;</button>';
+        pagBox.innerHTML = pBtns;
+      }
+    }
+    box.innerHTML = pageItems.map(function(m) {
       var g = games.find(function(x) { return x.id === m.game_id; }), mp = sortWinnersFirst(parts.filter(function(x) { return x.match_id === m.id; }));
       var mType = m.game_mode || 'ffa';
       var hasScores = g && g.win_type === 'points' && mp.some(function(x) { return x.score != null; });

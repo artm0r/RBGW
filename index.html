@@ -173,7 +173,7 @@
     .cal-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
     .cal-wdays { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; text-align: center; font-size: 11px; font-weight: 700; color: var(--hint); margin-bottom: 6px; }
     .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; }
-    .cal-grid.full .cal-cell { min-height: 64px; justify-content: space-between; padding: 5px 4px; background: var(--sec); border-radius: 12px; }
+    .cal-grid.full .cal-cell { min-height: 68px; justify-content: space-between; padding: 5px 4px; background: var(--sec); border-radius: 12px; }
     .cal-grid.mini { gap: 4px; }
     .cal-grid.mini .cal-cell { min-height: 44px; justify-content: center; padding: 3px 2px; background: var(--bg); border-radius: 10px; }
     .cal-cell { border: 1.5px solid transparent; display: flex; flex-direction: column; align-items: center; cursor: pointer; transition: all 0.15s; user-select: none; overflow: hidden; }
@@ -181,10 +181,10 @@
     .cal-cell.lvl-1 { background: rgba(59, 130, 246, 0.12) !important; border-color: rgba(59, 130, 246, 0.32); }
     .cal-cell.lvl-2 { background: rgba(234, 179, 8, 0.13) !important; border-color: rgba(234, 179, 8, 0.45); }
     .cal-cell.lvl-3 { background: rgba(234, 179, 8, 0.24) !important; border-color: #eab308; }
-    .cal-cell.today { box-shadow: inset 0 -2.5px 0 var(--btn); }
     .cal-cell.sel { border-color: var(--btn) !important; box-shadow: 0 0 0 1.5px var(--btn); }
     .cal-top-full { width: 100%; display: flex; align-items: center; justify-content: space-between; font-size: 11px; line-height: 1; }
     .cal-day { font-size: 12px; font-weight: 600; line-height: 1.1; }
+    .cal-cell.today .cal-day { background: var(--btn); color: #fff; width: 20px; height: 20px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-weight: 800; font-size: 11px; }
     .cal-cell.has-games .cal-day { font-weight: 800; }
     .cal-badge-cnt { font-size: 9.5px; font-weight: 800; padding: 1px 4px; border-radius: 5px; background: rgba(59, 130, 246, 0.18); color: var(--btn); }
     .cal-cell.lvl-2 .cal-badge-cnt, .cal-cell.lvl-3 .cal-badge-cnt { background: rgba(234, 179, 8, 0.25); color: #b45309; }
@@ -5289,7 +5289,7 @@
     var mPrefix = calYear + '-' + (calMonth + 1 < 10 ? '0' : '') + (calMonth + 1) + '-';
     var todayStr = new Date(Date.now() + 3 * 3600000).toISOString().slice(0, 10);
     var hasDaySelected = Boolean(calSelectedDay && calSelectedDay.indexOf(mPrefix) === 0 && byDay[calSelectedDay]);
-    var monthDaysCnt = 0, monthMatchesCnt = 0, cellsHtml = '', mGameCnt = {}, mWinCnt = {}, bestDayStr = '', bestDayCnt = 0;
+    var monthDaysCnt = 0, monthMatchesCnt = 0, cellsHtml = '', mGameCnt = {}, mWinCnt = {}, bestDayStr = '', bestDayCnt = 0, maxSeatCnt = 0, coopW = 0, coopL = 0;
 
     for (var e = 0; e < firstDow; e++) cellsHtml += '<div class="cal-cell empty"></div>';
     for (var d = 1; d <= daysInMonth; d++) {
@@ -5302,8 +5302,12 @@
       dayMatches.forEach(function(m) {
         dayGCnt[m.game_id] = (dayGCnt[m.game_id] || 0) + 1;
         mGameCnt[m.game_id] = (mGameCnt[m.game_id] || 0) + 1;
-        if ((m.game_mode || 'ffa') !== 'coop') {
-          parts.filter(function(x) { return x.match_id === m.id && x.is_winner; }).forEach(function(x) {
+        var mParts = parts.filter(function(x) { return x.match_id === m.id; });
+        if (mParts.length > maxSeatCnt) maxSeatCnt = mParts.length;
+        if ((m.game_mode || 'ffa') === 'coop') {
+          if (mParts.some(function(x) { return x.is_winner; })) coopW++; else coopL++;
+        } else {
+          mParts.filter(function(x) { return x.is_winner; }).forEach(function(x) {
             mWinCnt[x.player_id] = (mWinCnt[x.player_id] || 0) + 1;
           });
         }
@@ -5345,10 +5349,19 @@
         var topWObj = topWId ? players.find(function(x) { return String(x.id) === String(topWId); }) : null;
         var bdParts = bestDayStr.split('-');
         var bdLabel = bestDayStr ? new Date(Date.UTC(Number(bdParts[0]), Number(bdParts[1]) - 1, Number(bdParts[2]))).toLocaleDateString('ru-RU', { timeZone: 'UTC', day: 'numeric', month: 'short' }) : '—';
+        var wCnt = topWId ? mWinCnt[topWId] : 0;
+        var wWord = (wCnt % 10 === 1 && wCnt % 100 !== 11) ? 'победа' : ((wCnt % 10 >= 2 && wCnt % 10 <= 4 && (wCnt % 100 < 10 || wCnt % 100 >= 20)) ? 'победы' : 'побед');
+        var uniqGTotal = Object.keys(mGameCnt).length;
+        var sWord = (maxSeatCnt % 10 === 1 && maxSeatCnt % 100 !== 11) ? 'игрок' : ((maxSeatCnt % 10 >= 2 && maxSeatCnt % 10 <= 4 && (maxSeatCnt % 100 < 10 || maxSeatCnt % 100 >= 20)) ? 'игрока' : 'игроков');
+        var coopTileVal = (coopW + coopL) > 0 ? ('🏆 ' + coopW + ' : ' + coopL + ' 💀') : 'Не играли';
+        var coopTileSub = (coopW + coopL) > 0 ? pluralGames(coopW + coopL) : 'кооператив';
         sumBlocks = '<div class="cal-sum-grid">' +
           '<div class="cal-sum-tile"><div class="hint">&#128293; Игра</div><div style="font-weight:700;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px;">' + (topGObj ? esc(gameLabel(topGObj)) : '—') + '</div><div class="hint">' + (topGId ? pluralGames(mGameCnt[topGId]) : '') + '</div></div>' +
-          '<div class="cal-sum-tile"><div class="hint">&#128081; Лидер</div><div style="font-weight:700;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px;">' + (topWObj ? esc((topWObj.avatar || '🎲') + ' ' + topWObj.name) : '—') + '</div><div class="hint">' + (topWId ? ('побед: ' + mWinCnt[topWId]) : '') + '</div></div>' +
+          '<div class="cal-sum-tile"><div class="hint">&#128081; Лидер</div><div style="font-weight:700;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px;">' + (topWObj ? esc((topWObj.avatar || '🎲') + ' ' + topWObj.name) : '—') + '</div><div class="hint">' + (topWId ? (wCnt + ' ' + wWord) : '') + '</div></div>' +
           '<div class="cal-sum-tile"><div class="hint">&#9889; Марафон</div><div style="font-weight:700;font-size:12.5px;margin-top:2px;">' + esc(bdLabel) + '</div><div class="hint">' + pluralGames(bestDayCnt) + '</div></div>' +
+          '<div class="cal-sum-tile"><div class="hint">&#127922; Разных игр</div><div style="font-weight:700;font-size:12.5px;margin-top:2px;">' + pluralGames(uniqGTotal) + '</div><div class="hint">за месяц</div></div>' +
+          '<div class="cal-sum-tile"><div class="hint">&#128101; Макс. стол</div><div style="font-weight:700;font-size:12.5px;margin-top:2px;">' + maxSeatCnt + ' ' + sWord + '</div><div class="hint">в партии</div></div>' +
+          '<div class="cal-sum-tile"><div class="hint">&#129309; Кооператив</div><div style="font-weight:700;font-size:12.5px;margin-top:2px;">' + coopTileVal + '</div><div class="hint">' + coopTileSub + '</div></div>' +
         '</div>';
       }
       calBox.innerHTML = headHtml + '<div class="cal-grid full">' + cellsHtml + '</div>' + sumBlocks;

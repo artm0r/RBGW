@@ -260,7 +260,7 @@
     <div class="card">
       <div id="match-top-hint" class="hint" style="margin-bottom:8px;">Выберите настольную игру</div>
       <div class="inline" style="margin-bottom:0;">
-        <select id="match-game" onchange="onMatchGameChange()" style="margin-bottom:0;flex:1;min-width:0;"><option value="">Добавьте игру во вкладке Клуб</option></select>
+        <select id="match-game" onchange="onMatchGameChange()" style="margin-bottom:0;flex:1;min-width:0;"><option value="">Нажмите +, чтобы добавить игру</option></select>
         <button type="button" class="small" style="width:42px;padding:0;font-size:20px;font-weight:600;color:var(--btn);flex-shrink:0;" onclick="openGameWizard(null)" title="Добавить настольную игру">+</button>
       </div>
       <div id="p-check-modes"></div>
@@ -1432,7 +1432,7 @@
         mg.value = String(roomCfg.pinned_game_id);
       }
     } else {
-      mg.add(new Option('Добавьте игру во вкладке Клуб', ''));
+      mg.add(new Option('Нажмите +, чтобы добавить игру', ''));
     }
 
     renderTableTab(); renderBoardChips(); renderHistChips(); renderBoard(); renderCheck(); renderHist(); renderPlayersTab(); renderGamesList(); updateClubHeaderBtn(); renderRoomManageControls();
@@ -2173,7 +2173,7 @@
     if (games.length) {
       games.forEach(function(gm) { mg.add(new Option(gameLabel(gm), gm.id)); });
     } else {
-      mg.add(new Option('Добавьте игру во вкладке Клуб', ''));
+      mg.add(new Option('Нажмите +, чтобы добавить игру', ''));
     }
     fillFilterGames('board');
     fillFilterGames('hist');
@@ -4916,7 +4916,9 @@
     var gameObjMap = {};
     games.forEach(function(g) { gameObjMap[g.id] = g; });
 
-    var targetPlayers = selArr.length > 0 ? activePlayers().filter(function(p) { return selectedBoardPlayers.has(p.id); }) : activePlayers();
+    var targetPlayers = (selArr.length > 0 && compMode.board !== 'winners')
+      ? activePlayers().filter(function(p) { return selectedBoardPlayers.has(p.id); })
+      : activePlayers();
     var mul = boardSortDir === 'asc' ? -1 : 1;
     var st = targetPlayers.map(function(p) {
       var pp = parts.filter(function(mp) { return mp.player_id === p.id && matchMap[mp.match_id]; });

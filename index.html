@@ -170,6 +170,17 @@
     .pag-btn { min-width: 34px; height: 34px; padding: 0 8px; border-radius: 9px; border: 1px solid var(--brd); background: var(--sec); color: var(--txt); font-size: 13px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
     .pag-btn.active { background: var(--btn); color: #fff; border-color: var(--btn); }
     .pag-btn:disabled { opacity: 0.4; cursor: default; }
+    .cal-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+    .cal-wdays { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; text-align: center; font-size: 11px; font-weight: 700; color: var(--hint); margin-bottom: 6px; }
+    .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+    .cal-cell { min-height: 46px; border-radius: 10px; background: var(--bg); border: 1.5px solid transparent; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 3px 2px; cursor: pointer; transition: all 0.15s; user-select: none; }
+    .cal-cell.empty { background: transparent; cursor: default; pointer-events: none; }
+    .cal-cell.has-games { background: rgba(59, 130, 246, 0.12); border-color: rgba(59, 130, 246, 0.35); }
+    .cal-cell.marathon { border-color: #eab308; background: rgba(234, 179, 8, 0.12); }
+    .cal-cell.sel { border-color: var(--btn) !important; box-shadow: 0 0 0 1.5px var(--btn); }
+    .cal-day { font-size: 12px; font-weight: 600; line-height: 1.1; }
+    .cal-cell.has-games .cal-day { font-weight: 800; }
+    .cal-tag { font-size: 11px; margin-top: 2px; line-height: 1.1; white-space: nowrap; }
   </style>
 
 </head>
@@ -389,6 +400,10 @@
       <h2>&#128220; История партий</h2>
       <button type="button" class="small filter-btn" id="hist-filter-btn" onclick="toggleFilterDrawer('hist')">&#127899;&#65039; Фильтры</button>
     </div>
+    <div style="display:flex;gap:6px;margin-bottom:10px;">
+      <button type="button" class="small" id="btn-hist-list" onclick="setHistMode('list')" style="flex:1;padding:6px 4px;background:var(--btn);color:#fff;border-color:var(--btn);">&#128220; Список</button>
+      <button type="button" class="small" id="btn-hist-cal" onclick="setHistMode('cal')" style="flex:1;padding:6px 4px;">&#128197; Календарь</button>
+    </div>
     <div id="hist-filter-drawer" class="filter-drawer">
       <select id="hist-diff" onchange="onFilterDiffChange('hist')">
         <option value="all">Любая сложность</option>
@@ -422,9 +437,15 @@
       </div>
       <button type="button" class="small" style="width:100%;" onclick="clearHistFilters()">Сбросить все фильтры</button>
     </div>
-    <div id="hist-count-bar" class="hint" style="margin:0 2px 8px;font-weight:600;"></div>
-    <div id="hist-list"></div>
-    <div id="hist-pagination" class="pag-bar" style="display:none;"></div>
+    <div id="hist-list-wrap">
+      <div id="hist-count-bar" class="hint" style="margin:0 2px 8px;font-weight:600;"></div>
+      <div id="hist-list"></div>
+      <div id="hist-pagination" class="pag-bar" style="display:none;"></div>
+    </div>
+    <div id="hist-cal-wrap" style="display:none;">
+      <div id="hist-cal-box"></div>
+      <div id="hist-cal-day-list"></div>
+    </div>
   </div>
 
   <div id="tab-players" class="tab">
@@ -5089,6 +5110,34 @@
   }
 
   var histPage = 1, HIST_PAGE_SIZE = 50;
+  var histMode = 'list', calYear = new Date().getFullYear(), calMonth = new Date().getMonth(), calSelectedDay = '', calAutoPositioned = false;
+
+  function setHistMode(mode) {
+    histMode = mode;
+    var bList = document.getElementById('btn-hist-list'), bCal = document.getElementById('btn-hist-cal');
+    var lWrap = document.getElementById('hist-list-wrap'), cWrap = document.getElementById('hist-cal-wrap');
+    var act = 'flex:1;padding:6px 4px;background:var(--btn);color:#fff;border-color:var(--btn);';
+    var norm = 'flex:1;padding:6px 4px;';
+    if (bList) bList.style.cssText = mode === 'list' ? act : norm;
+    if (bCal) bCal.style.cssText = mode === 'cal' ? act : norm;
+    if (lWrap) lWrap.style.display = mode === 'list' ? 'block' : 'none';
+    if (cWrap) cWrap.style.display = mode === 'cal' ? 'block' : 'none';
+    if (mode === 'cal') calAutoPositioned = false;
+    renderHist();
+  }
+
+  function shiftCalMonth(delta) {
+    calMonth += delta;
+    if (calMonth < 0) { calMonth = 11; calYear--; }
+    else if (calMonth > 11) { calMonth = 0; calYear++; }
+    calSelectedDay = '';
+    renderHist(true);
+  }
+
+  function selectCalDay(dayStr) {
+    calSelectedDay = (calSelectedDay === dayStr) ? '' : dayStr;
+    renderHist(true);
+  }
 
   function setHistPage(p) {
     histPage = p;
@@ -5116,6 +5165,10 @@
       if (dTo && mDay > dTo) return false;
       return true;
     });
+    if (histMode === 'cal') {
+      renderHistCalendar(fm, staff);
+      return;
+    }
     var cntBar = document.getElementById('hist-count-bar');
     if (cntBar) {
       var hCnt = fm.length, h10 = hCnt % 10, h100 = hCnt % 100;
@@ -5230,6 +5283,97 @@
       var btns = (staff && !isTemp) ? ('<button type="button" class="small" onclick="event.stopPropagation();openEditMatch(' + m.id + ')">&#9999;&#65039;</button><button type="button" class="small" style="color:red;" onclick="event.stopPropagation();delMatch(' + m.id + ')">&#128465;</button>') : '';
       return '<div class="card" style="cursor:pointer;" onclick="openViewMatch(' + m.id + ')"><div style="display:flex;justify-content:space-between;align-items:center;"><b>' + (g ? esc(gameLabel(g)) : 'Игра') + '</b><div style="display:flex;gap:6px;align-items:center;"><span class="hint">' + d + '</span>' + btns + '</div></div>' + modeLine + '<div style="font-size:14px;margin-top:6px;">' + pt + '</div>' + nt + '</div>';
     }).join('');
+  }
+
+  function renderHistCalendar(fm, staff) {
+    var calBox = document.getElementById('hist-cal-box');
+    var dayListBox = document.getElementById('hist-cal-day-list');
+    if (!calBox || !dayListBox) return;
+
+    if (!calAutoPositioned && fm.length > 0) {
+      var latestMsk = new Date(new Date(fm[0].played_at).getTime() + 3 * 3600000);
+      calYear = latestMsk.getUTCFullYear();
+      calMonth = latestMsk.getUTCMonth();
+      calAutoPositioned = true;
+    }
+
+    var byDay = {};
+    fm.forEach(function(m) {
+      var dk = new Date(new Date(m.played_at).getTime() + 3 * 3600000).toISOString().slice(0, 10);
+      if (!byDay[dk]) byDay[dk] = [];
+      byDay[dk].push(m);
+    });
+
+    var mNames = ['Январь', 'Февраль', 'Март', 'Апрель', 'Май', 'Июнь', 'Июль', 'Август', 'Сентябрь', 'Октябрь', 'Ноябрь', 'Декабрь'];
+    var firstDow = (new Date(Date.UTC(calYear, calMonth, 1)).getUTCDay() + 6) % 7;
+    var daysInMonth = new Date(Date.UTC(calYear, calMonth + 1, 0)).getUTCDate();
+    var mPrefix = calYear + '-' + (calMonth + 1 < 10 ? '0' : '') + (calMonth + 1) + '-';
+
+    var monthDaysCnt = 0, monthMatchesCnt = 0;
+    var cellsHtml = '';
+    for (var e = 0; e < firstDow; e++) cellsHtml += '<div class="cal-cell empty"></div>';
+
+    for (var d = 1; d <= daysInMonth; d++) {
+      var dk = mPrefix + (d < 10 ? '0' : '') + d;
+      var dayMatches = byDay[dk] || [];
+      var cnt = dayMatches.length;
+      if (cnt > 0) { monthDaysCnt++; monthMatchesCnt += cnt; }
+
+      var tagHtml = '';
+      if (cnt === 1) {
+        var g1 = games.find(function(x) { return x.id === dayMatches[0].game_id; });
+        tagHtml = '<div class="cal-tag">' + esc(gameIcon(g1)) + '</div>';
+      } else if (cnt > 1) {
+        tagHtml = '<div class="cal-tag">🎲×' + cnt + '</div>';
+      }
+
+      var cls = 'cal-cell' + (cnt > 0 ? ' has-games' : '') + (cnt >= 3 ? ' marathon' : '') + (calSelectedDay === dk ? ' sel' : '');
+      var clickAttr = cnt > 0 ? (' onclick="selectCalDay(\'' + dk + '\')"') : '';
+      cellsHtml += '<div class="' + cls + '"' + clickAttr + '><div class="cal-day">' + d + '</div>' + tagHtml + '</div>';
+    }
+
+    var sumTxt = monthMatchesCnt > 0
+      ? ('Игровых дней: ' + monthDaysCnt + ' • Партий: ' + monthMatchesCnt)
+      : 'В этом месяце партий не было';
+
+    calBox.innerHTML = '<div class="card">' +
+      '<div class="cal-head">' +
+        '<button type="button" class="small" onclick="shiftCalMonth(-1)">&larr;</button>' +
+        '<div style="text-align:center;"><b>' + mNames[calMonth] + ' ' + calYear + '</b><div class="hint">' + sumTxt + '</div></div>' +
+        '<button type="button" class="small" onclick="shiftCalMonth(1)">&rarr;</button>' +
+      '</div>' +
+      '<div class="cal-wdays"><div>Пн</div><div>Вт</div><div>Ср</div><div>Чт</div><div>Пт</div><div>Сб</div><div>Вс</div></div>' +
+      '<div class="cal-grid">' + cellsHtml + '</div>' +
+    '</div>';
+
+    if (!calSelectedDay || calSelectedDay.indexOf(mPrefix) !== 0 || !byDay[calSelectedDay]) {
+      dayListBox.innerHTML = monthMatchesCnt > 0
+        ? '<div class="hint" style="text-align:center;padding:4px 0;">Нажмите на подсвеченную дату, чтобы посмотреть партии дня</div>'
+        : '';
+      return;
+    }
+
+    var selList = byDay[calSelectedDay];
+    var dParts = calSelectedDay.split('-');
+    var titleDate = new Date(Date.UTC(Number(dParts[0]), Number(dParts[1]) - 1, Number(dParts[2]))).toLocaleDateString('ru-RU', { timeZone: 'UTC', day: 'numeric', month: 'long', year: 'numeric' });
+    var curYear = new Date().getFullYear();
+
+    dayListBox.innerHTML = '<div class="hint" style="margin:4px 2px 8px;font-weight:600;">&#128197; ' + esc(titleDate) + ' (' + selList.length + '):</div>' +
+      selList.map(function(m) {
+        var g = games.find(function(x) { return x.id === m.game_id; }), mp = sortWinnersFirst(parts.filter(function(x) { return x.match_id === m.id; }));
+        var timeStr = new Date(m.played_at).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
+        var wNames = mp.filter(function(x) { return x.is_winner; }).map(function(x) {
+          var pl = players.find(function(p) { return p.id === x.player_id; });
+          return pl ? esc(pl.name) : '';
+        }).filter(Boolean).join(', ');
+        var resLine = (m.game_mode === 'coop')
+          ? (wNames ? ('&#127942; Победа команды') : '&#128128; Поражение от игры')
+          : ('&#127942; <b>' + (wNames || '—') + '</b>');
+        return '<div class="card" style="cursor:pointer;" onclick="openViewMatch(' + m.id + ')">' +
+          '<div style="display:flex;justify-content:space-between;align-items:center;"><b>' + (g ? esc(gameLabel(g)) : 'Игра') + '</b><span class="hint">' + timeStr + '</span></div>' +
+          '<div style="font-size:14px;margin-top:4px;">' + resLine + '</div>' +
+        '</div>';
+      }).join('');
   }
 
   function openViewMatch(mid) {

@@ -195,6 +195,10 @@
     .cal-tag-mini { font-size: 11px; margin-top: 2px; line-height: 1.1; white-space: nowrap; }
     .cal-sum-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 10px; }
     .cal-sum-tile { background: var(--sec); border-radius: 12px; padding: 9px 8px; text-align: center; min-width: 0; }
+    .tour-wrap { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.45); z-index: 250; align-items: flex-end; justify-content: center; padding: 12px 12px 72px; }
+    .tour-wrap.open { display: flex; }
+    .tour-card { background: var(--bg); width: 100%; max-width: 420px; border-radius: 16px; padding: 14px 16px; border: 1.5px solid var(--btn); box-shadow: 0 10px 30px rgba(0,0,0,0.35); }
+    .nav-item.tour-hl { position: relative; z-index: 260; background: var(--bg); border-radius: 10px; box-shadow: 0 0 0 2px var(--btn); color: var(--btn); font-weight: 800; }
   </style>
 
 </head>
@@ -759,6 +763,22 @@
     </div>
   </div>
 
+  <div id="tour-modal" class="tour-wrap">
+    <div class="tour-card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+        <span id="tour-step-lbl" class="hint" style="font-weight:700;">Шаг 1 из 6</span>
+        <button type="button" class="small" style="padding:4px 9px;font-size:12px;" onclick="closeTour()">Пропустить</button>
+      </div>
+      <div id="tour-dots" class="wiz-steps" style="margin-bottom:10px;"></div>
+      <div id="tour-title" style="font-weight:800;font-size:16px;margin-bottom:5px;"></div>
+      <div id="tour-desc" style="font-size:13.5px;line-height:1.42;color:var(--txt);margin-bottom:12px;"></div>
+      <div style="display:flex;gap:8px;">
+        <button type="button" class="small" id="tour-back-btn" style="flex:1;padding:10px;font-weight:600;" onclick="tourStep(-1)">&larr; Назад</button>
+        <button type="button" class="primary" id="tour-next-btn" style="flex:2;padding:10px;font-size:14.5px;" onclick="tourStep(1)">Далее &rarr;</button>
+      </div>
+    </div>
+  </div>
+
   <div class="nav">
     <div class="nav-item active" id="nav-add" onclick="goTab('add')">&#9997;&#65039;<br>Запись</div>
     <div class="nav-item" id="nav-table" onclick="goTab('table')">&#127922;<br>Стол</div>
@@ -1037,6 +1057,7 @@
     await reload();
     if (tg.openBoard) goTab('leaderboard');
     checkAchs(true);
+    openTour();
   }
 
   function openPlayersManageModal() {
@@ -5774,6 +5795,53 @@
 
     switchPlayerTab('regular');
     document.getElementById('p-modal').classList.add('open');
+  }
+
+  var tourIdx = 0, tourReturnTab = 'add';
+  var TOUR_STEPS = [
+    { tab: 'add', nav: '', title: '👋 Добро пожаловать в RBGW!', desc: 'Это общий трекер настольных игр вашего чата. Давайте за 15 секунд покажем, как здесь всё устроено.' },
+    { tab: 'add', nav: 'nav-add', title: '✍️ Запись партии', desc: 'Выберите настолку (или добавьте новую через кнопку +), отметьте игроков и победителей. После сохранения отчёт автоматически улетит в ваш групповой чат.' },
+    { tab: 'table', nav: 'nav-table', title: '🎲 Помощник за столом', desc: 'Всё для самой игры: бросок кубика d20 на первый ход, колесо цветов, деление на команды, арена выбывания, калькулятор очков и таймер.' },
+    { tab: 'leaderboard', nav: 'nav-leaderboard', title: '📊 Турнирная таблица', desc: 'Рейтинг клуба, статистика команд и кооперативов с фильтрами по сезонам и играм. Нажмите на любого игрока, чтобы увидеть его подробную статистику.' },
+    { tab: 'history', nav: 'nav-history', title: '📜 История и календарь', desc: 'Лента всех сыгранных партий и наглядный календарь игровых дней. Нажмите на любую партию, чтобы посмотреть детали или заметки.' },
+    { tab: 'players', nav: 'nav-players', title: '🏰 Клуб и достижения', desc: 'Профили игроков с 22 достижениями и паспорта всех настолок с рекордами. В кнопке «Управление» можно настроить составы клуба и ссылку для чата.' }
+  ];
+
+  function openTour() {
+    tourReturnTab = tg.openBoard ? 'leaderboard' : 'add';
+    tourIdx = 0;
+    renderTourStep();
+    document.getElementById('tour-modal').classList.add('open');
+  }
+
+  function closeTour() {
+    document.querySelectorAll('.nav-item').forEach(function(n) { n.classList.remove('tour-hl'); });
+    document.getElementById('tour-modal').classList.remove('open');
+    goTab(tourReturnTab);
+  }
+
+  function tourStep(delta) {
+    if (tourIdx + delta >= TOUR_STEPS.length) { closeTour(); return; }
+    tourIdx = Math.max(0, tourIdx + delta);
+    renderTourStep();
+  }
+
+  function renderTourStep() {
+    var st = TOUR_STEPS[tourIdx];
+    goTab(st.tab);
+    document.querySelectorAll('.nav-item').forEach(function(n) { n.classList.remove('tour-hl'); });
+    if (st.nav) {
+      var navEl = document.getElementById(st.nav);
+      if (navEl) navEl.classList.add('tour-hl');
+    }
+    document.getElementById('tour-step-lbl').textContent = 'Шаг ' + (tourIdx + 1) + ' из ' + TOUR_STEPS.length;
+    document.getElementById('tour-dots').innerHTML = TOUR_STEPS.map(function(_, i) {
+      return '<div class="wiz-dot' + (i <= tourIdx ? ' done' : '') + '"></div>';
+    }).join('');
+    document.getElementById('tour-title').textContent = st.title;
+    document.getElementById('tour-desc').textContent = st.desc;
+    document.getElementById('tour-back-btn').style.display = tourIdx === 0 ? 'none' : 'block';
+    document.getElementById('tour-next-btn').textContent = tourIdx === TOUR_STEPS.length - 1 ? '✅ Начать играть' : 'Далее →';
   }
 
   init();

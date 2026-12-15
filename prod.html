@@ -165,6 +165,40 @@
     .vg-stat.gold { border-color: #eab308; background: rgba(234, 179, 8, 0.09); }
     .vg-box { background: var(--bg); border-radius: 12px; padding: 10px; border: 1px solid var(--brd); margin-bottom: 8px; }
     .vg-pill { display: inline-block; background: var(--sec); border: 1px solid var(--brd); border-radius: 8px; padding: 4px 8px; font-size: 12px; font-weight: 600; margin: 0 5px 5px 0; }
+    .vg-sc-cols { display: grid; grid-template-columns: 44px 44px 44px; gap: 4px; flex-shrink: 0; text-align: right; font-variant-numeric: tabular-nums; }
+    .pag-bar { display: flex; align-items: center; justify-content: center; gap: 6px; margin: 12px 0 6px; flex-wrap: wrap; }
+    .pag-btn { min-width: 34px; height: 34px; padding: 0 8px; border-radius: 9px; border: 1px solid var(--brd); background: var(--sec); color: var(--txt); font-size: 13px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
+    .pag-btn.active { background: var(--btn); color: #fff; border-color: var(--btn); }
+    .pag-btn:disabled { opacity: 0.4; cursor: default; }
+    .cal-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+    .cal-wdays { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; text-align: center; font-size: 11px; font-weight: 700; color: var(--hint); margin-bottom: 6px; }
+    .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; }
+    .cal-grid.full .cal-cell { min-height: 68px; justify-content: space-between; padding: 5px 4px; background: var(--sec); border-radius: 12px; }
+    .cal-grid.mini { gap: 4px; }
+    .cal-grid.mini .cal-cell { min-height: 44px; justify-content: center; padding: 3px 2px; background: var(--bg); border-radius: 10px; }
+    .cal-cell { border: 1.5px solid transparent; display: flex; flex-direction: column; align-items: center; cursor: pointer; transition: all 0.15s; user-select: none; overflow: hidden; }
+    .cal-cell.empty { background: transparent !important; border-color: transparent !important; cursor: default; pointer-events: none; }
+    .cal-cell.lvl-1 { background: rgba(59, 130, 246, 0.12) !important; border-color: rgba(59, 130, 246, 0.32); }
+    .cal-cell.lvl-2 { background: rgba(234, 179, 8, 0.13) !important; border-color: rgba(234, 179, 8, 0.45); }
+    .cal-cell.lvl-3 { background: rgba(234, 179, 8, 0.24) !important; border-color: #eab308; }
+    .cal-cell.sel { border-color: var(--btn) !important; box-shadow: 0 0 0 1.5px var(--btn); }
+    .cal-top-full { width: 100%; display: flex; align-items: center; justify-content: space-between; font-size: 11px; line-height: 1; }
+    .cal-day { font-size: 12px; font-weight: 600; line-height: 1.1; }
+    .cal-cell.today .cal-day { background: var(--btn); color: #fff; width: 20px; height: 20px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-weight: 800; font-size: 11px; }
+    .cal-cell.has-games .cal-day { font-weight: 800; }
+    .cal-badge-cnt { font-size: 9.5px; font-weight: 800; padding: 1px 4px; border-radius: 5px; background: rgba(59, 130, 246, 0.18); color: var(--btn); }
+    .cal-cell.lvl-2 .cal-badge-cnt, .cal-cell.lvl-3 .cal-badge-cnt { background: rgba(234, 179, 8, 0.25); color: #b45309; }
+    @media (prefers-color-scheme: dark) { .cal-cell.lvl-2 .cal-badge-cnt, .cal-cell.lvl-3 .cal-badge-cnt { color: #facc15; } }
+    .cal-hero-full { display: flex; align-items: flex-end; justify-content: center; margin: auto 0 1px; line-height: 1; }
+    .cal-hero-ic { font-size: 21px; }
+    .cal-hero-more { font-size: 9.5px; font-weight: 800; color: var(--hint); margin-left: 1px; }
+    .cal-tag-mini { font-size: 11px; margin-top: 2px; line-height: 1.1; white-space: nowrap; }
+    .cal-sum-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 10px; }
+    .cal-sum-tile { background: var(--sec); border-radius: 12px; padding: 9px 8px; text-align: center; min-width: 0; }
+    .tour-wrap { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.45); z-index: 250; align-items: flex-end; justify-content: center; padding: 12px 12px 72px; }
+    .tour-wrap.open { display: flex; }
+    .tour-card { background: var(--bg); width: 100%; max-width: 420px; border-radius: 16px; padding: 14px 16px; border: 1.5px solid var(--btn); box-shadow: 0 10px 30px rgba(0,0,0,0.35); }
+    .nav-item.tour-hl { position: relative; z-index: 260; background: var(--bg); border-radius: 10px; box-shadow: 0 0 0 2px var(--btn); color: var(--btn); font-weight: 800; }
   </style>
 
 </head>
@@ -259,7 +293,7 @@
     <div class="card">
       <div id="match-top-hint" class="hint" style="margin-bottom:8px;">Выберите настольную игру</div>
       <div class="inline" style="margin-bottom:0;">
-        <select id="match-game" onchange="onMatchGameChange()" style="margin-bottom:0;flex:1;min-width:0;"><option value="">Добавьте игру во вкладке Клуб</option></select>
+        <select id="match-game" onchange="onMatchGameChange()" style="margin-bottom:0;flex:1;min-width:0;"><option value="">Нажмите +, чтобы добавить игру</option></select>
         <button type="button" class="small" style="width:42px;padding:0;font-size:20px;font-weight:600;color:var(--btn);flex-shrink:0;" onclick="openGameWizard(null)" title="Добавить настольную игру">+</button>
       </div>
       <div id="p-check-modes"></div>
@@ -363,11 +397,12 @@
       </select>
       <select id="board-roster" onchange="onRosterSelect('board')" style="display:none;"><option value="">Составы клуба...</option></select>
       <div class="filter-block">
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;gap:6px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;gap:4px;flex-wrap:wrap;">
           <span class="hint">Состав:</span>
           <div style="display:flex;gap:4px;">
-            <button type="button" class="small" id="board-comp-strict" onclick="setCompMode('board','strict')" style="padding:4px 8px;font-size:12px;background:var(--btn);color:#fff;border-color:var(--btn);">Только они</button>
-            <button type="button" class="small" id="board-comp-any" onclick="setCompMode('board','any')" style="padding:4px 8px;font-size:12px;">И другие</button>
+            <button type="button" class="small" id="board-comp-strict" onclick="setCompMode('board','strict')" style="padding:4px 7px;font-size:11.5px;background:var(--btn);color:#fff;border-color:var(--btn);">Только они</button>
+            <button type="button" class="small" id="board-comp-any" onclick="setCompMode('board','any')" style="padding:4px 7px;font-size:11.5px;">И другие</button>
+            <button type="button" class="small" id="board-comp-winners" onclick="setCompMode('board','winners')" style="padding:4px 7px;font-size:11.5px;">&#127942; Победили</button>
           </div>
         </div>
         <div id="board-p-chips"></div>
@@ -382,6 +417,10 @@
     <div class="tab-head">
       <h2>&#128220; История партий</h2>
       <button type="button" class="small filter-btn" id="hist-filter-btn" onclick="toggleFilterDrawer('hist')">&#127899;&#65039; Фильтры</button>
+    </div>
+    <div style="display:flex;gap:6px;margin-bottom:10px;">
+      <button type="button" class="small" id="btn-hist-list" onclick="setHistMode('list')" style="flex:1;padding:6px 4px;background:var(--btn);color:#fff;border-color:var(--btn);">&#128220; Список</button>
+      <button type="button" class="small" id="btn-hist-cal" onclick="setHistMode('cal')" style="flex:1;padding:6px 4px;">&#128197; Календарь</button>
     </div>
     <div id="hist-filter-drawer" class="filter-drawer">
       <select id="hist-diff" onchange="onFilterDiffChange('hist')">
@@ -400,11 +439,12 @@
       </select>
       <select id="hist-roster" onchange="onRosterSelect('hist')" style="display:none;"><option value="">Составы клуба...</option></select>
       <div class="filter-block">
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;gap:6px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;gap:4px;flex-wrap:wrap;">
           <span class="hint">Состав:</span>
           <div style="display:flex;gap:4px;">
-            <button type="button" class="small" id="hist-comp-strict" onclick="setCompMode('hist','strict')" style="padding:4px 8px;font-size:12px;background:var(--btn);color:#fff;border-color:var(--btn);">Только они</button>
-            <button type="button" class="small" id="hist-comp-any" onclick="setCompMode('hist','any')" style="padding:4px 8px;font-size:12px;">И другие</button>
+            <button type="button" class="small" id="hist-comp-strict" onclick="setCompMode('hist','strict')" style="padding:4px 7px;font-size:11.5px;background:var(--btn);color:#fff;border-color:var(--btn);">Только они</button>
+            <button type="button" class="small" id="hist-comp-any" onclick="setCompMode('hist','any')" style="padding:4px 7px;font-size:11.5px;">И другие</button>
+            <button type="button" class="small" id="hist-comp-winners" onclick="setCompMode('hist','winners')" style="padding:4px 7px;font-size:11.5px;">&#127942; Победили</button>
           </div>
         </div>
         <div id="hist-p-chips"></div>
@@ -415,7 +455,15 @@
       </div>
       <button type="button" class="small" style="width:100%;" onclick="clearHistFilters()">Сбросить все фильтры</button>
     </div>
-    <div id="hist-list"></div>
+    <div id="hist-list-wrap">
+      <div id="hist-count-bar" class="hint" style="margin:0 2px 8px;font-weight:600;"></div>
+      <div id="hist-list"></div>
+      <div id="hist-pagination" class="pag-bar" style="display:none;"></div>
+    </div>
+    <div id="hist-cal-wrap" style="display:none;">
+      <div id="hist-cal-box"></div>
+      <div id="hist-cal-day-list"></div>
+    </div>
   </div>
 
   <div id="tab-players" class="tab">
@@ -559,16 +607,24 @@
   <div id="edit-match-modal" class="modal" onclick="if(event.target===this)this.classList.remove('open')">
     <div class="modal-box">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
-        <h3>Редактировать партию</h3>
+        <h3>&#9999;&#65039; Редактировать партию</h3>
         <button type="button" class="small" onclick="document.getElementById('edit-match-modal').classList.remove('open')">X</button>
       </div>
-      <select id="em-game" onchange="renderCheck('em-players')"></select>
-      <div id="em-players-exps" style="display:none;margin-bottom:4px;"></div>
-      <input type="datetime-local" id="em-date">
-      <input type="text" id="em-notes" placeholder="Заметка">
-      <div id="em-players-modes"></div>
-      <div id="em-players-teams-card" class="card" style="display:none;margin-bottom:10px;"></div>
-      <div id="em-players" style="margin-bottom:10px;"></div>
+      <div class="card">
+        <div id="em-top-hint" class="hint" style="margin-bottom:8px;">Выберите настольную игру</div>
+        <select id="em-game" onchange="renderCheck('em-players')" style="margin-bottom:0;"></select>
+        <div id="em-players-modes"></div>
+        <div id="em-players-exps" style="display:none;margin-top:10px;"></div>
+      </div>
+      <div id="em-players-teams-card" class="card" style="display:none;"></div>
+      <div class="card">
+        <div id="em-players"></div>
+      </div>
+      <div class="card">
+        <div class="hint" style="margin-bottom:8px;">Дата игры и заметка</div>
+        <input type="datetime-local" id="em-date">
+        <input type="text" id="em-notes" placeholder="Заметка" style="margin-bottom:0;">
+      </div>
       <button type="button" class="primary" id="em-save-btn" onclick="saveMatchEdit()">Сохранить изменения</button>
     </div>
   </div>
@@ -660,7 +716,8 @@
         <button type="button" class="small" onclick="closePlayersManageModal()">X</button>
       </div>
 
-      <button type="button" class="small" style="width:100%;padding:10px;font-weight:600;margin-bottom:10px;" onclick="copyRoomInviteLink()">&#128279; Скопировать актуальную ссылку для чата</button>
+      <button type="button" class="small" style="width:100%;padding:10px;font-weight:600;margin-bottom:8px;" onclick="copyRoomInviteLink()">&#128279; Скопировать актуальную ссылку для чата</button>
+      <button type="button" class="small" style="width:100%;padding:10px;font-weight:600;margin-bottom:10px;" onclick="closePlayersManageModal();openTour();">&#127891; Повторить обучение</button>
 
       <div class="card" id="manage-pass-card" style="padding:10px;display:none;">
         <div style="font-size:13px;font-weight:600;margin-bottom:6px;">&#128273; Гостевой код</div>
@@ -692,12 +749,33 @@
         <div class="hint">&#128161; Закреплённые игра и состав открываются в таблице при входе в бота, но в фильтрах всегда можно выбрать общий зачёт или другие варианты.</div>
       </div>
 
-      <div class="card" id="manage-add-player-card" style="padding:10px;margin-bottom:0;display:none;">
+      <div class="card" id="manage-add-player-card" style="padding:10px;margin-bottom:10px;display:none;">
         <div style="font-size:13px;font-weight:600;margin-bottom:6px;">&#10133; Добавить игрока вручную</div>
         <div class="inline" style="margin-bottom:0;">
           <input type="text" id="new-player" placeholder="Имя нового друга...">
           <button type="button" class="small" onclick="addPlayer()">+ Добавить</button>
         </div>
+      </div>
+
+      <div class="card" id="manage-archive-card" style="padding:10px;margin-bottom:0;display:none;">
+        <div style="font-size:13px;font-weight:600;margin-bottom:6px;">&#128452;&#65039; Архив игроков</div>
+        <div id="archived-players-list"></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="tour-modal" class="tour-wrap">
+    <div class="tour-card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+        <span id="tour-step-lbl" class="hint" style="font-weight:700;">Шаг 1 из 6</span>
+        <button type="button" class="small" style="padding:4px 9px;font-size:12px;" onclick="closeTour()">Пропустить</button>
+      </div>
+      <div id="tour-dots" class="wiz-steps" style="margin-bottom:10px;"></div>
+      <div id="tour-title" style="font-weight:800;font-size:16px;margin-bottom:5px;"></div>
+      <div id="tour-desc" style="font-size:13.5px;line-height:1.42;color:var(--txt);margin-bottom:12px;"></div>
+      <div style="display:flex;gap:8px;">
+        <button type="button" class="small" id="tour-back-btn" style="flex:1;padding:10px;font-weight:600;" onclick="tourStep(-1)">&larr; Назад</button>
+        <button type="button" class="primary" id="tour-next-btn" style="flex:2;padding:10px;font-size:14.5px;" onclick="tourStep(1)">Далее &rarr;</button>
       </div>
     </div>
   </div>
@@ -980,6 +1058,9 @@
     await reload();
     if (tg.openBoard) goTab('leaderboard');
     checkAchs(true);
+    var tourSeen = false;
+    try { tourSeen = localStorage.getItem('rbgw_tour_v1') === '1'; } catch (e) {}
+    if (!tourSeen) openTour();
   }
 
   function openPlayersManageModal() {
@@ -1021,18 +1102,24 @@
         compMode.board = 'strict';
         var bStrict = document.getElementById('board-comp-strict');
         var bAny = document.getElementById('board-comp-any');
-        if (bStrict && bAny) {
-          bStrict.style.cssText = 'padding:4px 8px;font-size:12px;background:var(--btn);color:#fff;border-color:var(--btn);';
-          bAny.style.cssText = 'padding:4px 8px;font-size:12px;';
-        }
+        var bWin = document.getElementById('board-comp-winners');
+        if (bStrict) bStrict.style.cssText = 'padding:4px 7px;font-size:11.5px;background:var(--btn);color:#fff;border-color:var(--btn);';
+        if (bAny) bAny.style.cssText = 'padding:4px 7px;font-size:11.5px;';
+        if (bWin) bWin.style.cssText = 'padding:4px 7px;font-size:11.5px;';
       }
     }
   }
 
   function renderRoomManageControls() {
     var staff = isStaff();
+    var owner = isOwner();
     var passCard = document.getElementById('manage-pass-card');
     var addCard = document.getElementById('manage-add-player-card');
+    var archCard = document.getElementById('manage-archive-card');
+    if (archCard) {
+      archCard.style.display = owner ? 'block' : 'none';
+      if (owner) renderArchivedPlayersList();
+    }
     var pinEdit = document.getElementById('pin-game-edit-box');
     var pinView = document.getElementById('pin-game-view-box');
     var rForm = document.getElementById('roster-form-box');
@@ -1233,6 +1320,63 @@
     alert('✅ Актуальная ссылка скопирована:\n' + link + '\n\nЗакрепите её в групповом чате.');
   }
 
+  function renderArchivedPlayersList() {
+    var box = document.getElementById('archived-players-list');
+    if (!box) return;
+    var archList = players.filter(function(p) { return Boolean(p.is_archived); });
+    if (!archList.length) {
+      box.innerHTML = '<div class="hint">В архиве никого нет.</div>';
+      return;
+    }
+    box.innerHTML = archList.map(function(p) {
+      var pMatchesCnt = parts.filter(function(mp) { return mp.player_id === p.id; }).length;
+      return '<div class="p-row" style="margin-bottom:6px;padding:8px 10px;">' +
+        '<div style="min-width:0;padding-right:6px;">' +
+          '<b>' + esc(p.avatar || '🎲') + ' ' + esc(p.name) + '</b>' +
+          '<div class="hint">' + pluralGames(pMatchesCnt) + '</div>' +
+        '</div>' +
+        '<div style="display:flex;gap:5px;flex-shrink:0;">' +
+          '<button type="button" class="small" style="padding:4px 8px;color:#22c55e;border-color:#22c55e;" onclick="restoreArchivedPlayer(' + p.id + ')" title="Вернуть в клуб">&#9851;&#65039; Вернуть</button>' +
+          '<button type="button" class="small" style="padding:4px 8px;color:#ef4444;" onclick="deletePlayerForever(' + p.id + ')" title="Удалить навсегда">&#128465;</button>' +
+        '</div>' +
+      '</div>';
+    }).join('');
+  }
+
+  async function restoreArchivedPlayer(pid) {
+    if (!isOwner()) return;
+    var p = players.find(function(x) { return x.id === pid; });
+    if (!p) return;
+    try {
+      await api('players?id=eq.' + pid, 'PATCH', { is_archived: false });
+      p.is_archived = false;
+      refreshPlayersUI();
+      checkAchs(true);
+    } catch (e) {
+      alert('Ошибка восстановления: ' + e.message);
+    }
+  }
+
+  async function deletePlayerForever(pid) {
+    if (!isOwner()) return;
+    var p = players.find(function(x) { return x.id === pid; });
+    if (!p) return;
+    var msg = 'Удалить игрока «' + p.name + '» НАВСЕГДА?\n\nВсе его записи в партиях и достижения будут безвозвратно удалены из базы!';
+    if (!confirm(msg)) return;
+    try {
+      await api('player_achievements?player_id=eq.' + pid, 'DELETE');
+      await api('match_participants?player_id=eq.' + pid, 'DELETE');
+      await api('players?id=eq.' + pid, 'DELETE');
+      achs = achs.filter(function(a) { return a.player_id !== pid; });
+      parts = parts.filter(function(mp) { return mp.player_id !== pid; });
+      players = players.filter(function(x) { return x.id !== pid; });
+      refreshPlayersUI();
+      checkAchs(true);
+    } catch (e) {
+      alert('Ошибка удаления: ' + e.message);
+    }
+  }
+
   var splashStart = Date.now();
   function hideSplash() {
     var sp = document.getElementById('splash-screen');
@@ -1352,7 +1496,7 @@
         mg.value = String(roomCfg.pinned_game_id);
       }
     } else {
-      mg.add(new Option('Добавьте игру во вкладке Клуб', ''));
+      mg.add(new Option('Нажмите +, чтобы добавить игру', ''));
     }
 
     renderTableTab(); renderBoardChips(); renderHistChips(); renderBoard(); renderCheck(); renderHist(); renderPlayersTab(); renderGamesList(); updateClubHeaderBtn(); renderRoomManageControls();
@@ -1618,10 +1762,60 @@
       var expPills = exps.map(function(ex) {
         return '<span class="vg-pill">' + esc(ex) + '</span>';
       }).join('');
-      extraBoxes.push('<div class="vg-box" style="margin-bottom:0;">' +
+      extraBoxes.push('<div class="vg-box">' +
         '<div class="hint" style="margin-bottom:6px;">&#128230; Дополнения (' + exps.length + ')</div>' +
         '<div>' + expPills + '</div>' +
       '</div>');
+    }
+
+    if (g.win_type === 'points' && g.track_record !== false && gm.length > 0) {
+      var pScoreMap = {};
+      gm.forEach(function(m) {
+        if ((m.game_mode || 'ffa') === 'coop') return;
+        parts.filter(function(x) { return x.match_id === m.id && x.score != null; }).forEach(function(x) {
+          var sc = Number(x.score);
+          if (isNaN(sc)) return;
+          if (!pScoreMap[x.player_id]) pScoreMap[x.player_id] = { pid: x.player_id, max: -Infinity, min: Infinity, sum: 0, cnt: 0 };
+          if (sc > pScoreMap[x.player_id].max) pScoreMap[x.player_id].max = sc;
+          if (sc < pScoreMap[x.player_id].min) pScoreMap[x.player_id].min = sc;
+          pScoreMap[x.player_id].sum += sc;
+          pScoreMap[x.player_id].cnt++;
+        });
+      });
+
+      var pScoreList = Object.keys(pScoreMap).map(function(k) {
+        var r = pScoreMap[k];
+        r.avg = r.cnt ? Math.round(r.sum / r.cnt) : 0;
+        return r;
+      }).sort(function(a, b) { return b.max - a.max || b.avg - a.avg; });
+
+      if (pScoreList.length > 0) {
+        var scoreRowsHtml = pScoreList.map(function(r, idx) {
+          var pl = players.find(function(x) { return x.id === r.pid; });
+          var pName = pl ? esc((pl.avatar || '🎲') + ' ' + pl.name) : 'Игрок';
+          var med = placeMedal(idx + 1) + ' ';
+          return '<div class="coop-p-item" style="display:flex;justify-content:space-between;align-items:center;margin-bottom:5px;padding:7px 9px;gap:6px;">' +
+            '<span style="min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"><b>' + med + pName + '</b></span>' +
+            '<div class="vg-sc-cols" style="font-size:12.5px;">' +
+              '<b>' + r.max + '</b>' +
+              '<span class="hint">' + r.avg + '</span>' +
+              '<span class="hint">' + r.min + '</span>' +
+            '</div>' +
+          '</div>';
+        }).join('');
+
+        extraBoxes.push('<div class="vg-box" style="margin-bottom:0;">' +
+          '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;padding:0 9px 0 0;">' +
+            '<span class="hint">&#128202; Очки игроков</span>' +
+            '<div class="vg-sc-cols hint" style="font-size:11.5px;">' +
+              '<span>&#127942;</span>' +
+              '<span>&empty;</span>' +
+              '<span>&#128128;</span>' +
+            '</div>' +
+          '</div>' +
+          '<div>' + scoreRowsHtml + '</div>' +
+        '</div>');
+      }
     }
 
     document.getElementById('vg-body').innerHTML = gridHtml + extraBoxes.join('');
@@ -1864,36 +2058,29 @@
         (gwState.hasSpec ? '<input type="text" id="gw-inp-spec" placeholder="Например: 4 русалки или Научная победа" value="' + esc(gwState.specCond) + '" oninput="gwState.specCond=this.value" style="margin-top:6px;margin-bottom:0;">' : '');
       tip.innerHTML = '&#128161; При записи партии рядом с игроком или командой появится кнопка ⚡, которая сразу присуждает 1-е место по этому условию.';
     } else if (curKey === 'expansions') {
-      var listHtml = gwState.expansions.length
+      var rowsHtml = gwState.expansions.length
         ? gwState.expansions.map(function(ex, idx) {
-            return '<div class="p-row" style="margin-bottom:6px;padding:8px 10px;">' +
-              '<span style="font-size:14px;font-weight:600;">&#128230; ' + esc(ex) + '</span>' +
-              '<button type="button" class="small" style="color:#ef4444;padding:4px 8px;" onclick="wizRemoveExpansion(' + idx + ')">&#10005;</button>' +
+            return '<div class="inline" style="margin-bottom:8px;">' +
+              '<input type="text" placeholder="Дополнение ' + (idx + 1) + '" value="' + esc(ex) + '" oninput="gwState.expansions[' + idx + ']=this.value">' +
+              '<button type="button" class="small" style="width:38px;padding:0;color:#ef4444;flex-shrink:0;" onclick="wizRemoveExpansion(' + idx + ')" title="Удалить">&#10005;</button>' +
             '</div>';
           }).join('')
         : '<div class="hint" style="margin-bottom:8px;">Дополнений пока нет (необязательно).</div>';
 
-      body.innerHTML = '<div style="font-weight:700;font-size:15px;margin-bottom:8px;">Дополнения к игре</div>' +
-        '<div class="inline" style="margin-bottom:8px;">' +
-          '<input type="text" id="gw-inp-exp" placeholder="Название дополнения..." onkeydown="if(event.key===\'Enter\'){event.preventDefault();wizAddExpansion();}">' +
-          '<button type="button" class="small" style="padding:0 14px;font-weight:600;color:var(--btn);" onclick="wizAddExpansion()">+ Добавить</button>' +
-        '</div>' +
-        '<div style="max-height:145px;overflow-y:auto;">' + listHtml + '</div>';
-      tip.innerHTML = '&#128161; Если у игры есть дополнения, добавьте их сюда — вы сможете отмечать их при записи партии и фильтровать статистику отдельно от базы.';
+      body.innerHTML = '<div style="font-weight:700;font-size:15px;margin-bottom:8px;">Дополнения (необязательно)</div>' +
+        '<div style="max-height:175px;overflow-y:auto;">' + rowsHtml + '</div>' +
+        '<button type="button" class="small" style="width:100%;padding:8px;font-weight:600;color:var(--btn);" onclick="wizAddExpansion()">+ Добавить дополнение</button>';
+      tip.innerHTML = '&#128161; Вы можете вписать названия дополнений или отредактировать существующие. При записи партии их можно будет отмечать в один тап.';
     }
   }
 
   function wizAddExpansion() {
-    var inp = document.getElementById('gw-inp-exp');
-    if (!inp) return;
-    var val = inp.value.trim();
-    if (!val) return;
-    if (gwState.expansions.some(function(x) { return x.toLowerCase() === val.toLowerCase(); })) {
-      return alert('Такое дополнение уже добавлено!');
-    }
-    gwState.expansions.push(val);
+    gwState.expansions.push('');
     renderGameWizard();
-    setTimeout(function() { var el = document.getElementById('gw-inp-exp'); if (el) el.focus(); }, 30);
+    setTimeout(function() {
+      var inps = document.querySelectorAll('#gw-body input[type="text"]');
+      if (inps.length) inps[inps.length - 1].focus();
+    }, 30);
   }
 
   function wizRemoveExpansion(idx) {
@@ -1940,6 +2127,13 @@
     activeBtn.disabled = true;
     activeBtn.textContent = 'Сохранение...';
     try {
+      var cleanExps = [];
+      (gwState.expansions || []).forEach(function(raw) {
+        var s = String(raw || '').trim();
+        if (s && !cleanExps.some(function(x) { return x.toLowerCase() === s.toLowerCase(); })) {
+          cleanExps.push(s);
+        }
+      });
       var payload = {
         name: gwState.name.trim(),
         icon: gwState.icon || '🎲',
@@ -1949,14 +2143,45 @@
         modes: allModes,
         team_cfg: teamCfg,
         special_cond: finalSpec,
-        expansions: gwState.expansions
+        expansions: cleanExps
       };
       if (gwState.editId) {
+        var oldGameObj = games.find(function(x) { return x.id === gwState.editId; });
+        var oldExpsList = getGameExpansions(oldGameObj);
+        var renameMap = {};
+        var maxLen = Math.min(oldExpsList.length, gwState.expansions.length);
+        for (var rIdx = 0; rIdx < maxLen; rIdx++) {
+          var oldNm = String(oldExpsList[rIdx] || '').trim();
+          var newNm = String(gwState.expansions[rIdx] || '').trim();
+          if (oldNm && newNm && oldNm !== newNm && !oldExpsList.some(function(x, j) { return j !== rIdx && x === newNm; })) {
+            renameMap[oldNm] = newNm;
+          }
+        }
+
         var updRows = await api('games?id=eq.' + gwState.editId, 'PATCH', payload);
         if (updRows && updRows.length) {
           var idx = games.findIndex(function(x) { return x.id === gwState.editId; });
           if (idx !== -1) games[idx] = updRows[0];
         }
+
+        if (Object.keys(renameMap).length > 0) {
+          var affectedMatches = matches.filter(function(m) {
+            return m.game_id === gwState.editId && Array.isArray(m.expansions) && m.expansions.some(function(ex) { return Boolean(renameMap[ex]); });
+          });
+          for (var mIdx = 0; mIdx < affectedMatches.length; mIdx++) {
+            var mRec = affectedMatches[mIdx];
+            var nextMatchExps = [];
+            mRec.expansions.forEach(function(ex) {
+              var mapped = renameMap[ex] || ex;
+              if (nextMatchExps.indexOf(mapped) === -1) nextMatchExps.push(mapped);
+            });
+            try {
+              await api('matches?id=eq.' + mRec.id, 'PATCH', { expansions: nextMatchExps });
+              mRec.expansions = nextMatchExps;
+            } catch (ePatch) {}
+          }
+        }
+
         games.sort(function(a, b) { return String(a.name || '').localeCompare(String(b.name || ''), 'ru'); });
         closeGameWizard();
         var mg = document.getElementById('match-game');
@@ -2012,7 +2237,7 @@
     if (games.length) {
       games.forEach(function(gm) { mg.add(new Option(gameLabel(gm), gm.id)); });
     } else {
-      mg.add(new Option('Добавьте игру во вкладке Клуб', ''));
+      mg.add(new Option('Нажмите +, чтобы добавить игру', ''));
     }
     fillFilterGames('board');
     fillFilterGames('hist');
@@ -3450,16 +3675,15 @@
 
     renderCheckExpansions(boxId);
 
-    if (boxId === 'p-check') {
-      var topHint = document.getElementById('match-top-hint');
-      if (topHint) {
-        var hasManyModes = availModes.length > 1;
-        var hasExps = getGameExpansions(g).length > 0;
-        if (hasManyModes && hasExps) topHint.textContent = 'Выберите настольную игру, режим и дополнения';
-        else if (hasManyModes) topHint.textContent = 'Выберите настольную игру и режим';
-        else if (hasExps) topHint.textContent = 'Выберите настольную игру и дополнения';
-        else topHint.textContent = 'Выберите настольную игру';
-      }
+    var topHintId = boxId === 'em-players' ? 'em-top-hint' : 'match-top-hint';
+    var topHint = document.getElementById(topHintId);
+    if (topHint) {
+      var hasManyModes = availModes.length > 1;
+      var hasExps = getGameExpansions(g).length > 0;
+      if (hasManyModes && hasExps) topHint.textContent = 'Выберите настольную игру, режим и дополнения';
+      else if (hasManyModes) topHint.textContent = 'Выберите настольную игру и режим';
+      else if (hasExps) topHint.textContent = 'Выберите настольную игру и дополнения';
+      else topHint.textContent = 'Выберите настольную игру';
     }
 
     var list = presetParts ? players.filter(function(p) { return !p.is_archived || presetParts.some(function(x) { return x.player_id === p.id; }); }) : activePlayers();
@@ -3748,7 +3972,9 @@
     }
     isSavingMatch = true;
     var notesVal = document.getElementById('match-notes').value.trim();
-    var expsVal = (checkState['p-check'].expansions || []).slice();
+    var rawExpsVal = checkState['p-check'].expansions || [];
+    var availGameExps = getGameExpansions(g);
+    var expsVal = availGameExps.filter(function(ex) { return rawExpsVal.indexOf(ex) !== -1; });
     var me = mePlayer();
     var authorName = me ? me.name : (tg.user ? ([tg.user.first_name, tg.user.last_name].filter(Boolean).join(' ') || tg.user.username) : null);
     var playedAtIso = new Date(document.getElementById('match-date').value).toISOString();
@@ -4037,8 +4263,16 @@
     var winList = sel.filter(function(s) { return s.is_winner; }).map(function(s) { return players.find(function(x) { return x.id === s.player_id; }); }).filter(Boolean);
     var gTitle = g ? (esc(gameIcon(g)) + ' ' + esc(g.name)) : '';
     var modeName = esc(MODE_NAMES[mType] || MODE_NAMES.ffa);
-    var expsLine = (Array.isArray(expsVal) && expsVal.length)
-      ? (expsVal.map(function(ex) { return '└ ' + esc(ex); }).join('\n') + '\n')
+    var orderedExps = Array.isArray(expsVal) ? expsVal.slice() : [];
+    if (g && Array.isArray(g.expansions) && g.expansions.length) {
+      orderedExps.sort(function(a, b) {
+        var ia = g.expansions.indexOf(a);
+        var ib = g.expansions.indexOf(b);
+        return (ia === -1 ? 999 : ia) - (ib === -1 ? 999 : ib);
+      });
+    }
+    var expsLine = orderedExps.length
+      ? (orderedExps.map(function(ex) { return '└ ' + esc(ex); }).join('\n') + '\n')
       : '';
     var txt = '<b>🎲 Новая партия!</b>\n\nИгра: <b>' + gTitle + '</b>\n' + expsLine + 'Режим: <b>' + modeName + '</b>\n';
 
@@ -4312,12 +4546,12 @@
     compMode[scope] = mode;
     var bStrict = document.getElementById(scope + '-comp-strict');
     var bAny = document.getElementById(scope + '-comp-any');
-    var activeStyle = 'padding:4px 8px;font-size:12px;background:var(--btn);color:#fff;border-color:var(--btn);';
-    var normalStyle = 'padding:4px 8px;font-size:12px;';
-    if (bStrict && bAny) {
-      bStrict.style.cssText = mode === 'strict' ? activeStyle : normalStyle;
-      bAny.style.cssText = mode === 'any' ? activeStyle : normalStyle;
-    }
+    var bWin = document.getElementById(scope + '-comp-winners');
+    var activeStyle = 'padding:4px 7px;font-size:11.5px;background:var(--btn);color:#fff;border-color:var(--btn);';
+    var normalStyle = 'padding:4px 7px;font-size:11.5px;';
+    if (bStrict) bStrict.style.cssText = mode === 'strict' ? activeStyle : normalStyle;
+    if (bAny) bAny.style.cssText = mode === 'any' ? activeStyle : normalStyle;
+    if (bWin) bWin.style.cssText = mode === 'winners' ? activeStyle : normalStyle;
     if (scope === 'board') renderBoard(); else renderHist();
   }
 
@@ -4378,12 +4612,42 @@
     setCompMode('board', 'strict');
   }
 
+  var _partsCacheRef = null, _partsByMatchCache = {};
+  function getPartsByMatchMap() {
+    if (_partsCacheRef === parts) return _partsByMatchCache;
+    var map = {};
+    for (var i = 0; i < parts.length; i++) {
+      var mp = parts[i];
+      if (!map[mp.match_id]) map[mp.match_id] = [];
+      map[mp.match_id].push(mp);
+    }
+    _partsCacheRef = parts;
+    _partsByMatchCache = map;
+    return map;
+  }
+
   function matchPlayersFilter(mId, selArr, mode) {
     if (!selArr.length) return true;
-    var mPlayers = parts.filter(function(mp) { return mp.match_id === mId; }).map(function(mp) { return mp.player_id; });
-    var hasAllSelected = selArr.every(function(pid) { return mPlayers.indexOf(pid) !== -1; });
-    if (mode === 'any') return hasAllSelected;
-    return mPlayers.length === selArr.length && hasAllSelected;
+    var mParts = getPartsByMatchMap()[mId] || [];
+    if (mode === 'winners') {
+      for (var i = 0; i < selArr.length; i++) {
+        var pid = selArr[i], won = false;
+        for (var j = 0; j < mParts.length; j++) {
+          if (mParts[j].player_id === pid && mParts[j].is_winner) { won = true; break; }
+        }
+        if (!won) return false;
+      }
+      return true;
+    }
+    if (mode !== 'any' && mParts.length !== selArr.length) return false;
+    for (var k = 0; k < selArr.length; k++) {
+      var targetPid = selArr[k], found = false;
+      for (var m = 0; m < mParts.length; m++) {
+        if (mParts[m].player_id === targetPid) { found = true; break; }
+      }
+      if (!found) return false;
+    }
+    return true;
   }
 
   function matchDiffFilter(gId, df) {
@@ -4716,7 +4980,9 @@
     var gameObjMap = {};
     games.forEach(function(g) { gameObjMap[g.id] = g; });
 
-    var targetPlayers = selArr.length > 0 ? activePlayers().filter(function(p) { return selectedBoardPlayers.has(p.id); }) : activePlayers();
+    var targetPlayers = (selArr.length > 0 && compMode.board !== 'winners')
+      ? activePlayers().filter(function(p) { return selectedBoardPlayers.has(p.id); })
+      : activePlayers();
     var mul = boardSortDir === 'asc' ? -1 : 1;
     var st = targetPlayers.map(function(p) {
       var pp = parts.filter(function(mp) { return mp.player_id === p.id && matchMap[mp.match_id]; });
@@ -4724,6 +4990,7 @@
       var byDiff = { easy: { p: 0, w: 0, pts: 0 }, medium: { p: 0, w: 0, pts: 0 }, hard: { p: 0, w: 0, pts: 0 } };
       var byMode = { ffa: { p: 0, w: 0 }, teams: { p: 0, w: 0 } };
       var byType = { points: { p: 0, w: 0 }, win_loss: { p: 0, w: 0 } };
+      var scMax = -Infinity, scMin = Infinity, scSum = 0, scCnt = 0;
 
       pp.forEach(function(mp) {
         var m = matchMap[mp.match_id];
@@ -4736,6 +5003,16 @@
         if (byDiff[diff]) byDiff[diff].p++;
         if (byMode[mMode]) byMode[mMode].p++;
         if (byType[wType]) byType[wType].p++;
+
+        if (gObj && gObj.win_type === 'points' && gObj.track_record !== false && mp.score != null) {
+          var numSc = Number(mp.score);
+          if (!isNaN(numSc)) {
+            if (numSc > scMax) scMax = numSc;
+            if (numSc < scMin) scMin = numSc;
+            scSum += numSc;
+            scCnt++;
+          }
+        }
 
         if (mp.is_winner) {
           w++;
@@ -4756,7 +5033,8 @@
         wr: pp.length ? Math.round((w / pp.length) * 100) : 0,
         byDiff: byDiff,
         byMode: byMode,
-        byType: byType
+        byType: byType,
+        scStat: scCnt > 0 ? { max: scMax, avg: Math.round(scSum / scCnt), min: scMin } : null
       };
     }).sort(function(a, b) {
       var diff = 0;
@@ -4811,7 +5089,25 @@
           ].filter(Boolean).join('');
 
           var blocks = [];
-          if (diffRows) blocks.push('<div class="hint" style="font-weight:600;">По сложности:</div>' + diffRows);
+          if (gf !== 'all' && s.scStat) {
+            blocks.push('<div class="hint" style="font-weight:600;">По очкам в этой игре:</div>' +
+              '<div class="coop-p-item" style="padding:6px 9px;">' +
+                '<div class="coop-p-top" style="margin-bottom:0;font-size:12.5px;">' +
+                  '<span>&#127942; Рекорд</span><b>' + s.scStat.max + '</b>' +
+                '</div>' +
+              '</div>' +
+              '<div class="coop-p-item" style="padding:6px 9px;">' +
+                '<div class="coop-p-top" style="margin-bottom:0;font-size:12.5px;">' +
+                  '<span>&empty; Среднее</span><b>' + s.scStat.avg + '</b>' +
+                '</div>' +
+              '</div>' +
+              '<div class="coop-p-item" style="padding:6px 9px;">' +
+                '<div class="coop-p-top" style="margin-bottom:0;font-size:12.5px;">' +
+                  '<span>&#128128; Худший</span><b>' + s.scStat.min + '</b>' +
+                '</div>' +
+              '</div>');
+          }
+          if (diffRows) blocks.push('<div class="hint" style="font-weight:600;' + (blocks.length ? 'margin-top:2px;' : '') + '">По сложности:</div>' + diffRows);
           if (modeRows) blocks.push('<div class="hint" style="font-weight:600;margin-top:2px;">По режиму:</div>' + modeRows);
           if (typeRows) blocks.push('<div class="hint" style="font-weight:600;margin-top:2px;">По типу подсчёта:</div>' + typeRows);
 
@@ -4851,7 +5147,96 @@
     });
   }
 
-  function renderHist() {
+  var histPage = 1, HIST_PAGE_SIZE = 50;
+  var histMode = 'list', calYear = new Date().getFullYear(), calMonth = new Date().getMonth(), calSelectedDay = '', calAutoPositioned = false;
+
+  function setHistMode(mode) {
+    histMode = mode;
+    var bList = document.getElementById('btn-hist-list'), bCal = document.getElementById('btn-hist-cal');
+    var lWrap = document.getElementById('hist-list-wrap'), cWrap = document.getElementById('hist-cal-wrap');
+    var act = 'flex:1;padding:6px 4px;background:var(--btn);color:#fff;border-color:var(--btn);';
+    var norm = 'flex:1;padding:6px 4px;';
+    if (bList) bList.style.cssText = mode === 'list' ? act : norm;
+    if (bCal) bCal.style.cssText = mode === 'cal' ? act : norm;
+    if (lWrap) lWrap.style.display = mode === 'list' ? 'block' : 'none';
+    if (cWrap) cWrap.style.display = mode === 'cal' ? 'block' : 'none';
+    if (mode === 'cal') calAutoPositioned = false;
+    renderHist();
+  }
+
+  function shiftCalMonth(delta) {
+    calMonth += delta;
+    if (calMonth < 0) { calMonth = 11; calYear--; }
+    else if (calMonth > 11) { calMonth = 0; calYear++; }
+    calSelectedDay = '';
+    renderHist(true);
+  }
+
+  function selectCalDay(dayStr) {
+    calSelectedDay = (calSelectedDay === dayStr) ? '' : dayStr;
+    renderHist(true);
+  }
+
+  function setHistPage(p) {
+    histPage = p;
+    renderHist(true);
+    var tabEl = document.getElementById('tab-history');
+    if (tabEl) window.scrollTo({ top: tabEl.offsetTop, behavior: 'smooth' });
+  }
+
+  function renderMatchCard(m, staff, curYear) {
+    var g = games.find(function(x) { return x.id === m.game_id; }), mp = sortWinnersFirst(parts.filter(function(x) { return x.match_id === m.id; }));
+    var mType = m.game_mode || 'ffa';
+    var hasScores = g && g.win_type === 'points' && mp.some(function(x) { return x.score != null; });
+    var dtObj = new Date(m.played_at);
+    var dOpts = { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' };
+    if (dtObj.getFullYear() !== curYear) dOpts.year = 'numeric';
+    var d = dtObj.toLocaleDateString('ru-RU', dOpts);
+    var metaParts = [esc(MODE_TEXT_SHORT[mType] || MODE_TEXT_SHORT.ffa)];
+    if (mType !== 'coop') metaParts.push((g && g.win_type === 'points') ? 'Очки' : 'Победа');
+    if (g) metaParts.push(esc(DIFF_TEXT_ONLY[g.difficulty || 'medium'] || DIFF_TEXT_ONLY.medium));
+    var mExps = Array.isArray(m.expansions) ? m.expansions : [];
+    if (mExps.length > 0) metaParts.push(mExps.length + ' доп.');
+    var modeLine = '<div class="hint" style="margin-top:2px;">' + metaParts.join(' &bull; ') + '</div>';
+    var lines = [];
+    if (mType === 'coop') {
+      var isCoopWin = mp.some(function(x) { return x.is_winner; });
+      var names = mp.map(function(x) { var pl = players.find(function(p) { return p.id === x.player_id; }); return pl ? esc(pl.name) : ''; }).filter(Boolean).join(', ');
+      lines.push(isCoopWin ? ('<div>&#127942; <b>Победа команды:</b> ' + names + '</div>') : ('<div>&#128128; <b>Поражение от игры:</b> ' + names + '</div>'));
+    } else if (mType === 'teams') {
+      var tMap = {};
+      mp.forEach(function(x) { var t = x.team || 1; if (!tMap[t]) tMap[t] = []; tMap[t].push(x); });
+      var sortedTeams = Object.keys(tMap).sort(function(a, b) { return (tMap[b][0].is_winner ? 1 : 0) - (tMap[a][0].is_winner ? 1 : 0) || (tMap[a][0].place || 9) - (tMap[b][0].place || 9); });
+      var winTeamRows = [], loseTeamRows = [];
+      sortedTeams.forEach(function(tKey) {
+        var mem = tMap[tKey], tMeta = getGameTeamMeta(g, Number(tKey)), isW = mem[0].is_winner;
+        var nms = mem.map(function(x) { var pl = players.find(function(p) { return p.id === x.player_id; }); return pl ? esc(pl.name) : ''; }).filter(Boolean).join(', ');
+        var tTitle = esc(tMeta.name);
+        if (hasScores) {
+          var isSh = mem.length > 1 && mem.every(function(x) { return x.score === mem[0].score; });
+          tTitle += ' (' + (isSh ? (mem[0].score || 0) : mem.reduce(function(a, x) { return a + (x.score || 0); }, 0)) + ')';
+        }
+        if (isW) winTeamRows.push('<b>' + tTitle + '</b>: ' + nms); else loseTeamRows.push(tTitle + ': ' + nms);
+      });
+      if (winTeamRows.length) lines.push('<div>&#127942; ' + winTeamRows.join(' &bull; ') + '</div>');
+      if (loseTeamRows.length) lines.push('<div style="margin-top:2px;">&#128128; ' + loseTeamRows.join(' &bull; ') + '</div>');
+    } else {
+      var fmtFfa = function(x, isBold) {
+        var pl = players.find(function(p) { return p.id === x.player_id; }), nm = pl ? esc(pl.name) : '';
+        var sc = (hasScores && x.score != null) ? (' (' + x.score + ')') : '';
+        return isBold ? ('<b>' + nm + sc + '</b>') : (nm + sc);
+      };
+      var winP = mp.filter(function(x) { return x.is_winner; }), loseP = mp.filter(function(x) { return !x.is_winner; });
+      if (winP.length) lines.push('<div>&#127942; ' + winP.map(function(x) { return fmtFfa(x, true); }).join(', ') + '</div>');
+      if (loseP.length) lines.push('<div style="margin-top:2px;">&#128128; ' + loseP.map(function(x) { return fmtFfa(x, false); }).join(', ') + '</div>');
+    }
+    var nt = m.notes ? '<div class="hint" style="margin-top:6px;font-style:italic;">' + esc(m.notes) + '</div>' : '';
+    var btns = (staff && String(m.id).indexOf('tmp_') !== 0) ? ('<button type="button" class="small" onclick="event.stopPropagation();openEditMatch(' + m.id + ')">&#9999;&#65039;</button><button type="button" class="small" style="color:red;" onclick="event.stopPropagation();delMatch(' + m.id + ')">&#128465;</button>') : '';
+    return '<div class="card" style="cursor:pointer;" onclick="openViewMatch(' + m.id + ')"><div style="display:flex;justify-content:space-between;align-items:center;"><b>' + (g ? esc(gameLabel(g)) : 'Игра') + '</b><div style="display:flex;gap:6px;align-items:center;"><span class="hint">' + d + '</span>' + btns + '</div></div>' + modeLine + '<div style="font-size:14px;margin-top:6px;">' + lines.join('') + '</div>' + nt + '</div>';
+  }
+
+  function renderHist(keepPage) {
+    if (!keepPage) histPage = 1;
     var df = document.getElementById('hist-diff').value, gf = document.getElementById('hist-game').value;
     var ef = document.getElementById('hist-exp') ? document.getElementById('hist-exp').value : 'all';
     var mf = document.getElementById('hist-mode').value;
@@ -4869,86 +5254,152 @@
       if (dTo && mDay > dTo) return false;
       return true;
     });
+    if (histMode === 'cal') {
+      renderHistCalendar(fm, staff);
+      return;
+    }
+    var cntBar = document.getElementById('hist-count-bar');
+    if (cntBar) {
+      var hCnt = fm.length, h10 = hCnt % 10, h100 = hCnt % 100;
+      var hWord = (h10 === 1 && h100 !== 11) ? 'партия' : ((h10 >= 2 && h10 <= 4 && (h100 < 10 || h100 >= 20)) ? 'партии' : 'партий');
+      cntBar.textContent = 'Найдено: ' + hCnt + ' ' + hWord;
+    }
+    var totalPages = Math.max(1, Math.ceil(fm.length / HIST_PAGE_SIZE));
+    if (histPage > totalPages) histPage = totalPages;
+    var pageItems = fm.slice((histPage - 1) * HIST_PAGE_SIZE, histPage * HIST_PAGE_SIZE);
+
+    var curYear = new Date().getFullYear();
     var box = document.getElementById('hist-list');
-    if (!fm.length) { box.innerHTML = '<div class="card">Партий не найдено.</div>'; return; }
-    box.innerHTML = fm.map(function(m) {
-      var g = games.find(function(x) { return x.id === m.game_id; }), mp = sortWinnersFirst(parts.filter(function(x) { return x.match_id === m.id; }));
-      var mType = m.game_mode || 'ffa';
-      var hasScores = g && g.win_type === 'points' && mp.some(function(x) { return x.score != null; });
-      var d = new Date(m.played_at).toLocaleDateString('ru-RU', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
-      var metaParts = [esc(MODE_TEXT_SHORT[mType] || MODE_TEXT_SHORT.ffa)];
-      if (mType !== 'coop') {
-        metaParts.push((g && g.win_type === 'points') ? 'Очки' : 'Победа');
-      }
-      if (g) {
-        metaParts.push(esc(DIFF_TEXT_ONLY[g.difficulty || 'medium'] || DIFF_TEXT_ONLY.medium));
-      }
-      var mExps = Array.isArray(m.expansions) ? m.expansions : [];
-      if (mExps.length > 0) {
-        var eCnt = mExps.length, e10 = eCnt % 10, e100 = eCnt % 100;
-        var eWord = (e10 === 1 && e100 !== 11) ? 'доп' : ((e10 >= 2 && e10 <= 4 && (e100 < 10 || e100 >= 20)) ? 'допа' : 'допов');
-        metaParts.push(eCnt + ' ' + eWord);
-      }
-      var modeLine = '<div class="hint" style="margin-top:2px;">' + metaParts.join(' &bull; ') + '</div>';
-      var lines = [];
-
-      if (mType === 'coop') {
-        var isCoopWin = mp.some(function(x) { return x.is_winner; });
-        var names = mp.map(function(x) {
-          var pl = players.find(function(p) { return p.id === x.player_id; });
-          return pl ? esc(pl.name) : '';
-        }).filter(Boolean).join(', ');
-        lines.push(isCoopWin
-          ? ('<div>&#127942; <b>Победа команды:</b> ' + names + '</div>')
-          : ('<div>&#128128; <b>Поражение от игры:</b> ' + names + '</div>'));
-      } else if (mType === 'teams') {
-        var tMap = {};
-        mp.forEach(function(x) { var t = x.team || 1; if (!tMap[t]) tMap[t] = []; tMap[t].push(x); });
-        var sortedTeams = Object.keys(tMap).sort(function(a, b) {
-          var wa = tMap[a][0].is_winner ? 1 : 0;
-          var wb = tMap[b][0].is_winner ? 1 : 0;
-          if (wa !== wb) return wb - wa;
-          return (tMap[a][0].place || 9) - (tMap[b][0].place || 9);
-        });
-        var winTeamRows = [], loseTeamRows = [];
-        sortedTeams.forEach(function(tKey) {
-          var tNum = Number(tKey), mem = tMap[tKey], tMeta = getGameTeamMeta(g, tNum);
-          var isW = mem[0].is_winner;
-          var nms = mem.map(function(x) { var pl = players.find(function(p) { return p.id === x.player_id; }); return pl ? esc(pl.name) : ''; }).filter(Boolean).join(', ');
-          var tTitle = esc(tMeta.name);
-          if (hasScores) {
-            var isSh = mem.length > 1 && mem.every(function(x) { return x.score === mem[0].score; });
-            var sc = isSh ? (mem[0].score || 0) : mem.reduce(function(a, x) { return a + (x.score || 0); }, 0);
-            tTitle += ' (' + sc + ')';
-          }
-          if (isW) winTeamRows.push('<b>' + tTitle + '</b>: ' + nms);
-          else loseTeamRows.push(tTitle + ': ' + nms);
-        });
-        if (winTeamRows.length) lines.push('<div>&#127942; ' + winTeamRows.join(' &bull; ') + '</div>');
-        if (loseTeamRows.length) lines.push('<div style="margin-top:2px;">&#128128; ' + loseTeamRows.join(' &bull; ') + '</div>');
+    var pagBox = document.getElementById('hist-pagination');
+    if (!fm.length) {
+      box.innerHTML = '<div class="card">Партий не найдено.</div>';
+      if (pagBox) pagBox.style.display = 'none';
+      return;
+    }
+    if (pagBox) {
+      if (totalPages <= 1) {
+        pagBox.style.display = 'none';
       } else {
-        var winParts = mp.filter(function(x) { return x.is_winner; });
-        var loseParts = mp.filter(function(x) { return !x.is_winner; });
-        var fmtFfa = function(x, isBold) {
-          var pl = players.find(function(p) { return p.id === x.player_id; });
-          var nm = pl ? esc(pl.name) : '';
-          var sc = (hasScores && x.score != null) ? (' (' + x.score + ')') : '';
-          return isBold ? ('<b>' + nm + sc + '</b>') : (nm + sc);
-        };
-        if (winParts.length) {
-          lines.push('<div>&#127942; ' + winParts.map(function(x) { return fmtFfa(x, true); }).join(', ') + '</div>');
+        pagBox.style.display = 'flex';
+        var pBtns = '<button type="button" class="pag-btn" onclick="setHistPage(' + (histPage - 1) + ')"' + (histPage <= 1 ? ' disabled' : '') + '>&larr;</button>';
+        var startP = Math.max(1, histPage - 2), endP = Math.min(totalPages, startP + 4);
+        if (endP - startP < 4) startP = Math.max(1, endP - 4);
+        for (var pNum = startP; pNum <= endP; pNum++) {
+          pBtns += '<button type="button" class="pag-btn' + (pNum === histPage ? ' active' : '') + '" onclick="setHistPage(' + pNum + ')">' + pNum + '</button>';
         }
-        if (loseParts.length) {
-          lines.push('<div style="margin-top:2px;">&#128128; ' + loseParts.map(function(x) { return fmtFfa(x, false); }).join(', ') + '</div>');
-        }
+        pBtns += '<button type="button" class="pag-btn" onclick="setHistPage(' + (histPage + 1) + ')"' + (histPage >= totalPages ? ' disabled' : '') + '>&rarr;</button>';
+        pagBox.innerHTML = pBtns;
       }
+    }
+    box.innerHTML = pageItems.map(function(m) { return renderMatchCard(m, staff, curYear); }).join('');
+  }
 
-      var pt = lines.join('');
-      var nt = m.notes ? '<div class="hint" style="margin-top:6px;font-style:italic;">' + esc(m.notes) + '</div>' : '';
-      var isTemp = String(m.id).indexOf('tmp_') === 0;
-      var btns = (staff && !isTemp) ? ('<button type="button" class="small" onclick="event.stopPropagation();openEditMatch(' + m.id + ')">&#9999;&#65039;</button><button type="button" class="small" style="color:red;" onclick="event.stopPropagation();delMatch(' + m.id + ')">&#128465;</button>') : '';
-      return '<div class="card" style="cursor:pointer;" onclick="openViewMatch(' + m.id + ')"><div style="display:flex;justify-content:space-between;align-items:center;"><b>' + (g ? esc(gameLabel(g)) : 'Игра') + '</b><div style="display:flex;gap:6px;align-items:center;"><span class="hint">' + d + '</span>' + btns + '</div></div>' + modeLine + '<div style="font-size:14px;margin-top:6px;">' + pt + '</div>' + nt + '</div>';
-    }).join('');
+  function renderHistCalendar(fm, staff) {
+    var calBox = document.getElementById('hist-cal-box'), dayListBox = document.getElementById('hist-cal-day-list');
+    if (!calBox || !dayListBox) return;
+    if (!calAutoPositioned && fm.length > 0) {
+      var latestMsk = new Date(new Date(fm[0].played_at).getTime() + 3 * 3600000);
+      calYear = latestMsk.getUTCFullYear(); calMonth = latestMsk.getUTCMonth(); calAutoPositioned = true;
+    }
+    var byDay = {};
+    fm.forEach(function(m) {
+      var dk = new Date(new Date(m.played_at).getTime() + 3 * 3600000).toISOString().slice(0, 10);
+      if (!byDay[dk]) byDay[dk] = [];
+      byDay[dk].push(m);
+    });
+    var mNames = ['Январь', 'Февраль', 'Март', 'Апрель', 'Май', 'Июнь', 'Июль', 'Август', 'Сентябрь', 'Октябрь', 'Ноябрь', 'Декабрь'];
+    var firstDow = (new Date(Date.UTC(calYear, calMonth, 1)).getUTCDay() + 6) % 7;
+    var daysInMonth = new Date(Date.UTC(calYear, calMonth + 1, 0)).getUTCDate();
+    var mPrefix = calYear + '-' + (calMonth + 1 < 10 ? '0' : '') + (calMonth + 1) + '-';
+    var todayStr = new Date(Date.now() + 3 * 3600000).toISOString().slice(0, 10);
+    var hasDaySelected = Boolean(calSelectedDay && calSelectedDay.indexOf(mPrefix) === 0 && byDay[calSelectedDay]);
+    var monthDaysCnt = 0, monthMatchesCnt = 0, cellsHtml = '', mGameCnt = {}, mWinCnt = {}, bestDayStr = '', bestDayCnt = 0, maxSeatCnt = 0, coopW = 0, coopL = 0;
+
+    for (var e = 0; e < firstDow; e++) cellsHtml += '<div class="cal-cell empty"></div>';
+    for (var d = 1; d <= daysInMonth; d++) {
+      var dk = mPrefix + (d < 10 ? '0' : '') + d, dayMatches = byDay[dk] || [], cnt = dayMatches.length;
+      if (cnt > 0) {
+        monthDaysCnt++; monthMatchesCnt += cnt;
+        if (cnt > bestDayCnt) { bestDayCnt = cnt; bestDayStr = dk; }
+      }
+      var dayGCnt = {};
+      dayMatches.forEach(function(m) {
+        dayGCnt[m.game_id] = (dayGCnt[m.game_id] || 0) + 1;
+        mGameCnt[m.game_id] = (mGameCnt[m.game_id] || 0) + 1;
+        var mParts = parts.filter(function(x) { return x.match_id === m.id; });
+        if (mParts.length > maxSeatCnt) maxSeatCnt = mParts.length;
+        if ((m.game_mode || 'ffa') === 'coop') {
+          if (mParts.some(function(x) { return x.is_winner; })) coopW++; else coopL++;
+        } else {
+          mParts.filter(function(x) { return x.is_winner; }).forEach(function(x) {
+            mWinCnt[x.player_id] = (mWinCnt[x.player_id] || 0) + 1;
+          });
+        }
+      });
+      var lvlCls = cnt >= 5 ? ' lvl-3' : (cnt >= 3 ? ' lvl-2' : (cnt >= 1 ? ' lvl-1' : ''));
+      var cls = 'cal-cell' + (cnt > 0 ? ' has-games' : '') + lvlCls + (dk === todayStr ? ' today' : '') + (calSelectedDay === dk ? ' sel' : '');
+      var clickAttr = cnt > 0 ? (' onclick="selectCalDay(\'' + dk + '\')"') : '';
+
+      if (hasDaySelected) {
+        var miniTag = cnt > 0 ? ('<div class="cal-tag-mini">🎲×' + cnt + '</div>') : '';
+        cellsHtml += '<div class="' + cls + '"' + clickAttr + '><div class="cal-day">' + d + '</div>' + miniTag + '</div>';
+      } else {
+        var topHtml = '<div class="cal-top-full"><span class="cal-day">' + d + '</span>' + (cnt > 0 ? ('<span class="cal-badge-cnt">×' + cnt + '</span>') : '') + '</div>';
+        var heroHtml = '';
+        if (cnt > 0) {
+          var gKeys = Object.keys(dayGCnt).sort(function(a, b) { return dayGCnt[b] - dayGCnt[a]; });
+          var heroG = games.find(function(x) { return String(x.id) === String(gKeys[0]); });
+          var extraG = gKeys.length > 1 ? ('<span class="cal-hero-more">+' + (gKeys.length - 1) + '</span>') : '';
+          heroHtml = '<div class="cal-hero-full"><span class="cal-hero-ic">' + esc(gameIcon(heroG)) + '</span>' + extraG + '</div>';
+        }
+        cellsHtml += '<div class="' + cls + '"' + clickAttr + '>' + topHtml + heroHtml + '</div>';
+      }
+    }
+
+    var sumTxt = monthMatchesCnt > 0 ? ('Игровых дней: ' + monthDaysCnt + ' • Партий: ' + monthMatchesCnt) : 'В этом месяце партий не было';
+    var headHtml = '<div class="cal-head">' +
+      '<button type="button" class="small" onclick="shiftCalMonth(-1)">&larr;</button>' +
+      '<div style="text-align:center;cursor:pointer;" onclick="calAutoPositioned=false;calSelectedDay=\'\';renderHist(true);" title="К последней игре"><b>' + mNames[calMonth] + ' ' + calYear + '</b><div class="hint">' + sumTxt + '</div></div>' +
+      '<button type="button" class="small" onclick="shiftCalMonth(1)">&rarr;</button>' +
+    '</div>' +
+    '<div class="cal-wdays"><div>Пн</div><div>Вт</div><div>Ср</div><div>Чт</div><div>Пт</div><div>Сб</div><div>Вс</div></div>';
+
+    if (!hasDaySelected) {
+      var sumBlocks = '';
+      if (monthMatchesCnt > 0) {
+        var topGId = Object.keys(mGameCnt).sort(function(a, b) { return mGameCnt[b] - mGameCnt[a]; })[0];
+        var topGObj = games.find(function(x) { return String(x.id) === String(topGId); });
+        var topWId = Object.keys(mWinCnt).sort(function(a, b) { return mWinCnt[b] - mWinCnt[a]; })[0];
+        var topWObj = topWId ? players.find(function(x) { return String(x.id) === String(topWId); }) : null;
+        var bdParts = bestDayStr.split('-');
+        var bdLabel = bestDayStr ? new Date(Date.UTC(Number(bdParts[0]), Number(bdParts[1]) - 1, Number(bdParts[2]))).toLocaleDateString('ru-RU', { timeZone: 'UTC', day: 'numeric', month: 'short' }) : '—';
+        var wCnt = topWId ? mWinCnt[topWId] : 0;
+        var wWord = (wCnt % 10 === 1 && wCnt % 100 !== 11) ? 'победа' : ((wCnt % 10 >= 2 && wCnt % 10 <= 4 && (wCnt % 100 < 10 || wCnt % 100 >= 20)) ? 'победы' : 'побед');
+        var uniqGTotal = Object.keys(mGameCnt).length;
+        var sWord = (maxSeatCnt % 10 === 1 && maxSeatCnt % 100 !== 11) ? 'игрок' : ((maxSeatCnt % 10 >= 2 && maxSeatCnt % 10 <= 4 && (maxSeatCnt % 100 < 10 || maxSeatCnt % 100 >= 20)) ? 'игрока' : 'игроков');
+        var coopTileVal = (coopW + coopL) > 0 ? ('🏆 ' + coopW + ' : ' + coopL + ' 💀') : 'Не играли';
+        var coopTileSub = (coopW + coopL) > 0 ? pluralGames(coopW + coopL) : 'кооператив';
+        sumBlocks = '<div class="cal-sum-grid">' +
+          '<div class="cal-sum-tile"><div class="hint">&#128293; Игра</div><div style="font-weight:700;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px;">' + (topGObj ? esc(gameLabel(topGObj)) : '—') + '</div><div class="hint">' + (topGId ? pluralGames(mGameCnt[topGId]) : '') + '</div></div>' +
+          '<div class="cal-sum-tile"><div class="hint">&#128081; Лидер</div><div style="font-weight:700;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px;">' + (topWObj ? esc((topWObj.avatar || '🎲') + ' ' + topWObj.name) : '—') + '</div><div class="hint">' + (topWId ? (wCnt + ' ' + wWord) : '') + '</div></div>' +
+          '<div class="cal-sum-tile"><div class="hint">&#9889; Марафон</div><div style="font-weight:700;font-size:12.5px;margin-top:2px;">' + esc(bdLabel) + '</div><div class="hint">' + pluralGames(bestDayCnt) + '</div></div>' +
+          '<div class="cal-sum-tile"><div class="hint">&#127922; Разных игр</div><div style="font-weight:700;font-size:12.5px;margin-top:2px;">' + pluralGames(uniqGTotal) + '</div><div class="hint">за месяц</div></div>' +
+          '<div class="cal-sum-tile"><div class="hint">&#128101; Макс. стол</div><div style="font-weight:700;font-size:12.5px;margin-top:2px;">' + maxSeatCnt + ' ' + sWord + '</div><div class="hint">в партии</div></div>' +
+          '<div class="cal-sum-tile"><div class="hint">&#129309; Кооператив</div><div style="font-weight:700;font-size:12.5px;margin-top:2px;">' + coopTileVal + '</div><div class="hint">' + coopTileSub + '</div></div>' +
+        '</div>';
+      }
+      calBox.innerHTML = headHtml + '<div class="cal-grid full">' + cellsHtml + '</div>' + sumBlocks;
+      dayListBox.innerHTML = '';
+      return;
+    }
+
+    calBox.innerHTML = '<div class="card" style="margin-bottom:8px;">' + headHtml + '<div class="cal-grid mini">' + cellsHtml + '</div></div>';
+    var selList = byDay[calSelectedDay], dParts = calSelectedDay.split('-');
+    var titleDate = new Date(Date.UTC(Number(dParts[0]), Number(dParts[1]) - 1, Number(dParts[2]))).toLocaleDateString('ru-RU', { timeZone: 'UTC', day: 'numeric', month: 'long', year: 'numeric' });
+    dayListBox.innerHTML = '<div style="display:flex;justify-content:space-between;align-items:center;margin:4px 2px 8px;">' +
+      '<span class="hint" style="font-weight:600;">&#128197; ' + esc(titleDate) + ' (' + selList.length + ')</span>' +
+      '<button type="button" class="small" style="padding:4px 9px;font-size:12px;" onclick="selectCalDay(\'\')">&#128316; Развернуть календарь</button>' +
+    '</div>' + selList.map(function(m) { return renderMatchCard(m, staff, new Date().getFullYear()); }).join('');
   }
 
   function openViewMatch(mid) {
@@ -4964,7 +5415,14 @@
       subParts.push((g && g.win_type === 'points') ? '&#128290; Очки' : '&#127937; Победа');
     }
     if (g) subParts.push(esc(DIFF_LABELS[g.difficulty || 'medium'] || DIFF_LABELS.medium));
-    var vmExps = Array.isArray(m.expansions) ? m.expansions : [];
+    var vmExps = Array.isArray(m.expansions) ? m.expansions.slice() : [];
+    if (g && Array.isArray(g.expansions) && g.expansions.length) {
+      vmExps.sort(function(a, b) {
+        var ia = g.expansions.indexOf(a);
+        var ib = g.expansions.indexOf(b);
+        return (ia === -1 ? 999 : ia) - (ib === -1 ? 999 : ib);
+      });
+    }
     var vmExpHtml = vmExps.length ? ('<div style="margin-top:3px;">&#128230; Дополнения: <b>' + vmExps.map(esc).join(', ') + '</b></div>') : '';
     document.getElementById('vm-date').innerHTML = '<div>' + esc(dStr) + '</div><div style="margin-top:3px;">' + subParts.join(' &bull; ') + '</div>' + vmExpHtml;
 
@@ -5109,7 +5567,9 @@
     try {
       var meEd = mePlayer();
       var editorName = meEd ? meEd.name : (tg.user ? ([tg.user.first_name, tg.user.last_name].filter(Boolean).join(' ') || tg.user.username) : null);
-      var edExps = (checkState['em-players'].expansions || []).slice();
+      var rawEdExps = checkState['em-players'].expansions || [];
+      var availEdExps = getGameExpansions(g);
+      var edExps = availEdExps.filter(function(ex) { return rawEdExps.indexOf(ex) !== -1; });
       await api('matches?id=eq.' + editingMatchId, 'PATCH', {
         game_id: Number(gid),
         game_mode: mode,
@@ -5338,6 +5798,54 @@
 
     switchPlayerTab('regular');
     document.getElementById('p-modal').classList.add('open');
+  }
+
+  var tourIdx = 0, tourReturnTab = 'add';
+  var TOUR_STEPS = [
+    { tab: 'add', nav: '', title: '👑 Добро пожаловать в RBGW!', desc: 'Rating of Board Game Winners — личная летопись побед и игровых вечеров вашего клуба! Покажем за 15 секунд, как тут всё устроено, чтобы ни одна партия не потерялась.' },
+    { tab: 'add', nav: 'nav-add', title: '✍️ Записываем каждую партию', desc: 'Сыграли партию? Выбирайте игру (новую легко добавить через +), отмечайте участников и победителей, пишите о ярких моментах в заметке. После сохранения красивый отчёт с итогами сам улетит в ваш чат!' },
+    { tab: 'table', nav: 'nav-table', title: '🎲 Всё, что нужно за столом', desc: 'Больше никаких споров, кто ходит первым: кидайте d20, крутите колесо цветов, делитесь на команды, считайте очки на калькуляторе и засекайте время хода.' },
+    { tab: 'leaderboard', nav: 'nav-leaderboard', title: '📊 Главный рейтинг клуба', desc: 'Узнайте, кто настоящий чемпион вашей компании! Следите за общим зачётом, статистикой команд и кооперативов. Нажмите на любого игрока, чтобы раскрыть его подробную статистику.' },
+    { tab: 'history', nav: 'nav-history', title: '📜 Летопись и календарь', desc: 'Вспоминайте легендарные вечера в ленте партий или наглядном календаре. Фильтруйте игры по составам и датам, а клик по любой партии покажет все необходимые детали.' },
+    { tab: 'players', nav: 'nav-players', title: '🏰 Ваш клуб и трофеи', desc: 'Заглядывайте в профили игроков, чтобы увидеть их любимые и коронные игры, открытые секретные достижения и титулы чемпионов сезона, а во вкладке «Настолки» изучайте паспорта игр с рекордами.' }
+  ];
+
+  function openTour() {
+    tourReturnTab = tg.openBoard ? 'leaderboard' : 'add';
+    tourIdx = 0;
+    renderTourStep();
+    document.getElementById('tour-modal').classList.add('open');
+  }
+
+  function closeTour() {
+    try { localStorage.setItem('rbgw_tour_v1', '1'); } catch (e) {}
+    document.querySelectorAll('.nav-item').forEach(function(n) { n.classList.remove('tour-hl'); });
+    document.getElementById('tour-modal').classList.remove('open');
+    goTab(tourReturnTab);
+  }
+
+  function tourStep(delta) {
+    if (tourIdx + delta >= TOUR_STEPS.length) { closeTour(); return; }
+    tourIdx = Math.max(0, tourIdx + delta);
+    renderTourStep();
+  }
+
+  function renderTourStep() {
+    var st = TOUR_STEPS[tourIdx];
+    goTab(st.tab);
+    document.querySelectorAll('.nav-item').forEach(function(n) { n.classList.remove('tour-hl'); });
+    if (st.nav) {
+      var navEl = document.getElementById(st.nav);
+      if (navEl) navEl.classList.add('tour-hl');
+    }
+    document.getElementById('tour-step-lbl').textContent = 'Шаг ' + (tourIdx + 1) + ' из ' + TOUR_STEPS.length;
+    document.getElementById('tour-dots').innerHTML = TOUR_STEPS.map(function(_, i) {
+      return '<div class="wiz-dot' + (i <= tourIdx ? ' done' : '') + '"></div>';
+    }).join('');
+    document.getElementById('tour-title').textContent = st.title;
+    document.getElementById('tour-desc').textContent = st.desc;
+    document.getElementById('tour-back-btn').style.display = tourIdx === 0 ? 'none' : 'block';
+    document.getElementById('tour-next-btn').textContent = tourIdx === TOUR_STEPS.length - 1 ? '✅ Начать играть' : 'Далее →';
   }
 
   init();

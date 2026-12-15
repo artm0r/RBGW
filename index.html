@@ -363,11 +363,12 @@
       </select>
       <select id="board-roster" onchange="onRosterSelect('board')" style="display:none;"><option value="">Составы клуба...</option></select>
       <div class="filter-block">
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;gap:6px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;gap:4px;flex-wrap:wrap;">
           <span class="hint">Состав:</span>
           <div style="display:flex;gap:4px;">
-            <button type="button" class="small" id="board-comp-strict" onclick="setCompMode('board','strict')" style="padding:4px 8px;font-size:12px;background:var(--btn);color:#fff;border-color:var(--btn);">Только они</button>
-            <button type="button" class="small" id="board-comp-any" onclick="setCompMode('board','any')" style="padding:4px 8px;font-size:12px;">И другие</button>
+            <button type="button" class="small" id="board-comp-strict" onclick="setCompMode('board','strict')" style="padding:4px 7px;font-size:11.5px;background:var(--btn);color:#fff;border-color:var(--btn);">Только они</button>
+            <button type="button" class="small" id="board-comp-any" onclick="setCompMode('board','any')" style="padding:4px 7px;font-size:11.5px;">И другие</button>
+            <button type="button" class="small" id="board-comp-winners" onclick="setCompMode('board','winners')" style="padding:4px 7px;font-size:11.5px;">&#127942; Победили</button>
           </div>
         </div>
         <div id="board-p-chips"></div>
@@ -400,11 +401,12 @@
       </select>
       <select id="hist-roster" onchange="onRosterSelect('hist')" style="display:none;"><option value="">Составы клуба...</option></select>
       <div class="filter-block">
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;gap:6px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;gap:4px;flex-wrap:wrap;">
           <span class="hint">Состав:</span>
           <div style="display:flex;gap:4px;">
-            <button type="button" class="small" id="hist-comp-strict" onclick="setCompMode('hist','strict')" style="padding:4px 8px;font-size:12px;background:var(--btn);color:#fff;border-color:var(--btn);">Только они</button>
-            <button type="button" class="small" id="hist-comp-any" onclick="setCompMode('hist','any')" style="padding:4px 8px;font-size:12px;">И другие</button>
+            <button type="button" class="small" id="hist-comp-strict" onclick="setCompMode('hist','strict')" style="padding:4px 7px;font-size:11.5px;background:var(--btn);color:#fff;border-color:var(--btn);">Только они</button>
+            <button type="button" class="small" id="hist-comp-any" onclick="setCompMode('hist','any')" style="padding:4px 7px;font-size:11.5px;">И другие</button>
+            <button type="button" class="small" id="hist-comp-winners" onclick="setCompMode('hist','winners')" style="padding:4px 7px;font-size:11.5px;">&#127942; Победили</button>
           </div>
         </div>
         <div id="hist-p-chips"></div>
@@ -1035,10 +1037,10 @@
         compMode.board = 'strict';
         var bStrict = document.getElementById('board-comp-strict');
         var bAny = document.getElementById('board-comp-any');
-        if (bStrict && bAny) {
-          bStrict.style.cssText = 'padding:4px 8px;font-size:12px;background:var(--btn);color:#fff;border-color:var(--btn);';
-          bAny.style.cssText = 'padding:4px 8px;font-size:12px;';
-        }
+        var bWin = document.getElementById('board-comp-winners');
+        if (bStrict) bStrict.style.cssText = 'padding:4px 7px;font-size:11.5px;background:var(--btn);color:#fff;border-color:var(--btn);';
+        if (bAny) bAny.style.cssText = 'padding:4px 7px;font-size:11.5px;';
+        if (bWin) bWin.style.cssText = 'padding:4px 7px;font-size:11.5px;';
       }
     }
   }
@@ -1695,10 +1697,51 @@
       var expPills = exps.map(function(ex) {
         return '<span class="vg-pill">' + esc(ex) + '</span>';
       }).join('');
-      extraBoxes.push('<div class="vg-box" style="margin-bottom:0;">' +
+      extraBoxes.push('<div class="vg-box">' +
         '<div class="hint" style="margin-bottom:6px;">&#128230; Дополнения (' + exps.length + ')</div>' +
         '<div>' + expPills + '</div>' +
       '</div>');
+    }
+
+    if (g.win_type === 'points' && g.track_record !== false && gm.length > 0) {
+      var pScoreMap = {};
+      gm.forEach(function(m) {
+        if ((m.game_mode || 'ffa') === 'coop') return;
+        parts.filter(function(x) { return x.match_id === m.id && x.score != null; }).forEach(function(x) {
+          var sc = Number(x.score);
+          if (isNaN(sc)) return;
+          if (!pScoreMap[x.player_id]) pScoreMap[x.player_id] = { pid: x.player_id, max: -Infinity, sum: 0, cnt: 0 };
+          if (sc > pScoreMap[x.player_id].max) pScoreMap[x.player_id].max = sc;
+          pScoreMap[x.player_id].sum += sc;
+          pScoreMap[x.player_id].cnt++;
+        });
+      });
+
+      var pScoreList = Object.keys(pScoreMap).map(function(k) {
+        var r = pScoreMap[k];
+        r.avg = r.cnt ? Math.round((r.sum / r.cnt) * 10) / 10 : 0;
+        return r;
+      }).sort(function(a, b) { return b.max - a.max || b.avg - a.avg; });
+
+      if (pScoreList.length > 0) {
+        var scoreRowsHtml = pScoreList.map(function(r, idx) {
+          var pl = players.find(function(x) { return x.id === r.pid; });
+          var pName = pl ? esc((pl.avatar || '🎲') + ' ' + pl.name) : 'Игрок';
+          var med = idx === 0 ? '&#129351; ' : (idx === 1 ? '&#129352; ' : (idx === 2 ? '&#129353; ' : ('#' + (idx + 1) + ' ')));
+          return '<div class="coop-p-item" style="display:flex;justify-content:space-between;align-items:center;margin-bottom:5px;padding:7px 9px;">' +
+            '<span style="min-width:0;padding-right:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"><b>' + med + pName + '</b></span>' +
+            '<span style="flex-shrink:0;font-size:12.5px;font-variant-numeric:tabular-nums;">&#127942; <b>' + r.max + '</b> <span class="hint">&bull; &empty; ' + r.avg + '</span></span>' +
+          '</div>';
+        }).join('');
+
+        extraBoxes.push('<div class="vg-box" style="margin-bottom:0;">' +
+          '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">' +
+            '<span class="hint">&#128202; Очки игроков</span>' +
+            '<span class="hint">&#127942; макс. &bull; &empty; сред.</span>' +
+          '</div>' +
+          '<div>' + scoreRowsHtml + '</div>' +
+        '</div>');
+      }
     }
 
     document.getElementById('vg-body').innerHTML = gridHtml + extraBoxes.join('');
@@ -2029,11 +2072,42 @@
         expansions: cleanExps
       };
       if (gwState.editId) {
+        var oldGameObj = games.find(function(x) { return x.id === gwState.editId; });
+        var oldExpsList = getGameExpansions(oldGameObj);
+        var renameMap = {};
+        var maxLen = Math.min(oldExpsList.length, gwState.expansions.length);
+        for (var rIdx = 0; rIdx < maxLen; rIdx++) {
+          var oldNm = String(oldExpsList[rIdx] || '').trim();
+          var newNm = String(gwState.expansions[rIdx] || '').trim();
+          if (oldNm && newNm && oldNm !== newNm && !oldExpsList.some(function(x, j) { return j !== rIdx && x === newNm; })) {
+            renameMap[oldNm] = newNm;
+          }
+        }
+
         var updRows = await api('games?id=eq.' + gwState.editId, 'PATCH', payload);
         if (updRows && updRows.length) {
           var idx = games.findIndex(function(x) { return x.id === gwState.editId; });
           if (idx !== -1) games[idx] = updRows[0];
         }
+
+        if (Object.keys(renameMap).length > 0) {
+          var affectedMatches = matches.filter(function(m) {
+            return m.game_id === gwState.editId && Array.isArray(m.expansions) && m.expansions.some(function(ex) { return Boolean(renameMap[ex]); });
+          });
+          for (var mIdx = 0; mIdx < affectedMatches.length; mIdx++) {
+            var mRec = affectedMatches[mIdx];
+            var nextMatchExps = [];
+            mRec.expansions.forEach(function(ex) {
+              var mapped = renameMap[ex] || ex;
+              if (nextMatchExps.indexOf(mapped) === -1) nextMatchExps.push(mapped);
+            });
+            try {
+              await api('matches?id=eq.' + mRec.id, 'PATCH', { expansions: nextMatchExps });
+              mRec.expansions = nextMatchExps;
+            } catch (ePatch) {}
+          }
+        }
+
         games.sort(function(a, b) { return String(a.name || '').localeCompare(String(b.name || ''), 'ru'); });
         closeGameWizard();
         var mg = document.getElementById('match-game');
@@ -4398,12 +4472,12 @@
     compMode[scope] = mode;
     var bStrict = document.getElementById(scope + '-comp-strict');
     var bAny = document.getElementById(scope + '-comp-any');
-    var activeStyle = 'padding:4px 8px;font-size:12px;background:var(--btn);color:#fff;border-color:var(--btn);';
-    var normalStyle = 'padding:4px 8px;font-size:12px;';
-    if (bStrict && bAny) {
-      bStrict.style.cssText = mode === 'strict' ? activeStyle : normalStyle;
-      bAny.style.cssText = mode === 'any' ? activeStyle : normalStyle;
-    }
+    var bWin = document.getElementById(scope + '-comp-winners');
+    var activeStyle = 'padding:4px 7px;font-size:11.5px;background:var(--btn);color:#fff;border-color:var(--btn);';
+    var normalStyle = 'padding:4px 7px;font-size:11.5px;';
+    if (bStrict) bStrict.style.cssText = mode === 'strict' ? activeStyle : normalStyle;
+    if (bAny) bAny.style.cssText = mode === 'any' ? activeStyle : normalStyle;
+    if (bWin) bWin.style.cssText = mode === 'winners' ? activeStyle : normalStyle;
     if (scope === 'board') renderBoard(); else renderHist();
   }
 
@@ -4466,7 +4540,12 @@
 
   function matchPlayersFilter(mId, selArr, mode) {
     if (!selArr.length) return true;
-    var mPlayers = parts.filter(function(mp) { return mp.match_id === mId; }).map(function(mp) { return mp.player_id; });
+    var mParts = parts.filter(function(mp) { return mp.match_id === mId; });
+    if (mode === 'winners') {
+      var winIds = mParts.filter(function(mp) { return mp.is_winner; }).map(function(mp) { return mp.player_id; });
+      return selArr.every(function(pid) { return winIds.indexOf(pid) !== -1; });
+    }
+    var mPlayers = mParts.map(function(mp) { return mp.player_id; });
     var hasAllSelected = selArr.every(function(pid) { return mPlayers.indexOf(pid) !== -1; });
     if (mode === 'any') return hasAllSelected;
     return mPlayers.length === selArr.length && hasAllSelected;
@@ -4810,6 +4889,7 @@
       var byDiff = { easy: { p: 0, w: 0, pts: 0 }, medium: { p: 0, w: 0, pts: 0 }, hard: { p: 0, w: 0, pts: 0 } };
       var byMode = { ffa: { p: 0, w: 0 }, teams: { p: 0, w: 0 } };
       var byType = { points: { p: 0, w: 0 }, win_loss: { p: 0, w: 0 } };
+      var scMax = -Infinity, scSum = 0, scCnt = 0;
 
       pp.forEach(function(mp) {
         var m = matchMap[mp.match_id];
@@ -4822,6 +4902,15 @@
         if (byDiff[diff]) byDiff[diff].p++;
         if (byMode[mMode]) byMode[mMode].p++;
         if (byType[wType]) byType[wType].p++;
+
+        if (gObj && gObj.win_type === 'points' && gObj.track_record !== false && mp.score != null) {
+          var numSc = Number(mp.score);
+          if (!isNaN(numSc)) {
+            if (numSc > scMax) scMax = numSc;
+            scSum += numSc;
+            scCnt++;
+          }
+        }
 
         if (mp.is_winner) {
           w++;
@@ -4842,7 +4931,8 @@
         wr: pp.length ? Math.round((w / pp.length) * 100) : 0,
         byDiff: byDiff,
         byMode: byMode,
-        byType: byType
+        byType: byType,
+        scStat: scCnt > 0 ? { max: scMax, avg: Math.round((scSum / scCnt) * 10) / 10 } : null
       };
     }).sort(function(a, b) {
       var diff = 0;
@@ -4897,7 +4987,16 @@
           ].filter(Boolean).join('');
 
           var blocks = [];
-          if (diffRows) blocks.push('<div class="hint" style="font-weight:600;">По сложности:</div>' + diffRows);
+          if (gf !== 'all' && s.scStat) {
+            blocks.push('<div class="hint" style="font-weight:600;">По очкам в этой игре:</div>' +
+              '<div class="coop-p-item" style="padding:6px 9px;">' +
+                '<div class="coop-p-top" style="margin-bottom:0;font-size:12.5px;">' +
+                  '<span>&#127942; Рекорд: <b>' + s.scStat.max + '</b></span>' +
+                  '<span>&empty; Среднее: <b>' + s.scStat.avg + '</b></span>' +
+                '</div>' +
+              '</div>');
+          }
+          if (diffRows) blocks.push('<div class="hint" style="font-weight:600;' + (blocks.length ? 'margin-top:2px;' : '') + '">По сложности:</div>' + diffRows);
           if (modeRows) blocks.push('<div class="hint" style="font-weight:600;margin-top:2px;">По режиму:</div>' + modeRows);
           if (typeRows) blocks.push('<div class="hint" style="font-weight:600;margin-top:2px;">По типу подсчёта:</div>' + typeRows);
 

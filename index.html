@@ -165,6 +165,7 @@
     .vg-stat.gold { border-color: #eab308; background: rgba(234, 179, 8, 0.09); }
     .vg-box { background: var(--bg); border-radius: 12px; padding: 10px; border: 1px solid var(--brd); margin-bottom: 8px; }
     .vg-pill { display: inline-block; background: var(--sec); border: 1px solid var(--brd); border-radius: 8px; padding: 4px 8px; font-size: 12px; font-weight: 600; margin: 0 5px 5px 0; }
+    .vg-sc-cols { display: grid; grid-template-columns: 44px 44px 44px; gap: 4px; flex-shrink: 0; text-align: right; font-variant-numeric: tabular-nums; }
   </style>
 
 </head>
@@ -1710,8 +1711,9 @@
         parts.filter(function(x) { return x.match_id === m.id && x.score != null; }).forEach(function(x) {
           var sc = Number(x.score);
           if (isNaN(sc)) return;
-          if (!pScoreMap[x.player_id]) pScoreMap[x.player_id] = { pid: x.player_id, max: -Infinity, sum: 0, cnt: 0 };
+          if (!pScoreMap[x.player_id]) pScoreMap[x.player_id] = { pid: x.player_id, max: -Infinity, min: Infinity, sum: 0, cnt: 0 };
           if (sc > pScoreMap[x.player_id].max) pScoreMap[x.player_id].max = sc;
+          if (sc < pScoreMap[x.player_id].min) pScoreMap[x.player_id].min = sc;
           pScoreMap[x.player_id].sum += sc;
           pScoreMap[x.player_id].cnt++;
         });
@@ -1719,7 +1721,7 @@
 
       var pScoreList = Object.keys(pScoreMap).map(function(k) {
         var r = pScoreMap[k];
-        r.avg = r.cnt ? Math.round((r.sum / r.cnt) * 10) / 10 : 0;
+        r.avg = r.cnt ? Math.round(r.sum / r.cnt) : 0;
         return r;
       }).sort(function(a, b) { return b.max - a.max || b.avg - a.avg; });
 
@@ -1727,17 +1729,25 @@
         var scoreRowsHtml = pScoreList.map(function(r, idx) {
           var pl = players.find(function(x) { return x.id === r.pid; });
           var pName = pl ? esc((pl.avatar || '🎲') + ' ' + pl.name) : 'Игрок';
-          var med = idx === 0 ? '&#129351; ' : (idx === 1 ? '&#129352; ' : (idx === 2 ? '&#129353; ' : ('#' + (idx + 1) + ' ')));
-          return '<div class="coop-p-item" style="display:flex;justify-content:space-between;align-items:center;margin-bottom:5px;padding:7px 9px;">' +
-            '<span style="min-width:0;padding-right:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"><b>' + med + pName + '</b></span>' +
-            '<span style="flex-shrink:0;font-size:12.5px;font-variant-numeric:tabular-nums;">&#127942; <b>' + r.max + '</b> <span class="hint">&bull; &empty; ' + r.avg + '</span></span>' +
+          var med = placeMedal(idx + 1) + ' ';
+          return '<div class="coop-p-item" style="display:flex;justify-content:space-between;align-items:center;margin-bottom:5px;padding:7px 9px;gap:6px;">' +
+            '<span style="min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"><b>' + med + pName + '</b></span>' +
+            '<div class="vg-sc-cols" style="font-size:12.5px;">' +
+              '<b>' + r.max + '</b>' +
+              '<span class="hint">' + r.avg + '</span>' +
+              '<span class="hint">' + r.min + '</span>' +
+            '</div>' +
           '</div>';
         }).join('');
 
         extraBoxes.push('<div class="vg-box" style="margin-bottom:0;">' +
-          '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">' +
+          '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;padding:0 9px 0 0;">' +
             '<span class="hint">&#128202; Очки игроков</span>' +
-            '<span class="hint">&#127942; макс. &bull; &empty; сред.</span>' +
+            '<div class="vg-sc-cols hint" style="font-size:11.5px;">' +
+              '<span>&#127942;</span>' +
+              '<span>&empty;</span>' +
+              '<span>&#128128;</span>' +
+            '</div>' +
           '</div>' +
           '<div>' + scoreRowsHtml + '</div>' +
         '</div>');
@@ -4538,17 +4548,42 @@
     setCompMode('board', 'strict');
   }
 
+  var _partsCacheRef = null, _partsByMatchCache = {};
+  function getPartsByMatchMap() {
+    if (_partsCacheRef === parts) return _partsByMatchCache;
+    var map = {};
+    for (var i = 0; i < parts.length; i++) {
+      var mp = parts[i];
+      if (!map[mp.match_id]) map[mp.match_id] = [];
+      map[mp.match_id].push(mp);
+    }
+    _partsCacheRef = parts;
+    _partsByMatchCache = map;
+    return map;
+  }
+
   function matchPlayersFilter(mId, selArr, mode) {
     if (!selArr.length) return true;
-    var mParts = parts.filter(function(mp) { return mp.match_id === mId; });
+    var mParts = getPartsByMatchMap()[mId] || [];
     if (mode === 'winners') {
-      var winIds = mParts.filter(function(mp) { return mp.is_winner; }).map(function(mp) { return mp.player_id; });
-      return selArr.every(function(pid) { return winIds.indexOf(pid) !== -1; });
+      for (var i = 0; i < selArr.length; i++) {
+        var pid = selArr[i], won = false;
+        for (var j = 0; j < mParts.length; j++) {
+          if (mParts[j].player_id === pid && mParts[j].is_winner) { won = true; break; }
+        }
+        if (!won) return false;
+      }
+      return true;
     }
-    var mPlayers = mParts.map(function(mp) { return mp.player_id; });
-    var hasAllSelected = selArr.every(function(pid) { return mPlayers.indexOf(pid) !== -1; });
-    if (mode === 'any') return hasAllSelected;
-    return mPlayers.length === selArr.length && hasAllSelected;
+    if (mode !== 'any' && mParts.length !== selArr.length) return false;
+    for (var k = 0; k < selArr.length; k++) {
+      var targetPid = selArr[k], found = false;
+      for (var m = 0; m < mParts.length; m++) {
+        if (mParts[m].player_id === targetPid) { found = true; break; }
+      }
+      if (!found) return false;
+    }
+    return true;
   }
 
   function matchDiffFilter(gId, df) {
@@ -4889,7 +4924,7 @@
       var byDiff = { easy: { p: 0, w: 0, pts: 0 }, medium: { p: 0, w: 0, pts: 0 }, hard: { p: 0, w: 0, pts: 0 } };
       var byMode = { ffa: { p: 0, w: 0 }, teams: { p: 0, w: 0 } };
       var byType = { points: { p: 0, w: 0 }, win_loss: { p: 0, w: 0 } };
-      var scMax = -Infinity, scSum = 0, scCnt = 0;
+      var scMax = -Infinity, scMin = Infinity, scSum = 0, scCnt = 0;
 
       pp.forEach(function(mp) {
         var m = matchMap[mp.match_id];
@@ -4907,6 +4942,7 @@
           var numSc = Number(mp.score);
           if (!isNaN(numSc)) {
             if (numSc > scMax) scMax = numSc;
+            if (numSc < scMin) scMin = numSc;
             scSum += numSc;
             scCnt++;
           }
@@ -4932,7 +4968,7 @@
         byDiff: byDiff,
         byMode: byMode,
         byType: byType,
-        scStat: scCnt > 0 ? { max: scMax, avg: Math.round((scSum / scCnt) * 10) / 10 } : null
+        scStat: scCnt > 0 ? { max: scMax, avg: Math.round(scSum / scCnt), min: scMin } : null
       };
     }).sort(function(a, b) {
       var diff = 0;
@@ -4991,8 +5027,17 @@
             blocks.push('<div class="hint" style="font-weight:600;">По очкам в этой игре:</div>' +
               '<div class="coop-p-item" style="padding:6px 9px;">' +
                 '<div class="coop-p-top" style="margin-bottom:0;font-size:12.5px;">' +
-                  '<span>&#127942; Рекорд: <b>' + s.scStat.max + '</b></span>' +
-                  '<span>&empty; Среднее: <b>' + s.scStat.avg + '</b></span>' +
+                  '<span>&#127942; Рекорд</span><b>' + s.scStat.max + '</b>' +
+                '</div>' +
+              '</div>' +
+              '<div class="coop-p-item" style="padding:6px 9px;">' +
+                '<div class="coop-p-top" style="margin-bottom:0;font-size:12.5px;">' +
+                  '<span>&empty; Среднее</span><b>' + s.scStat.avg + '</b>' +
+                '</div>' +
+              '</div>' +
+              '<div class="coop-p-item" style="padding:6px 9px;">' +
+                '<div class="coop-p-top" style="margin-bottom:0;font-size:12.5px;">' +
+                  '<span>&#128128; Худший</span><b>' + s.scStat.min + '</b>' +
                 '</div>' +
               '</div>');
           }

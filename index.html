@@ -716,7 +716,8 @@
         <button type="button" class="small" onclick="closePlayersManageModal()">X</button>
       </div>
 
-      <button type="button" class="small" style="width:100%;padding:10px;font-weight:600;margin-bottom:10px;" onclick="copyRoomInviteLink()">&#128279; Скопировать актуальную ссылку для чата</button>
+      <button type="button" class="small" style="width:100%;padding:10px;font-weight:600;margin-bottom:8px;" onclick="copyRoomInviteLink()">&#128279; Скопировать актуальную ссылку для чата</button>
+      <button type="button" class="small" style="width:100%;padding:10px;font-weight:600;margin-bottom:10px;" onclick="closePlayersManageModal();openTour();">&#127891; Повторить обучение</button>
 
       <div class="card" id="manage-pass-card" style="padding:10px;display:none;">
         <div style="font-size:13px;font-weight:600;margin-bottom:6px;">&#128273; Гостевой код</div>
@@ -1057,7 +1058,9 @@
     await reload();
     if (tg.openBoard) goTab('leaderboard');
     checkAchs(true);
-    openTour();
+    var tourSeen = false;
+    try { tourSeen = localStorage.getItem('rbgw_tour_v1') === '1'; } catch (e) {}
+    if (!tourSeen) openTour();
   }
 
   function openPlayersManageModal() {
@@ -5799,12 +5802,12 @@
 
   var tourIdx = 0, tourReturnTab = 'add';
   var TOUR_STEPS = [
-    { tab: 'add', nav: '', title: '👋 Добро пожаловать в RBGW!', desc: 'Это общий трекер настольных игр вашего чата. Давайте за 15 секунд покажем, как здесь всё устроено.' },
-    { tab: 'add', nav: 'nav-add', title: '✍️ Запись партии', desc: 'Выберите настолку (или добавьте новую через кнопку +), отметьте игроков и победителей. После сохранения отчёт автоматически улетит в ваш групповой чат.' },
-    { tab: 'table', nav: 'nav-table', title: '🎲 Помощник за столом', desc: 'Всё для самой игры: бросок кубика d20 на первый ход, колесо цветов, деление на команды, арена выбывания, калькулятор очков и таймер.' },
-    { tab: 'leaderboard', nav: 'nav-leaderboard', title: '📊 Турнирная таблица', desc: 'Рейтинг клуба, статистика команд и кооперативов с фильтрами по сезонам и играм. Нажмите на любого игрока, чтобы увидеть его подробную статистику.' },
-    { tab: 'history', nav: 'nav-history', title: '📜 История и календарь', desc: 'Лента всех сыгранных партий и наглядный календарь игровых дней. Нажмите на любую партию, чтобы посмотреть детали или заметки.' },
-    { tab: 'players', nav: 'nav-players', title: '🏰 Клуб и достижения', desc: 'Профили игроков с 22 достижениями и паспорта всех настолок с рекордами. В кнопке «Управление» можно настроить составы клуба и ссылку для чата.' }
+    { tab: 'add', nav: '', title: '👑 Добро пожаловать в RBGW!', desc: 'Rating of Board Game Winners — личная летопись побед и игровых вечеров вашего клуба! Покажем за 15 секунд, как тут всё устроено, чтобы ни одна партия не потерялась.' },
+    { tab: 'add', nav: 'nav-add', title: '✍️ Записываем каждую партию', desc: 'Сыграли партию? Выбирайте игру (новую легко добавить через +), отмечайте участников и победителей, пишите о ярких моментах в заметке. После сохранения красивый отчёт с итогами сам улетит в ваш чат!' },
+    { tab: 'table', nav: 'nav-table', title: '🎲 Всё, что нужно за столом', desc: 'Больше никаких споров, кто ходит первым: кидайте d20, крутите колесо цветов, делитесь на команды, считайте очки на калькуляторе и засекайте время хода.' },
+    { tab: 'leaderboard', nav: 'nav-leaderboard', title: '📊 Главный рейтинг клуба', desc: 'Узнайте, кто настоящий чемпион вашей компании! Следите за общим зачётом, статистикой команд и кооперативов. Нажмите на любого игрока, чтобы раскрыть его подробную статистику.' },
+    { tab: 'history', nav: 'nav-history', title: '📜 Летопись и календарь', desc: 'Вспоминайте легендарные вечера в ленте партий или наглядном календаре. Фильтруйте игры по составам и датам, а клик по любой партии покажет все необходимые детали.' },
+    { tab: 'players', nav: 'nav-players', title: '🏰 Ваш клуб и трофеи', desc: 'Заглядывайте в профили игроков, чтобы увидеть их любимые и коронные игры, открытые секретные достижения и титулы чемпионов сезона, а во вкладке «Настолки» изучайте паспорта игр с рекордами.' }
   ];
 
   function openTour() {
@@ -5815,6 +5818,7 @@
   }
 
   function closeTour() {
+    try { localStorage.setItem('rbgw_tour_v1', '1'); } catch (e) {}
     document.querySelectorAll('.nav-item').forEach(function(n) { n.classList.remove('tour-hl'); });
     document.getElementById('tour-modal').classList.remove('open');
     goTab(tourReturnTab);

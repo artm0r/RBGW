@@ -1643,7 +1643,10 @@
   }
 
   function getGameCharacters(g) {
-    return (g && g.has_characters && Array.isArray(g.characters)) ? g.characters : [];
+    if (!g || !g.has_characters || !Array.isArray(g.characters)) return [];
+    return g.characters.slice().sort(function(a, b) {
+      return String(a || '').localeCompare(String(b || ''), 'ru');
+    });
   }
 
   function getGameTeamMeta(g, tNum) {
@@ -2428,6 +2431,7 @@
             cleanChars.push(s);
           }
         });
+        cleanChars.sort(function(a, b) { return a.localeCompare(b, 'ru'); });
       }
       var payload = {
         name: gwState.name.trim(),
@@ -2655,12 +2659,15 @@
     }).join('');
 
     var spinBtn = document.getElementById('cd-spin-btn');
-    spinBtn.disabled = cdSpinning || availCnt < pool.length;
+    spinBtn.disabled = cdSpinning;
     spinBtn.textContent = cdSpinning ? 'Раздаём...' : (Object.keys(cdAssigned).length ? '🎲 Перераздать всем' : '🎲 Раздать персонажей');
 
     var hasRes = Object.keys(cdAssigned).length > 0;
+    var emptyMsg = availCnt < pool.length
+      ? ('<p class="hint" style="text-align:center;padding:6px 0;color:#ef4444;font-weight:600;">Не хватает персонажей: доступно ' + availCnt + ', а игроков ' + pool.length + '</p>')
+      : '<p class="hint" style="text-align:center;padding:6px 0;">Исключите ненужных персонажей и нажмите кнопку выше</p>';
     document.getElementById('cd-result-list').innerHTML = !hasRes
-      ? '<p class="hint" style="text-align:center;padding:6px 0;">Исключите ненужных персонажей и нажмите кнопку выше</p>'
+      ? emptyMsg
       : pool.map(function(p) {
           var ch = cdAssigned[p.id] || '—';
           var reBtn = !isAnim ? ('<button type="button" class="small" style="padding:4px 8px;" onclick="rerollSingleChar(' + p.id + ')" title="Перетянуть персонажа">&#128260;</button>') : '';
@@ -3670,7 +3677,9 @@
     var list = getGameCharacters(g);
     var found = list.find(function(x) { return x.toLowerCase() === q.toLowerCase(); });
     if (found) { pickCharValue(found); return; }
-    var nextChars = list.concat([q]);
+    var nextChars = list.concat([q]).sort(function(a, b) {
+      return String(a || '').localeCompare(String(b || ''), 'ru');
+    });
     g.characters = nextChars;
     pickCharValue(q);
     try { await api('games?id=eq.' + g.id, 'PATCH', { characters: nextChars }); } catch (e) {}

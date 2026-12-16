@@ -2278,7 +2278,8 @@
     }
 
     var hasTeams = allModes.indexOf('teams') !== -1;
-    var cleanTNames = gwState.teamNames.map(function(s) { return String(s || '').trim(); });
+    var maxSlots = gwState.teamCount > 0 ? gwState.teamCount : 4;
+    var cleanTNames = gwState.teamNames.slice(0, maxSlots).map(function(s) { return String(s || '').trim(); });
     var hasAnyTName = cleanTNames.some(Boolean);
     var teamCfg = (hasTeams && (gwState.teamCount > 0 || hasAnyTName))
       ? { count: gwState.teamCount, names: hasAnyTName ? cleanTNames : [] }

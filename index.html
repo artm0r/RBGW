@@ -212,6 +212,10 @@
     .char-opt { display: flex; align-items: center; justify-content: space-between; padding: 10px 12px; border-radius: 10px; background: var(--sec); margin-bottom: 6px; cursor: pointer; border: 1.5px solid transparent; }
     .char-opt.sel { border-color: #a855f7; background: rgba(168, 85, 247, 0.12); font-weight: 700; }
     .char-opt.used { opacity: 0.55; }
+    .game-card { background: var(--sec); border-radius: 12px; margin-bottom: 8px; overflow: hidden; }
+    .game-card-top { display: flex; align-items: center; justify-content: space-between; padding: 10px 12px; cursor: pointer; }
+    .game-card-foot { display: flex; align-items: center; justify-content: space-between; padding: 7px 12px; border-top: 1px solid var(--brd); background: rgba(128,128,128,0.04); font-size: 12px; font-weight: 600; color: var(--btn); cursor: pointer; }
+    .game-card-foot:active { background: rgba(59, 130, 246, 0.12); }
   </style>
 
 </head>
@@ -603,6 +607,16 @@
       </div>
       <div id="vg-sub" class="hint" style="margin-bottom:10px;"></div>
       <div id="vg-body"></div>
+    </div>
+  </div>
+
+  <div id="game-stats-modal" class="modal" onclick="if(event.target===this)this.classList.remove('open')">
+    <div class="modal-box">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+        <h3 id="gs-title" style="margin:0;"></h3>
+        <button type="button" class="small" onclick="document.getElementById('game-stats-modal').classList.remove('open')">X</button>
+      </div>
+      <div id="gs-body"></div>
     </div>
   </div>
 
@@ -1660,13 +1674,24 @@
       var charTxt = g.has_characters ? ' &bull; Персонажи' : '';
       var exps = getGameExpansions(g);
       var expTxt = exps.length ? (' &bull; Допов: ' + exps.length) : '';
+      var hasPtsStat = g.win_type === 'points' && g.track_record !== false;
+      var hasCharStat = Boolean(g.has_characters);
+      var footParts = [];
+      if (hasCharStat) footParts.push('&#127917; Рейтинг персонажей');
+      if (hasPtsStat) footParts.push('&#128202; Очки игроков');
+      var footHtml = footParts.length
+        ? ('<div class="game-card-foot" onclick="openGameStats(' + g.id + ')"><span>' + footParts.join(' &bull; ') + '</span><span>&rarr;</span></div>')
+        : '';
       var btns = staff ? ('<div style="display:flex;gap:6px;flex-shrink:0;" onclick="event.stopPropagation()"><button type="button" class="small" onclick="openGameWizard(' + g.id + ')">&#9999;&#65039;</button><button type="button" class="small" style="color:red;" onclick="deleteGame(' + g.id + ')">&#128465;</button></div>') : '';
-      return '<div class="row" style="cursor:pointer;" onclick="openViewGame(' + g.id + ')">' +
-        '<div style="min-width:0;padding-right:8px;">' +
-          '<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;"><b>' + esc(gameIcon(g)) + ' ' + esc(g.name) + '</b><span class="hint">(' + pluralGames(cnt) + ')</span></div>' +
-          '<div class="hint" style="margin-top:2px;">' + dl + typeTxt + ' &bull; ' + modesTxt + specTxt + charTxt + expTxt + '</div>' +
+      return '<div class="game-card">' +
+        '<div class="game-card-top" onclick="openViewGame(' + g.id + ')">' +
+          '<div style="min-width:0;padding-right:8px;">' +
+            '<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;"><b>' + esc(gameIcon(g)) + ' ' + esc(g.name) + '</b><span class="hint">(' + pluralGames(cnt) + ')</span></div>' +
+            '<div class="hint" style="margin-top:2px;">' + dl + typeTxt + ' &bull; ' + modesTxt + specTxt + charTxt + expTxt + '</div>' +
+          '</div>' +
+          btns +
         '</div>' +
-        btns +
+        footHtml +
       '</div>';
     }).join('');
   }
@@ -1859,57 +1884,24 @@
       '</div>');
     }
 
-    if (g.win_type === 'points' && g.track_record !== false && gm.length > 0) {
-      var pScoreMap = {};
-      gm.forEach(function(m) {
-        if ((m.game_mode || 'ffa') === 'coop') return;
-        parts.filter(function(x) { return x.match_id === m.id && x.score != null; }).forEach(function(x) {
-          var sc = Number(x.score);
-          if (isNaN(sc)) return;
-          if (!pScoreMap[x.player_id]) pScoreMap[x.player_id] = { pid: x.player_id, max: -Infinity, min: Infinity, sum: 0, cnt: 0 };
-          if (sc > pScoreMap[x.player_id].max) pScoreMap[x.player_id].max = sc;
-          if (sc < pScoreMap[x.player_id].min) pScoreMap[x.player_id].min = sc;
-          pScoreMap[x.player_id].sum += sc;
-          pScoreMap[x.player_id].cnt++;
-        });
-      });
-
-      var pScoreList = Object.keys(pScoreMap).map(function(k) {
-        var r = pScoreMap[k];
-        r.avg = r.cnt ? Math.round(r.sum / r.cnt) : 0;
-        return r;
-      }).sort(function(a, b) { return b.max - a.max || b.avg - a.avg; });
-
-      if (pScoreList.length > 0) {
-        var scoreRowsHtml = pScoreList.map(function(r, idx) {
-          var pl = players.find(function(x) { return x.id === r.pid; });
-          var pName = pl ? esc((pl.avatar || '🎲') + ' ' + pl.name) : 'Игрок';
-          var med = placeMedal(idx + 1) + ' ';
-          return '<div class="coop-p-item" style="display:flex;justify-content:space-between;align-items:center;margin-bottom:5px;padding:7px 9px;gap:6px;">' +
-            '<span style="min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"><b>' + med + pName + '</b></span>' +
-            '<div class="vg-sc-cols" style="font-size:12.5px;">' +
-              '<b>' + r.max + '</b>' +
-              '<span class="hint">' + r.avg + '</span>' +
-              '<span class="hint">' + r.min + '</span>' +
-            '</div>' +
-          '</div>';
-        }).join('');
-
-        extraBoxes.push('<div class="vg-box" style="margin-bottom:0;">' +
-          '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;padding:0 9px 0 0;">' +
-            '<span class="hint">&#128202; Очки игроков</span>' +
-            '<div class="vg-sc-cols hint" style="font-size:11.5px;">' +
-              '<span>&#127942;</span>' +
-              '<span>&empty;</span>' +
-              '<span>&#128128;</span>' +
-            '</div>' +
-          '</div>' +
-          '<div>' + scoreRowsHtml + '</div>' +
-        '</div>');
-      }
+    var chars = getGameCharacters(g);
+    if (chars.length) {
+      var charPills = chars.map(function(ch) { return '<span class="vg-pill">' + esc(ch) + '</span>'; }).join('');
+      extraBoxes.push('<div class="vg-box" style="margin-bottom:0;"><div class="hint" style="margin-bottom:6px;">&#127917; Персонажи (' + chars.length + ')</div><div>' + charPills + '</div></div>');
     }
 
-    if (g.has_characters && gm.length > 0) {
+    document.getElementById('vg-body').innerHTML = gridHtml + extraBoxes.join('');
+    document.getElementById('view-game-modal').classList.add('open');
+  }
+
+  function openGameStats(gid) {
+    var g = games.find(function(x) { return x.id === gid; });
+    if (!g) return;
+    var gm = matches.filter(function(m) { return m.game_id === gid; });
+    document.getElementById('gs-title').textContent = gameLabel(g);
+    var blocks = [];
+
+    if (g.has_characters) {
       var cStats = {};
       gm.forEach(function(m) {
         parts.filter(function(x) { return x.match_id === m.id && x.character; }).forEach(function(x) {
@@ -1931,22 +1923,58 @@
       if (cList.length > 0) {
         var cRowsHtml = cList.map(function(c, idx) {
           var barCol = c.wr >= 51 ? '#22c55e' : (c.wr <= 49 ? '#ef4444' : 'var(--hint)');
-          var med = placeMedal(idx + 1) + ' ';
           var topPilot = Object.keys(c.pilots).map(function(pk) { return c.pilots[pk]; }).sort(function(a, b) { return b.w - a.w || b.p - a.p; })[0];
           var pObj = topPilot ? players.find(function(x) { return x.id === topPilot.pid; }) : null;
           var pilotSub = pObj ? ('<div class="hint" style="margin-top:3px;">&#128081; ' + esc(pObj.name) + ': ' + topPilot.w + ' из ' + topPilot.p + '</div>') : '';
           return '<div class="coop-p-item" style="margin-bottom:5px;padding:7px 9px;">' +
-            '<div class="coop-p-top"><span><b>' + med + esc(c.name) + '</b></span><span><b>' + c.w + ' из ' + c.p + '</b> &bull; <b style="color:' + barCol + ';">' + c.wr + '%</b></span></div>' +
+            '<div class="coop-p-top"><span><b>' + placeMedal(idx + 1) + ' ' + esc(c.name) + '</b></span><span><b>' + c.w + ' из ' + c.p + '</b> &bull; <b style="color:' + barCol + ';">' + c.wr + '%</b></span></div>' +
             '<div class="coop-bar-bg"><div class="coop-bar-fill" style="width:' + c.wr + '%;background:' + barCol + ';"></div></div>' +
             pilotSub +
           '</div>';
         }).join('');
-        extraBoxes.push('<div class="vg-box" style="margin-bottom:0;"><div class="hint" style="margin-bottom:6px;">&#127917; Рейтинг персонажей (' + cList.length + ')</div><div>' + cRowsHtml + '</div></div>');
+        blocks.push('<div class="vg-box"><div class="hint" style="margin-bottom:6px;">&#127917; Рейтинг персонажей (' + cList.length + ')</div><div>' + cRowsHtml + '</div></div>');
+      } else {
+        blocks.push('<div class="vg-box"><div class="hint" style="text-align:center;">Партий с персонажами пока не было</div></div>');
       }
     }
 
-    document.getElementById('vg-body').innerHTML = gridHtml + extraBoxes.join('');
-    document.getElementById('view-game-modal').classList.add('open');
+    if (g.win_type === 'points' && g.track_record !== false) {
+      var pScoreMap = {};
+      gm.forEach(function(m) {
+        if ((m.game_mode || 'ffa') === 'coop') return;
+        parts.filter(function(x) { return x.match_id === m.id && x.score != null; }).forEach(function(x) {
+          var sc = Number(x.score);
+          if (isNaN(sc)) return;
+          if (!pScoreMap[x.player_id]) pScoreMap[x.player_id] = { pid: x.player_id, max: -Infinity, min: Infinity, sum: 0, cnt: 0 };
+          if (sc > pScoreMap[x.player_id].max) pScoreMap[x.player_id].max = sc;
+          if (sc < pScoreMap[x.player_id].min) pScoreMap[x.player_id].min = sc;
+          pScoreMap[x.player_id].sum += sc;
+          pScoreMap[x.player_id].cnt++;
+        });
+      });
+      var pScoreList = Object.keys(pScoreMap).map(function(k) {
+        var r = pScoreMap[k];
+        r.avg = r.cnt ? Math.round(r.sum / r.cnt) : 0;
+        return r;
+      }).sort(function(a, b) { return b.max - a.max || b.avg - a.avg; });
+
+      if (pScoreList.length > 0) {
+        var scoreRowsHtml = pScoreList.map(function(r, idx) {
+          var pl = players.find(function(x) { return x.id === r.pid; });
+          var pName = pl ? esc((pl.avatar || '🎲') + ' ' + pl.name) : 'Игрок';
+          return '<div class="coop-p-item" style="display:flex;justify-content:space-between;align-items:center;margin-bottom:5px;padding:7px 9px;gap:6px;">' +
+            '<span style="min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"><b>' + placeMedal(idx + 1) + ' ' + pName + '</b></span>' +
+            '<div class="vg-sc-cols" style="font-size:12.5px;"><b>' + r.max + '</b><span class="hint">' + r.avg + '</span><span class="hint">' + r.min + '</span></div>' +
+          '</div>';
+        }).join('');
+        blocks.push('<div class="vg-box" style="margin-bottom:0;"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;padding:0 9px 0 0;"><span class="hint">&#128202; Очки игроков</span><div class="vg-sc-cols hint" style="font-size:11.5px;"><span>&#127942;</span><span>&empty;</span><span>&#128128;</span></div></div><div>' + scoreRowsHtml + '</div></div>');
+      } else {
+        blocks.push('<div class="vg-box" style="margin-bottom:0;"><div class="hint" style="text-align:center;">Партий с подсчётом очков пока не было</div></div>');
+      }
+    }
+
+    document.getElementById('gs-body').innerHTML = blocks.join('');
+    document.getElementById('game-stats-modal').classList.add('open');
   }
 
   var gwState = {
@@ -2339,8 +2367,10 @@
           var idx = games.findIndex(function(x) { return x.id === gwState.editId; });
           if (idx !== -1) games[idx] = updRows[0];
         }
-
-        games.sort(function(a, b) { return String(a.name || '').localeCompare(String(b.name || ''), 'ru'); });
+        games.sort(function(a, b) {
+          var sa = String(a.name || '').toLowerCase(), sb = String(b.name || '').toLowerCase();
+          return sa < sb ? -1 : (sa > sb ? 1 : 0);
+        });
         closeGameWizard();
         var mg = document.getElementById('match-game');
         var prevG = mg.value;

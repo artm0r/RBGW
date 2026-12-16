@@ -146,8 +146,14 @@
     .tab-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
     .tab-head h2 { margin-bottom: 0; }
     .filter-btn.active { border-color: var(--btn); color: var(--btn); font-weight: 600; }
-    .filter-drawer { display: none; background: var(--sec); border-radius: 14px; padding: 12px; margin-bottom: 10px; }
+    .filter-drawer { display: none; background: var(--sec); border-radius: 14px; padding: 12px 12px 0; margin-bottom: 10px; }
     .filter-drawer.open { display: block; }
+    .drawer-handle { height: 26px; display: flex; align-items: center; justify-content: center; cursor: pointer; margin: 2px -12px 0; border-radius: 0 0 14px 14px; }
+    .drawer-handle::after { content: ''; width: 42px; height: 4px; border-radius: 2px; background: var(--hint); opacity: 0.45; }
+    .drawer-handle:active { background: rgba(128,128,128,0.1); }
+    .pts-cfg-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 8px; }
+    .pts-cfg-item { background: var(--bg); border: 1px solid var(--brd); border-radius: 10px; padding: 6px 8px; text-align: center; }
+    .pts-cfg-item input { width: 100%; border: none; background: transparent; color: var(--txt); font-size: 16px; font-weight: 800; text-align: center; margin-top: 3px; outline: none; }
     .filter-block { margin-bottom: 10px; }
     .coop-acc-box { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--brd); display: flex; flex-direction: column; gap: 6px; text-align: left; }
     .coop-p-item { background: var(--bg); border-radius: 9px; padding: 7px 10px; }
@@ -408,6 +414,7 @@
         <div id="board-p-chips"></div>
       </div>
       <button type="button" class="small" style="width:100%;" onclick="clearBoardFilters()">Сбросить все фильтры</button>
+      <div class="drawer-handle" onclick="toggleFilterDrawer('board')" title="Свернуть фильтры"></div>
     </div>
     <div id="board-list"></div>
     <div id="board-sort-bar" class="sort-bar"></div>
@@ -454,6 +461,7 @@
         <input id="hist-to" type="date" onchange="renderHist()" style="margin-bottom:0;">
       </div>
       <button type="button" class="small" style="width:100%;" onclick="clearHistFilters()">Сбросить все фильтры</button>
+      <div class="drawer-handle" onclick="toggleFilterDrawer('hist')" title="Свернуть фильтры"></div>
     </div>
     <div id="hist-list-wrap">
       <div id="hist-count-bar" class="hint" style="margin:0 2px 8px;font-weight:600;"></div>
@@ -729,6 +737,19 @@
       </div>
 
       <div class="card" style="padding:10px;">
+        <div style="font-size:13px;font-weight:600;margin-bottom:6px;">&#11088; Очки за победу по сложности</div>
+        <div id="rating-pts-edit-box" style="display:none;">
+          <div class="pts-cfg-grid">
+            <div class="pts-cfg-item"><div class="hint">&#128994; Лёгкая</div><input type="text" inputmode="numeric" id="cfg-pts-easy" value="1"></div>
+            <div class="pts-cfg-item"><div class="hint">&#128993; Средняя</div><input type="text" inputmode="numeric" id="cfg-pts-medium" value="2"></div>
+            <div class="pts-cfg-item"><div class="hint">&#128308; Тяжёлая</div><input type="text" inputmode="numeric" id="cfg-pts-hard" value="3"></div>
+          </div>
+          <button type="button" class="small" style="width:100%;padding:7px;font-weight:600;" onclick="saveRatingPoints()">Сохранить очки рейтинга</button>
+        </div>
+        <div id="rating-pts-view-box" style="display:none;"></div>
+      </div>
+
+      <div class="card" style="padding:10px;">
         <div style="font-size:13px;font-weight:600;margin-bottom:6px;">&#128204; Настолка по умолчанию</div>
         <div class="inline" id="pin-game-edit-box" style="margin-bottom:6px;">
           <select id="pin-game-sel" style="margin-bottom:0;"><option value="">Не закреплена</option></select>
@@ -838,7 +859,15 @@
 
   var tg = getTgInfo(), chatId = tg.chatId; var userJwt = '';
   var games = [], players = [], matches = [], parts = [], achs = [];
-  var roomCfg = { pinned_game_id: null, rosters: [], pinned_roster_id: null, guest_password: '' };
+  var roomCfg = { pinned_game_id: null, rosters: [], pinned_roster_id: null, guest_password: '', rating_points: { easy: 1, medium: 2, hard: 3 } };
+  function applyRatingPoints(rp) {
+    var src = (rp && typeof rp === 'object') ? rp : {};
+    var e = Number(src.easy), m = Number(src.medium), h = Number(src.hard);
+    DIFF_POINTS.easy = (!isNaN(e) && e >= 0) ? e : 1;
+    DIFF_POINTS.medium = (!isNaN(m) && m >= 0) ? m : 2;
+    DIFF_POINTS.hard = (!isNaN(h) && h >= 0) ? h : 3;
+    roomCfg.rating_points = { easy: DIFF_POINTS.easy, medium: DIFF_POINTS.medium, hard: DIFF_POINTS.hard };
+  }
   var defaultsApplied = false, newRosterPlayers = new Set(), editingRosterId = null;
   var selectedBoardPlayers = new Set(), selectedHistPlayers = new Set();
   var boardMode = 'rating';
@@ -1120,6 +1149,24 @@
       archCard.style.display = owner ? 'block' : 'none';
       if (owner) renderArchivedPlayersList();
     }
+    var rpEdit = document.getElementById('rating-pts-edit-box');
+    var rpView = document.getElementById('rating-pts-view-box');
+    if (rpEdit && rpView) {
+      rpEdit.style.display = staff ? 'block' : 'none';
+      rpView.style.display = staff ? 'none' : 'block';
+      if (staff) {
+        document.getElementById('cfg-pts-easy').value = DIFF_POINTS.easy;
+        document.getElementById('cfg-pts-medium').value = DIFF_POINTS.medium;
+        document.getElementById('cfg-pts-hard').value = DIFF_POINTS.hard;
+      } else {
+        rpView.innerHTML = '<div style="display:flex;gap:6px;flex-wrap:wrap;">' +
+          '<span class="badge">🟢 Лёгкая: ' + DIFF_POINTS.easy + ' ⭐</span>' +
+          '<span class="badge">🟡 Средняя: ' + DIFF_POINTS.medium + ' ⭐</span>' +
+          '<span class="badge">🔴 Тяжёлая: ' + DIFF_POINTS.hard + ' ⭐</span>' +
+        '</div>';
+      }
+    }
+
     var pinEdit = document.getElementById('pin-game-edit-box');
     var pinView = document.getElementById('pin-game-view-box');
     var rForm = document.getElementById('roster-form-box');
@@ -1208,6 +1255,22 @@
     if (nmInp) nmInp.value = '';
     newRosterPlayers.clear();
     renderRoomManageControls();
+  }
+
+  async function saveRatingPoints() {
+    if (!isStaff()) return;
+    var e = Number(String(document.getElementById('cfg-pts-easy').value || '').replace(/[^0-9]/g, ''));
+    var m = Number(String(document.getElementById('cfg-pts-medium').value || '').replace(/[^0-9]/g, ''));
+    var h = Number(String(document.getElementById('cfg-pts-hard').value || '').replace(/[^0-9]/g, ''));
+    if (isNaN(e) || isNaN(m) || isNaN(h)) return alert('Введите целые числа для всех сложностей!');
+    var nextRp = { easy: e, medium: m, hard: h };
+    try {
+      await upsertRoomSettings({ rating_points: nextRp });
+      applyRatingPoints(nextRp);
+      renderBoard();
+      renderPlayersTab();
+      alert('✅ Очки рейтинга обновлены! Таблица пересчитана.');
+    } catch (err) { alert('Ошибка сохранения: ' + err.message); }
   }
 
   async function savePinnedGame() {
@@ -1455,8 +1518,10 @@
       roomCfg.rosters = Array.isArray(r.rosters) ? r.rosters : [];
       roomCfg.pinned_roster_id = r.pinned_roster_id || null;
       roomCfg.guest_password = r.guest_password || '';
+      applyRatingPoints(r.rating_points);
     } else {
-      roomCfg = { pinned_game_id: null, rosters: [], pinned_roster_id: null, guest_password: '' };
+      roomCfg = { pinned_game_id: null, rosters: [], pinned_roster_id: null, guest_password: '', rating_points: { easy: 1, medium: 2, hard: 3 } };
+      applyRatingPoints(null);
     }
 
     var matchIds = matches.map(function(m) { return m.id; });
@@ -1979,9 +2044,9 @@
       setTimeout(function() { var el = document.getElementById('gw-inp-name'); if (el && !gwState.name) el.focus(); }, 50);
     } else if (curKey === 'diff') {
       var diffs = [
-        { k: 'easy', t: '🟢 Лёгкая', d: 'Быстрые филлеры и пати-геймы (1 очко в рейтинг)' },
-        { k: 'medium', t: '🟡 Средняя', d: 'Семейные и тактические игры (2 очка в рейтинг)' },
-        { k: 'hard', t: '🔴 Тяжёлая', d: 'Глубокие стратегии на целый вечер (3 очка в рейтинг)' }
+        { k: 'easy', t: '🟢 Лёгкая', d: 'Быстрые филлеры и пати-геймы (' + pluralPts(DIFF_POINTS.easy) + ' в рейтинг)' },
+        { k: 'medium', t: '🟡 Средняя', d: 'Семейные и тактические игры (' + pluralPts(DIFF_POINTS.medium) + ' в рейтинг)' },
+        { k: 'hard', t: '🔴 Тяжёлая', d: 'Глубокие стратегии на целый вечер (' + pluralPts(DIFF_POINTS.hard) + ' в рейтинг)' }
       ];
       body.innerHTML = '<div style="font-weight:700;font-size:15px;margin-bottom:8px;">Выберите сложность игры</div>' +
         diffs.map(function(o) {
@@ -5349,7 +5414,15 @@
         var topHtml = '<div class="cal-top-full"><span class="cal-day">' + d + '</span>' + (cnt > 0 ? ('<span class="cal-badge-cnt">×' + cnt + '</span>') : '') + '</div>';
         var heroHtml = '';
         if (cnt > 0) {
-          var gKeys = Object.keys(dayGCnt).sort(function(a, b) { return dayGCnt[b] - dayGCnt[a]; });
+          var diffRank = { hard: 3, medium: 2, easy: 1 };
+          var gKeys = Object.keys(dayGCnt).sort(function(a, b) {
+            if (dayGCnt[b] !== dayGCnt[a]) return dayGCnt[b] - dayGCnt[a];
+            var ga = games.find(function(x) { return String(x.id) === String(a); });
+            var gb = games.find(function(x) { return String(x.id) === String(b); });
+            var ra = diffRank[(ga && ga.difficulty) || 'medium'] || 2;
+            var rb = diffRank[(gb && gb.difficulty) || 'medium'] || 2;
+            return rb - ra;
+          });
           var heroG = games.find(function(x) { return String(x.id) === String(gKeys[0]); });
           var extraG = gKeys.length > 1 ? ('<span class="cal-hero-more">+' + (gKeys.length - 1) + '</span>') : '';
           heroHtml = '<div class="cal-hero-full"><span class="cal-hero-ic">' + esc(gameIcon(heroG)) + '</span>' + extraG + '</div>';

@@ -1657,13 +1657,14 @@
       var typeTxt = onlyCoop ? '' : (' &bull; ' + (g.win_type === 'points' ? 'Очки' : 'Победа'));
       var modesTxt = gModes.map(function(m) { return MODE_TEXT_SHORT[m] || m; }).join(', ');
       var specTxt = g.special_cond ? ' &bull; Спец-условие' : '';
+      var charTxt = g.has_characters ? ' &bull; Персонажи' : '';
       var exps = getGameExpansions(g);
       var expTxt = exps.length ? (' &bull; Допов: ' + exps.length) : '';
       var btns = staff ? ('<div style="display:flex;gap:6px;flex-shrink:0;" onclick="event.stopPropagation()"><button type="button" class="small" onclick="openGameWizard(' + g.id + ')">&#9999;&#65039;</button><button type="button" class="small" style="color:red;" onclick="deleteGame(' + g.id + ')">&#128465;</button></div>') : '';
       return '<div class="row" style="cursor:pointer;" onclick="openViewGame(' + g.id + ')">' +
         '<div style="min-width:0;padding-right:8px;">' +
           '<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;"><b>' + esc(gameIcon(g)) + ' ' + esc(g.name) + '</b><span class="hint">(' + pluralGames(cnt) + ')</span></div>' +
-          '<div class="hint" style="margin-top:2px;">' + dl + typeTxt + ' &bull; ' + modesTxt + specTxt + expTxt + '</div>' +
+          '<div class="hint" style="margin-top:2px;">' + dl + typeTxt + ' &bull; ' + modesTxt + specTxt + charTxt + expTxt + '</div>' +
         '</div>' +
         btns +
       '</div>';
@@ -1684,6 +1685,7 @@
       tagsArr.push(g.win_type === 'points' ? '&#128290; Набор очков' : '&#127937; Победа / поражение');
     }
     gModes.forEach(function(m) { tagsArr.push(MODE_NAMES[m] || m); });
+    if (g.has_characters) tagsArr.push('&#127917; Персонажи');
     document.getElementById('vg-sub').innerHTML = '<div style="margin-top:6px;">' +
       tagsArr.map(function(t) { return '<span class="vg-pill">' + t + '</span>'; }).join('') +
     '</div>';
@@ -2276,7 +2278,11 @@
     }
 
     var hasTeams = allModes.indexOf('teams') !== -1;
-    var teamCfg = hasTeams ? { count: gwState.teamCount, names: gwState.teamNames.map(function(s) { return String(s || '').trim(); }) } : null;
+    var cleanTNames = gwState.teamNames.map(function(s) { return String(s || '').trim(); });
+    var hasAnyTName = cleanTNames.some(Boolean);
+    var teamCfg = (hasTeams && (gwState.teamCount > 0 || hasAnyTName))
+      ? { count: gwState.teamCount, names: hasAnyTName ? cleanTNames : [] }
+      : null;
     var finalWinType = onlyCoop ? 'win_loss' : gwState.winType;
     var finalSpec = (!onlyCoop && gwState.hasSpec) ? gwState.specCond.trim() : null;
 
@@ -2333,24 +2339,6 @@
           if (idx !== -1) games[idx] = updRows[0];
         }
 
-        if (Object.keys(renameMap).length > 0) {
-          var affectedMatches = matches.filter(function(m) {
-            return m.game_id === gwState.editId && Array.isArray(m.expansions) && m.expansions.some(function(ex) { return Boolean(renameMap[ex]); });
-          });
-          for (var mIdx = 0; mIdx < affectedMatches.length; mIdx++) {
-            var mRec = affectedMatches[mIdx];
-            var nextMatchExps = [];
-            mRec.expansions.forEach(function(ex) {
-              var mapped = renameMap[ex] || ex;
-              if (nextMatchExps.indexOf(mapped) === -1) nextMatchExps.push(mapped);
-            });
-            try {
-              await api('matches?id=eq.' + mRec.id, 'PATCH', { expansions: nextMatchExps });
-              mRec.expansions = nextMatchExps;
-            } catch (ePatch) {}
-          }
-        }
-
         games.sort(function(a, b) { return String(a.name || '').localeCompare(String(b.name || ''), 'ru'); });
         closeGameWizard();
         var mg = document.getElementById('match-game');
@@ -2361,9 +2349,22 @@
         fillFilterGames('board');
         fillFilterGames('hist');
         renderGamesList();
-        renderBoard();
-        renderHist();
         renderCheck();
+
+        if (Object.keys(renameMap).length > 0) {
+          var affectedMatches = matches.filter(function(m) {
+            return m.game_id === gwState.editId && Array.isArray(m.expansions) && m.expansions.some(function(ex) { return Boolean(renameMap[ex]); });
+          });
+          affectedMatches.forEach(function(mRec) {
+            var nextMatchExps = [];
+            mRec.expansions.forEach(function(ex) {
+              var mapped = renameMap[ex] || ex;
+              if (nextMatchExps.indexOf(mapped) === -1) nextMatchExps.push(mapped);
+            });
+            mRec.expansions = nextMatchExps;
+            api('matches?id=eq.' + mRec.id, 'PATCH', { expansions: nextMatchExps }).catch(function() {});
+          });
+        }
       } else {
         var d = await api('games', 'POST', [Object.assign({ chat_id: chatId }, payload)]);
         closeGameWizard();
@@ -4547,12 +4548,12 @@
 
     if (mType === 'coop') {
       var isCoopWin = sel.some(function(s) { return s.is_winner; });
-      var fmtChar = function(s) { return s.character ? (' <i>[' + esc(s.character) + ']</i>') : ''; };
       var coopNames = sel.map(function(s) {
         var p = players.find(function(x) { return x.id === s.player_id; });
         if (!p) return '';
-        var specTag = s.is_special ? (' (⚡ ' + (specCond || 'спец-условие') + ')') : '';
-        return mentionTgPlayer(p) + fmtChar(s) + specTag;
+        var chTxt = s.character ? (' (🎭 ' + esc(s.character) + ')') : '';
+        var specTag = s.is_special ? (' • ⚡ ' + (specCond || 'спец-условие')) : '';
+        return mentionTgPlayer(p) + chTxt + specTag;
       }).filter(Boolean).join(', ');
       var outcomeTxt = isCoopWin ? '🏆 <b>Победа команды над игрой!</b>' : '💀 <b>Поражение от игры</b>';
       txt += '\n<b>Итоги партии:</b>\n' + outcomeTxt + '\nУчастники: ' + coopNames;
@@ -4575,15 +4576,15 @@
         var tMeta = getGameTeamMeta(g, tNum);
         var isTeamWin = members[0].is_winner;
         var isTeamSpec = members.some(function(s) { return s.is_special; });
-        var teamSpecTag = isTeamSpec ? (' (⚡ ' + (specCond || 'спец-условие') + ')') : '';
+        var teamSpecTag = isTeamSpec ? (' • ⚡ ' + (specCond || 'спец-условие')) : '';
         var tPlace = members[0].place || 1;
         var mNames = members.map(function(s) {
           var p = players.find(function(x) { return x.id === s.player_id; });
           if (!p) return '';
           var m = mentionTgPlayer(p);
           if (isTeamWin) m = '<b>' + m + '</b>';
-          var chTxt = s.character ? (' [' + esc(s.character) + ']') : '';
-          var pSc = (isPoints && members.length > 1 && members[0].score !== members[1].score) ? (' (' + s.score + ')') : '';
+          var chTxt = s.character ? (' (🎭 ' + esc(s.character) + ')') : '';
+          var pSc = (isPoints && members.length > 1 && members[0].score !== members[1].score) ? (' — ' + s.score) : '';
           return m + chTxt + pSc;
         }).filter(Boolean).join(', ');
 
@@ -4603,10 +4604,10 @@
         if (!p) return '';
         var mention = mentionTgPlayer(p);
         if (s.is_winner) mention = '<b>' + mention + '</b>';
-        var chTxt = s.character ? (' [' + esc(s.character) + ']') : '';
         var medal = placeMedal(s.place);
-        var specTag = s.is_special ? (' (⚡ ' + (specCond || 'спец-условие') + ')') : '';
-        return medal + ' ' + mention + chTxt + ' — ' + pluralPts(s.score) + specTag;
+        var specTag = s.is_special ? (' • ⚡ ' + (specCond || 'спец-условие')) : '';
+        var chLine = s.character ? ('\n└ 🎭 ' + esc(s.character)) : '';
+        return medal + ' ' + mention + ' — ' + pluralPts(s.score) + specTag + chLine;
       }).filter(Boolean);
       txt += '\n<b>Итоги партии:</b>\n' + rows.join('\n');
     } else {
@@ -4616,10 +4617,10 @@
         if (!p) return '';
         var mention = mentionTgPlayer(p);
         if (s.is_winner) mention = '<b>' + mention + '</b>';
-        var chTxt = s.character ? (' [' + esc(s.character) + ']') : '';
         var icon = s.is_winner ? '🏆' : '💀';
-        var specTag = s.is_special ? (' (⚡ ' + (specCond || 'спец-условие') + ')') : '';
-        return icon + ' ' + mention + chTxt + specTag;
+        var specTag = s.is_special ? (' • ⚡ ' + (specCond || 'спец-условие')) : '';
+        var chLine = s.character ? ('\n└ 🎭 ' + esc(s.character)) : '';
+        return icon + ' ' + mention + specTag + chLine;
       }).filter(Boolean);
       txt += '\n<b>Итоги партии:</b>\n' + rowsWl.join('\n');
     }
@@ -5502,6 +5503,8 @@
     var metaParts = [esc(MODE_TEXT_SHORT[mType] || MODE_TEXT_SHORT.ffa)];
     if (mType !== 'coop') metaParts.push((g && g.win_type === 'points') ? 'Очки' : 'Победа');
     if (g) metaParts.push(esc(DIFF_TEXT_ONLY[g.difficulty || 'medium'] || DIFF_TEXT_ONLY.medium));
+    if (mp.some(function(x) { return Boolean(x.character); })) metaParts.push('Персонажи');
+    if (mp.some(function(x) { return Boolean(x.is_special); })) metaParts.push('Спец-условие');
     var mExps = Array.isArray(m.expansions) ? m.expansions : [];
     if (mExps.length > 0) metaParts.push(mExps.length + ' доп.');
     var modeLine = '<div class="hint" style="margin-top:2px;">' + metaParts.join(' &bull; ') + '</div>';
@@ -5730,6 +5733,8 @@
       subParts.push((g && g.win_type === 'points') ? '&#128290; Очки' : '&#127937; Победа');
     }
     if (g) subParts.push(esc(DIFF_LABELS[g.difficulty || 'medium'] || DIFF_LABELS.medium));
+    if (mp.some(function(x) { return Boolean(x.character); })) subParts.push('&#127917; Персонажи');
+    if (mp.some(function(x) { return Boolean(x.is_special); })) subParts.push('&#9889; Спец-условие');
     var vmExps = Array.isArray(m.expansions) ? m.expansions.slice() : [];
     if (g && Array.isArray(g.expansions) && g.expansions.length) {
       vmExps.sort(function(a, b) {

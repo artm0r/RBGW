@@ -1960,9 +1960,6 @@
         var cRowsHtml = cList.map(function(c, idx) {
           var barCol = c.wr >= 51 ? '#22c55e' : (c.wr <= 49 ? '#ef4444' : 'var(--hint)');
           var pArr = Object.keys(c.pilots).map(function(pk) { return c.pilots[pk]; }).sort(function(a, b) { return b.w - a.w || b.p - a.p; });
-          var topP = pArr[0], pObj = topP ? players.find(function(x) { return x.id === topP.pid; }) : null;
-          var topWr = topP && topP.p ? Math.round((topP.w / topP.p) * 100) : 0;
-          var subLabel = pObj ? (topP.w > 0 ? ('&#128081; Лучший игрок: <b>' + esc(pObj.name) + '</b> (' + topP.w + ' из ' + topP.p + ' &bull; ' + topWr + '%)') : ('&#127922; Чаще играл: <b>' + esc(pObj.name) + '</b> (' + pluralGames(topP.p) + ')')) : '';
           var expKey = gid + '_' + c.name, isOpen = Boolean(gsCharExpanded[expKey]);
           var pilotsDetail = '';
           if (isOpen) {
@@ -1977,7 +1974,7 @@
           return '<div class="coop-p-item" style="margin-bottom:5px;padding:7px 9px;cursor:pointer;" onclick="gsCharExpanded[\'' + esc(expKey).replace(/'/g, "\\'") + '\']=!gsCharExpanded[\'' + esc(expKey).replace(/'/g, "\\'") + '\'];openGameStats(' + gid + ');">' +
             '<div class="coop-p-top"><span><b>' + placeMedal(idx + 1) + ' ' + esc(c.name) + '</b></span><span><b>' + c.w + ' из ' + c.p + '</b> &bull; <b style="color:' + barCol + ';">' + c.wr + '%</b> <span class="hint">' + (isOpen ? '&#9652;' : '&#9662;') + '</span></span></div>' +
             '<div class="coop-bar-bg"><div class="coop-bar-fill" style="width:' + c.wr + '%;background:' + barCol + ';"></div></div>' +
-            (subLabel ? ('<div class="hint" style="margin-top:4px;">' + subLabel + '</div>') : '') + pilotsDetail +
+            pilotsDetail +
           '</div>';
         }).join('');
         blocks.push('<div class="vg-box" style="margin-bottom:0;"><div class="hint" style="margin-bottom:6px;">&#127917; Рейтинг персонажей (' + cList.length + ')</div><div>' + cRowsHtml + '</div></div>');

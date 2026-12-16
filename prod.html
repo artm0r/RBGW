@@ -220,6 +220,9 @@
     @media (prefers-color-scheme: dark) { .cdeal-chip { color: #d8b4fe; } }
     .cdeal-chip.banned { opacity: 0.42; text-decoration: line-through; background: var(--bg); border-color: var(--brd); color: var(--hint); }
     .cdeal-res-row { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 9px 11px; background: var(--sec); border-radius: 10px; margin-bottom: 6px; border: 1.5px solid rgba(168, 85, 247, 0.35); }
+    .cdeal-pick-pill { display: inline-flex; align-items: center; gap: 4px; padding: 4px 8px; border-radius: 8px; font-size: 12px; font-weight: 600; border: 1px solid var(--brd); background: var(--bg); color: var(--hint); cursor: pointer; margin: 4px 5px 0 0; }
+    .cdeal-pick-pill.active { border-color: #a855f7; background: rgba(168, 85, 247, 0.16); color: #9333ea; font-weight: 700; }
+    @media (prefers-color-scheme: dark) { .cdeal-pick-pill.active { color: #d8b4fe; } }
   </style>
 
 </head>
@@ -754,6 +757,10 @@
       </div>
       <div id="cd-main-box">
         <select id="cd-game-sel" onchange="onCharDealGameChange()" style="margin-bottom:8px;"></select>
+        <div style="display:flex;gap:6px;margin-bottom:8px;">
+          <button type="button" class="small" id="cd-per-1" onclick="setCharDealPerPlayer(1)" style="flex:1;padding:6px;background:var(--btn);color:#fff;border-color:var(--btn);font-weight:600;">По 1 персу</button>
+          <button type="button" class="small" id="cd-per-2" onclick="setCharDealPerPlayer(2)" style="flex:1;padding:6px;">По 2 перса</button>
+        </div>
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
           <span id="cd-pool-hint" class="hint">Нажмите на персонажа, чтобы исключить:</span>
           <button type="button" class="small" style="padding:3px 8px;font-size:11.5px;" onclick="resetCharDealBans()">Вернуть всех</button>
@@ -1026,9 +1033,9 @@
     { code: 'win_easy', icon: '&#129395;', title: 'Душа вечеринки', desc: 'Побед в лёгких играх 🟢: ', tiers: new Array(3, 7, 15, 30, 50) },
     { code: 'win_medium', icon: '&#129517;', title: 'Тактик клуба', desc: 'Побед в средних играх 🟡: ', tiers: new Array(3, 7, 15, 30, 50) },
     { code: 'win_hard', icon: '&#129504;', title: 'Сверхразум', desc: 'Побед в тяжёлых играх 🔴: ', tiers: new Array(3, 7, 15, 30, 50) },
-    { code: 'all_diffs', icon: '&#127917;', title: 'Универсал', desc: 'Победить хотя бы по 1 разу в играх всех 3 сложностей (🟢, 🟡, 🔴)' }
+    { code: 'all_diffs', icon: '&#127917;', title: 'Универсал', desc: 'Победить хотя бы по 1 разу в играх всех 3 сложностей (🟢, 🟡, 🔴)' },
+    { code: 'no_rules', icon: '&#129488;', title: 'Магистр настольных наук', desc: 'Провести целую партию, ни разу не открыв правила' }
   ];
-
 
   async function api(path, method, body) {
 
@@ -2557,19 +2564,19 @@
     document.getElementById('tab-btn-season').classList.toggle('active', tab === 'season');
   }
 
-  var cdBanned = new Set(), cdAssigned = {}, cdSpinning = false;
+  var cdBanned = new Set(), cdAssigned = {}, cdPickedIdx = {}, cdPerPlayer = 1, cdSpinning = false;
 
   function resetAllTableModals() {
-    teamsResult = [];
-    teamSlots = [];
-    tableElim = [];
-    elimLastOut = null;
-    wheelSlices = [];
-    wheelAssigned = {};
-    wheelAngle = 0;
-    firstRolls = {};
-    firstTieIds = [];
-    cdAssigned = {};
+    teamsResult = []; teamSlots = []; tableElim = []; elimLastOut = null;
+    wheelSlices = []; wheelAssigned = {}; wheelAngle = 0; firstRolls = {}; firstTieIds = [];
+    cdAssigned = {}; cdPickedIdx = {};
+  }
+
+  function setCharDealPerPlayer(cnt) {
+    if (cdSpinning) return;
+    cdPerPlayer = cnt;
+    cdAssigned = {}; cdPickedIdx = {};
+    renderCharDealModal();
   }
 
   function openCharDealModal() {
@@ -2584,24 +2591,27 @@
     }
     emptyBox.style.display = 'none'; mainBox.style.display = 'block';
     var sel = document.getElementById('cd-game-sel');
-    var curMatchGid = document.getElementById('match-game').value;
-    var prevVal = sel.value || curMatchGid;
+    var prevVal = sel.value || document.getElementById('match-game').value;
     sel.innerHTML = '';
     charGames.forEach(function(g) { sel.add(new Option(gameLabel(g), g.id)); });
     if (charGames.some(function(g) { return String(g.id) === String(prevVal); })) sel.value = prevVal;
-    cdBanned.clear();
-    cdAssigned = {};
+    cdBanned.clear(); cdAssigned = {}; cdPickedIdx = {};
     renderCharDealModal();
     document.getElementById('chardeal-modal').classList.add('open');
   }
 
   function closeCharDealModal() { if (!cdSpinning) document.getElementById('chardeal-modal').classList.remove('open'); }
-  function onCharDealGameChange() { cdBanned.clear(); cdAssigned = {}; renderCharDealModal(); }
-  function resetCharDealBans() { cdBanned.clear(); cdAssigned = {}; renderCharDealModal(); }
+  function onCharDealGameChange() { cdBanned.clear(); cdAssigned = {}; cdPickedIdx = {}; renderCharDealModal(); }
+  function resetCharDealBans() { cdBanned.clear(); cdAssigned = {}; cdPickedIdx = {}; renderCharDealModal(); }
   function toggleCharBan(chName) {
     if (cdSpinning) return;
     if (cdBanned.has(chName)) cdBanned.delete(chName); else cdBanned.add(chName);
-    cdAssigned = {};
+    cdAssigned = {}; cdPickedIdx = {};
+    renderCharDealModal();
+  }
+  function selectDealtOption(pid, idx) {
+    if (cdSpinning) return;
+    cdPickedIdx[pid] = idx;
     renderCharDealModal();
   }
 
@@ -2609,24 +2619,25 @@
     if (cdSpinning) return;
     var pool = getTableList(), g = games.find(function(x) { return String(x.id) === String(document.getElementById('cd-game-sel').value); });
     if (!g || pool.length < 2) return;
+    var need = pool.length * cdPerPlayer;
     var avail = getGameCharacters(g).filter(function(ch) { return !cdBanned.has(ch); });
-    if (avail.length < pool.length) return alert('Недостаточно персонажей! Верните хотя бы ' + (pool.length - avail.length) + ' в пул.');
+    if (avail.length < need) return alert('Недостаточно персонажей! Нужно ' + need + ', а доступно ' + avail.length + '.');
 
     cdSpinning = true;
     renderCharDealModal();
     var ticks = 0;
     var timer = setInterval(function() {
       var sh = avail.slice().sort(function() { return Math.random() - 0.5; });
-      cdAssigned = {};
-      pool.forEach(function(p, i) { cdAssigned[p.id] = sh[i]; });
+      cdAssigned = {}; cdPickedIdx = {};
+      pool.forEach(function(p, i) { cdAssigned[p.id] = sh.slice(i * cdPerPlayer, (i + 1) * cdPerPlayer); cdPickedIdx[p.id] = 0; });
       ticks++;
       renderCharDealModal(true);
       if (ticks >= 12) {
         clearInterval(timer);
         var finalSh = avail.slice();
         for (var i = finalSh.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = finalSh[i]; finalSh[i] = finalSh[j]; finalSh[j] = t; }
-        cdAssigned = {};
-        pool.forEach(function(p, idx) { cdAssigned[p.id] = finalSh[idx]; });
+        cdAssigned = {}; cdPickedIdx = {};
+        pool.forEach(function(p, idx) { cdAssigned[p.id] = finalSh.slice(idx * cdPerPlayer, (idx + 1) * cdPerPlayer); cdPickedIdx[p.id] = 0; });
         cdSpinning = false;
         var sdk = window.Telegram && window.Telegram.WebApp;
         if (sdk && sdk.HapticFeedback) sdk.HapticFeedback.impactOccurred('medium');
@@ -2639,10 +2650,13 @@
     if (cdSpinning) return;
     var g = games.find(function(x) { return String(x.id) === String(document.getElementById('cd-game-sel').value); });
     if (!g) return;
-    var used = new Set(Object.keys(cdAssigned).map(function(k) { return cdAssigned[k]; }));
+    var used = new Set();
+    Object.keys(cdAssigned).forEach(function(k) { (cdAssigned[k] || []).forEach(function(c) { used.add(c); }); });
     var free = getGameCharacters(g).filter(function(ch) { return !cdBanned.has(ch) && !used.has(ch); });
-    if (!free.length) return alert('Больше нет свободных персонажей в пуле для замены!');
-    cdAssigned[pid] = free[Math.floor(Math.random() * free.length)];
+    if (free.length < cdPerPlayer) return alert('В пуле не хватает свободных персонажей для замены!');
+    for (var i = free.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = free[i]; free[i] = free[j]; free[j] = t; }
+    cdAssigned[pid] = free.slice(0, cdPerPlayer);
+    cdPickedIdx[pid] = 0;
     var sdk = window.Telegram && window.Telegram.WebApp;
     if (sdk && sdk.HapticFeedback) sdk.HapticFeedback.impactOccurred('light');
     renderCharDealModal();
@@ -2651,8 +2665,12 @@
   function renderCharDealModal(isAnim) {
     var pool = getTableList(), g = games.find(function(x) { return String(x.id) === String(document.getElementById('cd-game-sel').value); });
     if (!g) return;
-    var allChars = getGameCharacters(g), availCnt = allChars.filter(function(ch) { return !cdBanned.has(ch); }).length;
-    document.getElementById('cd-pool-hint').textContent = 'Доступно: ' + availCnt + ' из ' + allChars.length + ' (игроков: ' + pool.length + ')';
+    var act = 'flex:1;padding:6px;background:var(--btn);color:#fff;border-color:var(--btn);font-weight:600;', norm = 'flex:1;padding:6px;';
+    document.getElementById('cd-per-1').style.cssText = cdPerPlayer === 1 ? act : norm;
+    document.getElementById('cd-per-2').style.cssText = cdPerPlayer === 2 ? act : norm;
+
+    var allChars = getGameCharacters(g), availCnt = allChars.filter(function(ch) { return !cdBanned.has(ch); }).length, need = pool.length * cdPerPlayer;
+    document.getElementById('cd-pool-hint').textContent = 'Доступно: ' + availCnt + ' из ' + allChars.length;
     document.getElementById('cd-pool-chips').innerHTML = allChars.map(function(ch) {
       var isBan = cdBanned.has(ch);
       return '<span class="cdeal-chip' + (isBan ? ' banned' : '') + '" onclick="toggleCharBan(\'' + esc(ch).replace(/'/g, "\\'") + '\')">' + esc(ch) + '</span>';
@@ -2663,25 +2681,31 @@
     spinBtn.textContent = cdSpinning ? 'Раздаём...' : (Object.keys(cdAssigned).length ? '🎲 Перераздать всем' : '🎲 Раздать персонажей');
 
     var hasRes = Object.keys(cdAssigned).length > 0;
-    var emptyMsg = availCnt < pool.length
-      ? ('<p class="hint" style="text-align:center;padding:6px 0;color:#ef4444;font-weight:600;">Не хватает персонажей: доступно ' + availCnt + ', а игроков ' + pool.length + '</p>')
+    var emptyMsg = availCnt < need
+      ? ('<p class="hint" style="text-align:center;padding:6px 0;color:#ef4444;font-weight:600;">Не хватает персонажей: доступно ' + availCnt + ', а нужно ' + need + '</p>')
       : '<p class="hint" style="text-align:center;padding:6px 0;">Исключите ненужных персонажей и нажмите кнопку выше</p>';
-    document.getElementById('cd-result-list').innerHTML = !hasRes
-      ? emptyMsg
-      : pool.map(function(p) {
-          var ch = cdAssigned[p.id] || '—';
-          var reBtn = !isAnim ? ('<button type="button" class="small" style="padding:4px 8px;" onclick="rerollSingleChar(' + p.id + ')" title="Перетянуть персонажа">&#128260;</button>') : '';
-          return '<div class="cdeal-res-row"><div style="min-width:0;"><b>' + (p.avatar || '🎲') + ' ' + esc(p.name) + '</b><div style="font-size:13px;color:#a855f7;font-weight:700;margin-top:2px;">&#127917; ' + esc(ch) + '</div></div>' + reBtn + '</div>';
-        }).join('');
+    document.getElementById('cd-result-list').innerHTML = !hasRes ? emptyMsg : pool.map(function(p) {
+      var arr = cdAssigned[p.id] || [], selIdx = cdPickedIdx[p.id] || 0;
+      var bodyHtml = arr.length <= 1
+        ? ('<div style="font-size:13px;color:#a855f7;font-weight:700;margin-top:2px;">&#127917; ' + esc(arr[0] || '—') + '</div>')
+        : ('<div>' + arr.map(function(cName, idx) {
+            var isAct = idx === selIdx;
+            return '<span class="cdeal-pick-pill' + (isAct ? ' active' : '') + '" onclick="selectDealtOption(' + p.id + ',' + idx + ')">' + (isAct ? '✓ ' : '') + esc(cName) + '</span>';
+          }).join('') + '</div>');
+      var reBtn = !isAnim ? ('<button type="button" class="small" style="padding:4px 8px;flex-shrink:0;" onclick="rerollSingleChar(' + p.id + ')" title="Перетянуть">&#128260;</button>') : '';
+      return '<div class="cdeal-res-row"><div style="min-width:0;"><b>' + (p.avatar || '🎲') + ' ' + esc(p.name) + '</b>' + bodyHtml + '</div>' + reBtn + '</div>';
+    }).join('');
 
-    var trBtn = document.getElementById('cd-transfer-btn');
-    trBtn.style.display = (hasRes && !isAnim) ? 'block' : 'none';
+    document.getElementById('cd-transfer-btn').style.display = (hasRes && !isAnim) ? 'block' : 'none';
   }
 
   function transferDealtChars() {
     var pool = getTableList(), gid = document.getElementById('cd-game-sel').value;
     if (!pool.length || !gid || !Object.keys(cdAssigned).length) return;
-    var preset = pool.map(function(p) { return { player_id: p.id, score: null, is_special: false, character: cdAssigned[p.id] || null }; });
+    var preset = pool.map(function(p) {
+      var arr = cdAssigned[p.id] || [], idx = cdPickedIdx[p.id] || 0;
+      return { player_id: p.id, score: null, is_special: false, character: arr[idx] || arr[0] || null };
+    });
     document.getElementById('match-game').value = gid;
     renderCheck('p-check', preset, false);
     closeCharDealModal();
@@ -4619,12 +4643,14 @@
     var pp = parts.filter(function(mp) { return mp.player_id === pid; });
     var pm = sorted.filter(function(m) { return pp.some(function(mp) { return mp.match_id === m.id; }); });
     var compPlayed = 0, wins = 0, pts = 0, secondCnt = 0, wCur = 0, wMax = 0, lCur = 0, lMax = 0;
-    var comeback = false, teamWins = 0, coopWins = 0, specWins = 0, duelWin = false, kingWin = false, marathon = false, loneWolf = false;
+    var comeback = false, teamWins = 0, coopWins = 0, specWins = 0, duelWin = false, kingWin = false, marathon = false, loneWolf = false, noRules = false;
     var duoWins = {}, maxDuoWins = 0;
     var gameWins = {}, allGamePlays = {}, compGamePlays = {}, monoGameId = null, dayCounts = {};
     var diffWins = { easy: 0, medium: 0, hard: 0 };
     for (var j = 0; j < pm.length; j++) {
       var m = pm.at(j), mpAll = parts.filter(function(x) { return x.match_id === m.id; });
+      var nLow = String(m.notes || '').toLowerCase();
+      if (nLow.indexOf('без правил') !== -1 || nLow.indexOf('не открывали правил') !== -1 || nLow.indexOf('без книги правил') !== -1) noRules = true;
       var dayKey = new Date(new Date(m.played_at).getTime() + 3 * 3600000).toISOString().slice(0, 10);
       dayCounts[dayKey] = (dayCounts[dayKey] || 0) + 1;
       if (dayCounts[dayKey] >= 3) marathon = true;
@@ -4701,7 +4727,8 @@
       duelist: duelWin ? 1 : 0, king_hill: kingWin ? 1 : 0, marathon: marathon ? 1 : 0,
       win_easy: diffWins.easy, win_medium: diffWins.medium, win_hard: diffWins.hard,
       all_diffs: (diffWins.easy >= 1 && diffWins.medium >= 1 && diffWins.hard >= 1) ? 1 : 0,
-      second_place: secondCnt >= 10 ? 1 : 0
+      second_place: secondCnt >= 10 ? 1 : 0,
+      no_rules: noRules ? 1 : 0
     };
   }
 

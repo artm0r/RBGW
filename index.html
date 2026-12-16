@@ -759,7 +759,7 @@
         <select id="cd-game-sel" onchange="onCharDealGameChange()" style="margin-bottom:8px;"></select>
         <div style="display:flex;gap:6px;margin-bottom:8px;">
           <button type="button" class="small" id="cd-per-1" onclick="setCharDealPerPlayer(1)" style="flex:1;padding:6px;background:var(--btn);color:#fff;border-color:var(--btn);font-weight:600;">По 1 персу</button>
-          <button type="button" class="small" id="cd-per-2" onclick="setCharDealPerPlayer(2)" style="flex:1;padding:6px;">По 2 перса (выбор)</button>
+          <button type="button" class="small" id="cd-per-2" onclick="setCharDealPerPlayer(2)" style="flex:1;padding:6px;">По 2 перса</button>
         </div>
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
           <span id="cd-pool-hint" class="hint">Нажмите на персонажа, чтобы исключить:</span>
@@ -2670,7 +2670,7 @@
     document.getElementById('cd-per-2').style.cssText = cdPerPlayer === 2 ? act : norm;
 
     var allChars = getGameCharacters(g), availCnt = allChars.filter(function(ch) { return !cdBanned.has(ch); }).length, need = pool.length * cdPerPlayer;
-    document.getElementById('cd-pool-hint').textContent = 'Доступно: ' + availCnt + ' из ' + allChars.length + ' (нужно: ' + need + ')';
+    document.getElementById('cd-pool-hint').textContent = 'Доступно: ' + availCnt + ' из ' + allChars.length;
     document.getElementById('cd-pool-chips').innerHTML = allChars.map(function(ch) {
       var isBan = cdBanned.has(ch);
       return '<span class="cdeal-chip' + (isBan ? ' banned' : '') + '" onclick="toggleCharBan(\'' + esc(ch).replace(/'/g, "\\'") + '\')">' + esc(ch) + '</span>';

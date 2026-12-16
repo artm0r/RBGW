@@ -216,6 +216,10 @@
     .game-card-top { display: flex; align-items: center; justify-content: space-between; padding: 10px 12px; cursor: pointer; }
     .game-card-foot { display: flex; align-items: center; justify-content: space-between; padding: 7px 12px; border-top: 1px solid var(--brd); background: rgba(128,128,128,0.04); font-size: 12px; font-weight: 600; color: var(--btn); cursor: pointer; }
     .game-card-foot:active { background: rgba(59, 130, 246, 0.12); }
+    .cdeal-chip { display: inline-block; padding: 5px 9px; border-radius: 12px; border: 1px solid rgba(168, 85, 247, 0.45); background: rgba(168, 85, 247, 0.12); color: #9333ea; font-size: 12px; font-weight: 600; margin: 0 5px 5px 0; cursor: pointer; transition: all 0.15s; user-select: none; }
+    @media (prefers-color-scheme: dark) { .cdeal-chip { color: #d8b4fe; } }
+    .cdeal-chip.banned { opacity: 0.42; text-decoration: line-through; background: var(--bg); border-color: var(--brd); color: var(--hint); }
+    .cdeal-res-row { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 9px 11px; background: var(--sec); border-radius: 10px; margin-bottom: 6px; border: 1.5px solid rgba(168, 85, 247, 0.35); }
   </style>
 
 </head>
@@ -347,6 +351,7 @@
         <button type="button" class="small" onclick="openWheelModal()">&#127905; Колесо цветов</button>
         <button type="button" class="small" onclick="openTeamsModal()">&#9876;&#65039; Команды</button>
         <button type="button" class="small" onclick="openElimModal()">&#128165; Выбывание</button>
+        <button type="button" class="small" style="grid-column:span 2;" onclick="openCharDealModal()">&#127917; Раздача персонажей</button>
       </div>
     </div>
 
@@ -735,6 +740,29 @@
         <button type="button" class="small" id="first-tie-btn" style="display:none;flex:1;border-color:var(--btn);color:var(--btn);font-weight:600;" onclick="rollFirstDice(true)">&#9876;&#65039; Ничья</button>
       </div>
       <div id="first-players-list"></div>
+    </div>
+  </div>
+
+  <div id="chardeal-modal" class="modal" onclick="if(event.target===this)closeCharDealModal()">
+    <div class="modal-box">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+        <h3 style="margin:0;">&#127917; Раздача персонажей</h3>
+        <button type="button" class="small" onclick="closeCharDealModal()">X</button>
+      </div>
+      <div id="cd-empty-hint" class="card" style="display:none;text-align:center;">
+        <div class="hint">В клубе пока нет игр с включёнными персонажами. Включите их в настройках настолки во вкладке «Клуб → Настолки».</div>
+      </div>
+      <div id="cd-main-box">
+        <select id="cd-game-sel" onchange="onCharDealGameChange()" style="margin-bottom:8px;"></select>
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+          <span id="cd-pool-hint" class="hint">Нажмите на персонажа, чтобы исключить:</span>
+          <button type="button" class="small" style="padding:3px 8px;font-size:11.5px;" onclick="resetCharDealBans()">Вернуть всех</button>
+        </div>
+        <div id="cd-pool-chips" style="max-height:135px;overflow-y:auto;margin-bottom:10px;padding:6px;background:var(--sec);border-radius:10px;"></div>
+        <button type="button" class="primary" id="cd-spin-btn" style="margin-bottom:10px;" onclick="dealCharacters()">&#127922; Раздать персонажей</button>
+        <div id="cd-result-list"></div>
+        <button type="button" class="primary" id="cd-transfer-btn" style="display:none;margin-top:8px;padding:11px;font-size:15px;" onclick="transferDealtChars()">&#128229; В партию</button>
+      </div>
     </div>
   </div>
 
@@ -2466,7 +2494,10 @@
         closeGameWizard();
         if (d && d.length) {
           games.push(d[0]);
-          games.sort(function(a, b) { return String(a.name || '').localeCompare(String(b.name || ''), 'ru'); });
+          games.sort(function(a, b) {
+            var sa = String(a.name || '').toLowerCase(), sb = String(b.name || '').toLowerCase();
+            return sa < sb ? -1 : (sa > sb ? 1 : 0);
+          });
           var mgNew = document.getElementById('match-game');
           mgNew.innerHTML = '';
           games.forEach(function(g) { mgNew.add(new Option(gameLabel(g), g.id)); });
@@ -2522,6 +2553,8 @@
     document.getElementById('tab-btn-season').classList.toggle('active', tab === 'season');
   }
 
+  var cdBanned = new Set(), cdAssigned = {}, cdSpinning = false;
+
   function resetAllTableModals() {
     teamsResult = [];
     teamSlots = [];
@@ -2532,6 +2565,120 @@
     wheelAngle = 0;
     firstRolls = {};
     firstTieIds = [];
+    cdAssigned = {};
+  }
+
+  function openCharDealModal() {
+    var pool = getTableList();
+    if (pool.length < 2) return alert('Выберите минимум 2 игроков за столом!');
+    var charGames = games.filter(function(g) { return g.has_characters && getGameCharacters(g).length > 0; });
+    var emptyBox = document.getElementById('cd-empty-hint'), mainBox = document.getElementById('cd-main-box');
+    if (!charGames.length) {
+      emptyBox.style.display = 'block'; mainBox.style.display = 'none';
+      document.getElementById('chardeal-modal').classList.add('open');
+      return;
+    }
+    emptyBox.style.display = 'none'; mainBox.style.display = 'block';
+    var sel = document.getElementById('cd-game-sel');
+    var curMatchGid = document.getElementById('match-game').value;
+    var prevVal = sel.value || curMatchGid;
+    sel.innerHTML = '';
+    charGames.forEach(function(g) { sel.add(new Option(gameLabel(g), g.id)); });
+    if (charGames.some(function(g) { return String(g.id) === String(prevVal); })) sel.value = prevVal;
+    cdBanned.clear();
+    cdAssigned = {};
+    renderCharDealModal();
+    document.getElementById('chardeal-modal').classList.add('open');
+  }
+
+  function closeCharDealModal() { if (!cdSpinning) document.getElementById('chardeal-modal').classList.remove('open'); }
+  function onCharDealGameChange() { cdBanned.clear(); cdAssigned = {}; renderCharDealModal(); }
+  function resetCharDealBans() { cdBanned.clear(); cdAssigned = {}; renderCharDealModal(); }
+  function toggleCharBan(chName) {
+    if (cdSpinning) return;
+    if (cdBanned.has(chName)) cdBanned.delete(chName); else cdBanned.add(chName);
+    cdAssigned = {};
+    renderCharDealModal();
+  }
+
+  function dealCharacters() {
+    if (cdSpinning) return;
+    var pool = getTableList(), g = games.find(function(x) { return String(x.id) === String(document.getElementById('cd-game-sel').value); });
+    if (!g || pool.length < 2) return;
+    var avail = getGameCharacters(g).filter(function(ch) { return !cdBanned.has(ch); });
+    if (avail.length < pool.length) return alert('Недостаточно персонажей! Верните хотя бы ' + (pool.length - avail.length) + ' в пул.');
+
+    cdSpinning = true;
+    renderCharDealModal();
+    var ticks = 0;
+    var timer = setInterval(function() {
+      var sh = avail.slice().sort(function() { return Math.random() - 0.5; });
+      cdAssigned = {};
+      pool.forEach(function(p, i) { cdAssigned[p.id] = sh[i]; });
+      ticks++;
+      renderCharDealModal(true);
+      if (ticks >= 12) {
+        clearInterval(timer);
+        var finalSh = avail.slice();
+        for (var i = finalSh.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = finalSh[i]; finalSh[i] = finalSh[j]; finalSh[j] = t; }
+        cdAssigned = {};
+        pool.forEach(function(p, idx) { cdAssigned[p.id] = finalSh[idx]; });
+        cdSpinning = false;
+        var sdk = window.Telegram && window.Telegram.WebApp;
+        if (sdk && sdk.HapticFeedback) sdk.HapticFeedback.impactOccurred('medium');
+        renderCharDealModal(false);
+      }
+    }, 75);
+  }
+
+  function rerollSingleChar(pid) {
+    if (cdSpinning) return;
+    var g = games.find(function(x) { return String(x.id) === String(document.getElementById('cd-game-sel').value); });
+    if (!g) return;
+    var used = new Set(Object.keys(cdAssigned).map(function(k) { return cdAssigned[k]; }));
+    var free = getGameCharacters(g).filter(function(ch) { return !cdBanned.has(ch) && !used.has(ch); });
+    if (!free.length) return alert('Больше нет свободных персонажей в пуле для замены!');
+    cdAssigned[pid] = free[Math.floor(Math.random() * free.length)];
+    var sdk = window.Telegram && window.Telegram.WebApp;
+    if (sdk && sdk.HapticFeedback) sdk.HapticFeedback.impactOccurred('light');
+    renderCharDealModal();
+  }
+
+  function renderCharDealModal(isAnim) {
+    var pool = getTableList(), g = games.find(function(x) { return String(x.id) === String(document.getElementById('cd-game-sel').value); });
+    if (!g) return;
+    var allChars = getGameCharacters(g), availCnt = allChars.filter(function(ch) { return !cdBanned.has(ch); }).length;
+    document.getElementById('cd-pool-hint').textContent = 'Доступно: ' + availCnt + ' из ' + allChars.length + ' (игроков: ' + pool.length + ')';
+    document.getElementById('cd-pool-chips').innerHTML = allChars.map(function(ch) {
+      var isBan = cdBanned.has(ch);
+      return '<span class="cdeal-chip' + (isBan ? ' banned' : '') + '" onclick="toggleCharBan(\'' + esc(ch).replace(/'/g, "\\'") + '\')">' + esc(ch) + '</span>';
+    }).join('');
+
+    var spinBtn = document.getElementById('cd-spin-btn');
+    spinBtn.disabled = cdSpinning || availCnt < pool.length;
+    spinBtn.textContent = cdSpinning ? 'Раздаём...' : (Object.keys(cdAssigned).length ? '🎲 Перераздать всем' : '🎲 Раздать персонажей');
+
+    var hasRes = Object.keys(cdAssigned).length > 0;
+    document.getElementById('cd-result-list').innerHTML = !hasRes
+      ? '<p class="hint" style="text-align:center;padding:6px 0;">Исключите ненужных персонажей и нажмите кнопку выше</p>'
+      : pool.map(function(p) {
+          var ch = cdAssigned[p.id] || '—';
+          var reBtn = !isAnim ? ('<button type="button" class="small" style="padding:4px 8px;" onclick="rerollSingleChar(' + p.id + ')" title="Перетянуть персонажа">&#128260;</button>') : '';
+          return '<div class="cdeal-res-row"><div style="min-width:0;"><b>' + (p.avatar || '🎲') + ' ' + esc(p.name) + '</b><div style="font-size:13px;color:#a855f7;font-weight:700;margin-top:2px;">&#127917; ' + esc(ch) + '</div></div>' + reBtn + '</div>';
+        }).join('');
+
+    var trBtn = document.getElementById('cd-transfer-btn');
+    trBtn.style.display = (hasRes && !isAnim) ? 'block' : 'none';
+  }
+
+  function transferDealtChars() {
+    var pool = getTableList(), gid = document.getElementById('cd-game-sel').value;
+    if (!pool.length || !gid || !Object.keys(cdAssigned).length) return;
+    var preset = pool.map(function(p) { return { player_id: p.id, score: null, is_special: false, character: cdAssigned[p.id] || null }; });
+    document.getElementById('match-game').value = gid;
+    renderCheck('p-check', preset, false);
+    closeCharDealModal();
+    goTab('add');
   }
 
   function renderTableTab() {

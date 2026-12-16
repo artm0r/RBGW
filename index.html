@@ -1676,7 +1676,8 @@
       var expTxt = exps.length ? (' &bull; Допов: ' + exps.length) : '';
       var hasPtsStat = g.win_type === 'points' && g.track_record !== false;
       var hasCharStat = Boolean(g.has_characters);
-      var footHtml = (hasCharStat || hasPtsStat)
+      var hasTeamStat = gModes.indexOf('teams') !== -1 && g.team_cfg && Array.isArray(g.team_cfg.names) && g.team_cfg.names.some(function(n) { return String(n || '').trim().length > 0; });
+      var footHtml = (hasCharStat || hasPtsStat || hasTeamStat)
         ? ('<div class="game-card-foot" onclick="openGameStats(' + g.id + ')"><span>&#128202; Статистика и рейтинги</span><span>&rarr;</span></div>')
         : '';
       var btns = staff ? ('<div style="display:flex;gap:6px;flex-shrink:0;" onclick="event.stopPropagation()"><button type="button" class="small" onclick="openGameWizard(' + g.id + ')">&#9999;&#65039;</button><button type="button" class="small" style="color:red;" onclick="deleteGame(' + g.id + ')">&#128465;</button></div>') : '';
@@ -1932,6 +1933,59 @@
         blocks.push('<div class="vg-box"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;padding:0 9px 0 0;"><span class="hint">&#128202; Очки игроков</span><div class="vg-sc-cols hint" style="font-size:11.5px;"><span>&#127942;</span><span>&empty;</span><span>&#128128;</span></div></div><div>' + scoreRowsHtml + '</div></div>');
       } else {
         blocks.push('<div class="vg-box"><div class="hint" style="text-align:center;">Партий с подсчётом очков пока не было</div></div>');
+      }
+    }
+
+    var customTeamNames = (getGameModes(g).indexOf('teams') !== -1 && g.team_cfg && Array.isArray(g.team_cfg.names)) ? g.team_cfg.names : [];
+    if (customTeamNames.some(function(n) { return String(n || '').trim().length > 0; })) {
+      var fStats = {};
+      gm.filter(function(m) { return (m.game_mode || 'ffa') === 'teams'; }).forEach(function(m) {
+        var byT = {};
+        parts.filter(function(x) { return x.match_id === m.id; }).forEach(function(x) {
+          var t = x.team || 1;
+          if (!byT[t]) byT[t] = [];
+          byT[t].push(x);
+        });
+        Object.keys(byT).forEach(function(tKey) {
+          var tNum = Number(tKey), rawNm = String(customTeamNames[tNum - 1] || '').trim();
+          if (!rawNm) return;
+          if (!fStats[rawNm]) fStats[rawNm] = { name: rawNm, p: 0, w: 0, pilots: {} };
+          var mem = byT[tKey], isW = mem[0].is_winner;
+          fStats[rawNm].p++;
+          if (isW) fStats[rawNm].w++;
+          mem.forEach(function(x) {
+            if (!fStats[rawNm].pilots[x.player_id]) fStats[rawNm].pilots[x.player_id] = { pid: x.player_id, p: 0, w: 0 };
+            fStats[rawNm].pilots[x.player_id].p++;
+            if (x.is_winner) fStats[rawNm].pilots[x.player_id].w++;
+          });
+        });
+      });
+      var fList = Object.keys(fStats).map(function(k) {
+        var r = fStats[k];
+        r.wr = r.p ? Math.round((r.w / r.p) * 100) : 0;
+        return r;
+      }).sort(function(a, b) { return b.w - a.w || b.wr - a.wr || b.p - a.p; });
+
+      if (fList.length > 0) {
+        var fRowsHtml = fList.map(function(f, idx) {
+          var barCol = f.wr >= 51 ? '#22c55e' : (f.wr <= 49 ? '#ef4444' : 'var(--hint)');
+          var pArr = Object.keys(f.pilots).map(function(pk) { return f.pilots[pk]; }).sort(function(a, b) { return b.w - a.w || b.p - a.p; });
+          var expKey = 'f_' + gid + '_' + f.name, isOpen = Boolean(gsCharExpanded[expKey]);
+          var pilotsDetail = isOpen ? ('<div class="coop-acc-box" style="margin-top:6px;padding-top:6px;">' + pArr.map(function(pr) {
+            var pl = players.find(function(x) { return x.id === pr.pid; });
+            var plNm = pl ? esc((pl.avatar || '🎲') + ' ' + pl.name) : 'Игрок';
+            var prWr = pr.p ? Math.round((pr.w / pr.p) * 100) : 0;
+            return '<div class="coop-p-top" style="font-size:12px;margin-bottom:3px;"><span>' + plNm + '</span><span><b>' + pr.w + ' из ' + pr.p + '</b> (' + prWr + '%)</span></div>';
+          }).join('') + '</div>') : '';
+          return '<div class="coop-p-item" style="margin-bottom:5px;padding:7px 9px;cursor:pointer;" onclick="gsCharExpanded[\'' + esc(expKey).replace(/'/g, "\\'") + '\']=!gsCharExpanded[\'' + esc(expKey).replace(/'/g, "\\'") + '\'];openGameStats(' + gid + ');">' +
+            '<div class="coop-p-top"><span><b>' + placeMedal(idx + 1) + ' ' + esc(f.name) + '</b></span><span><b>' + f.w + ' из ' + f.p + '</b> &bull; <b style="color:' + barCol + ';">' + f.wr + '%</b> <span class="hint">' + (isOpen ? '&#9652;' : '&#9662;') + '</span></span></div>' +
+            '<div class="coop-bar-bg"><div class="coop-bar-fill" style="width:' + f.wr + '%;background:' + barCol + ';"></div></div>' +
+            pilotsDetail +
+          '</div>';
+        }).join('');
+        blocks.push('<div class="vg-box"><div class="hint" style="margin-bottom:6px;">&#9876;&#65039; Рейтинг сторон (' + fList.length + ')</div><div>' + fRowsHtml + '</div></div>');
+      } else {
+        blocks.push('<div class="vg-box"><div class="hint" style="text-align:center;">Командных партий с этими сторонами пока не было</div></div>');
       }
     }
 

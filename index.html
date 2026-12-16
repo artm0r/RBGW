@@ -4235,7 +4235,9 @@
   }
 
   function toTag(str) {
-    var clean = String(str || '').trim().replace(/[^a-zA-Zа-яА-ЯёЁ0-9]+/g, '_').replace(/^_+|_+$/g, '');
+    var map = { 'ᴀ':'a','ʙ':'b','ᴄ':'c','ᴅ':'d','ᴇ':'e','ꜰ':'f','ɢ':'g','ʜ':'h','ɪ':'i','ᴊ':'j','ᴋ':'k','ʟ':'l','ᴍ':'m','ɴ':'n','ᴏ':'o','ᴘ':'p','ǫ':'q','ʀ':'r','ꜱ':'s','ᴛ':'t','ᴜ':'u','ᴠ':'v','ᴡ':'w','ʏ':'y','ᴢ':'z' };
+    var norm = String(str || '').normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/./g, function(ch) { return map[ch] || ch; });
+    var clean = norm.trim().replace(/[^a-zA-Zа-яА-ЯёЁ0-9]+/g, '_').replace(/^_+|_+$/g, '');
     return clean ? '#' + clean : '';
   }
 

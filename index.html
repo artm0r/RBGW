@@ -148,7 +148,7 @@
     .filter-btn.active { border-color: var(--btn); color: var(--btn); font-weight: 600; }
     .filter-drawer { display: none; background: var(--sec); border-radius: 14px; padding: 12px 12px 0; margin-bottom: 10px; }
     .filter-drawer.open { display: block; }
-    .drawer-handle { height: 26px; display: flex; align-items: center; justify-content: center; cursor: pointer; margin: 2px -12px 0; border-radius: 0 0 14px 14px; }
+    .drawer-handle { height: 28px; display: flex; align-items: center; justify-content: center; cursor: pointer; margin: 2px -12px 0; border-radius: 0 0 14px 14px; touch-action: pan-x; }
     .drawer-handle::after { content: ''; width: 42px; height: 4px; border-radius: 2px; background: var(--hint); opacity: 0.45; }
     .drawer-handle:active { background: rgba(128,128,128,0.1); }
     .pts-cfg-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 8px; }
@@ -4458,8 +4458,42 @@
   }
 
   function toggleFilterDrawer(scope) {
-    document.getElementById(scope + '-filter-drawer').classList.toggle('open');
+    var el = document.getElementById(scope + '-filter-drawer');
+    el.style.transform = '';
+    el.style.opacity = '';
+    el.classList.toggle('open');
   }
+
+  ['board', 'hist'].forEach(function(scope) {
+    var drawer = document.getElementById(scope + '-filter-drawer');
+    var handle = drawer ? drawer.querySelector('.drawer-handle') : null;
+    if (!drawer || !handle) return;
+    var startY = 0, dy = 0, dragging = false;
+    handle.addEventListener('touchstart', function(e) {
+      if (!e.touches || !e.touches.length) return;
+      startY = e.touches[0].clientY; dy = 0; dragging = true;
+      drawer.style.transition = 'none';
+    }, { passive: true });
+    handle.addEventListener('touchmove', function(e) {
+      if (!dragging || !e.touches || !e.touches.length) return;
+      dy = e.touches[0].clientY - startY;
+      if (dy < 0) {
+        var shift = Math.max(dy, -90);
+        drawer.style.transform = 'translateY(' + (shift * 0.35) + 'px)';
+        drawer.style.opacity = String(Math.max(0.4, 1 + shift / 140));
+      }
+    }, { passive: true });
+    handle.addEventListener('touchend', function() {
+      if (!dragging) return;
+      dragging = false;
+      drawer.style.transition = 'transform 0.18s ease, opacity 0.18s ease';
+      if (dy < -32) {
+        drawer.classList.remove('open');
+      }
+      drawer.style.transform = '';
+      drawer.style.opacity = '';
+    });
+  });
 
   function fillFilterExpansions(scope) {
     var gameEl = document.getElementById(scope === 'board' ? 'filter-game' : 'hist-game');

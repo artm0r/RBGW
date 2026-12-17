@@ -6158,7 +6158,7 @@
         archiveHtml = '<div style="margin-top:6px;padding-top:4px;border-top:1px solid var(--brd);">' + rowsHtml + moreArch + '</div>';
       }
 
-      var toggleTxt = showLimit > 0 ? 'Скрыть список побед ▲' : ('📜 Список побед (' + gr.list.length + ') ▾');
+      var toggleTxt = showLimit > 0 ? 'Свернуть ▲' : ('Партии (' + gr.list.length + ') ▾');
       return '<div class="hall-game-box">' +
         '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:6px;">' +
           '<b>' + (g ? esc(gameLabel(g)) : 'Игра') + '</b>' +
@@ -6166,7 +6166,7 @@
         '</div>' +
         '<div>' + facts.join('') + '</div>' +
         archiveHtml +
-        '<div class="hint" style="text-align:center;margin-top:7px;padding-top:6px;border-top:1px solid var(--brd);cursor:pointer;color:var(--btn);font-weight:600;" onclick="hallGameExpanded[' + gr.gid + ']=hallGameExpanded[' + gr.gid + ']?0:50;renderHist(true);">' + toggleTxt + '</div>' +
+        '<div class="hint" style="text-align:center;margin-top:6px;padding-top:5px;border-top:1px solid var(--brd);cursor:pointer;font-size:11.5px;font-weight:500;" onclick="hallGameExpanded[' + gr.gid + ']=hallGameExpanded[' + gr.gid + ']?0:50;renderHist(true);">' + toggleTxt + '</div>' +
       '</div>';
     }).join('');
 

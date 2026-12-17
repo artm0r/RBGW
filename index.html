@@ -230,9 +230,12 @@
     .hall-cnt { padding: 1px 6px; border-radius: 7px; font-size: 11.5px; font-weight: 800; background: var(--bg); color: var(--hint); }
     .hall-pill.active .hall-cnt { background: #eab308; color: #18181b; }
     .hall-col { background: var(--sec); border-radius: 16px; padding: 10px; border: 1px solid var(--brd); touch-action: pan-y; }
-    .hall-win-card { background: var(--bg); border-radius: 12px; padding: 10px 12px; margin-bottom: 8px; border-left: 3.5px solid #eab308; cursor: pointer; }
-    .hall-win-card:last-child { margin-bottom: 0; }
-    .hall-tag { display: inline-flex; align-items: center; gap: 3px; padding: 2px 7px; border-radius: 6px; font-size: 11.5px; font-weight: 700; background: var(--sec); margin: 5px 5px 0 0; }
+    .hall-kpi-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 10px; }
+    .hall-kpi { background: var(--bg); border-radius: 10px; padding: 8px 6px; text-align: center; min-width: 0; }
+    .hall-game-box { background: var(--bg); border-radius: 12px; padding: 10px 12px; margin-bottom: 8px; border-left: 3.5px solid #eab308; }
+    .hall-game-box:last-child { margin-bottom: 0; }
+    .hall-match-row { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 6px 8px; border-radius: 8px; background: var(--sec); margin-top: 6px; cursor: pointer; font-size: 12.5px; }
+    .hall-tag { display: inline-flex; align-items: center; gap: 3px; padding: 1px 6px; border-radius: 6px; font-size: 11px; font-weight: 700; background: var(--bg); }
   </style>
 
 </head>
@@ -5748,7 +5751,7 @@
 
   var histPage = 1, HIST_PAGE_SIZE = 50;
   var histMode = 'list', calYear = new Date().getFullYear(), calMonth = new Date().getMonth(), calSelectedDay = '', calAutoPositioned = false;
-  var hallSelectedPid = null, hallLimit = 25;
+  var hallSelectedPid = null, hallGameExpanded = {};
 
   function setHistMode(mode) {
     histMode = mode;
@@ -5759,17 +5762,24 @@
       if (w) w.style.display = mode === k ? 'block' : 'none';
     });
     if (mode === 'cal') calAutoPositioned = false;
-    if (mode === 'hall') { hallSelectedPid = null; hallLimit = 25; }
+    if (mode === 'hall') { hallSelectedPid = null; hallGameExpanded = {}; }
     renderHist();
   }
 
+  function centerHallActivePill(instant) {
+    var tabs = document.querySelector('#hist-hall-wrap .hall-tabs');
+    var pill = tabs ? tabs.querySelector('.hall-pill.active') : null;
+    if (!tabs || !pill) return;
+    var targetLeft = pill.offsetLeft - (tabs.clientWidth / 2) + (pill.offsetWidth / 2);
+    tabs.scrollTo({ left: Math.max(0, targetLeft), behavior: instant ? 'auto' : 'smooth' });
+  }
+
   function selectHallPlayer(pid) {
-    if (hallSelectedPid === pid) return;
+    if (hallSelectedPid === pid) { centerHallActivePill(false); return; }
     hallSelectedPid = pid;
-    hallLimit = 25;
+    hallGameExpanded = {};
     renderHist(true);
-    var activePill = document.querySelector('#hist-hall-wrap .hall-pill.active');
-    if (activePill && activePill.scrollIntoView) activePill.scrollIntoView({ behavior: 'smooth', inline: 'nearest', block: 'nearest' });
+    centerHallActivePill(false);
   }
 
   function shiftCalMonth(delta) {
@@ -6027,11 +6037,11 @@
   function renderHistHall(fm) {
     var wrap = document.getElementById('hist-hall-wrap');
     if (!wrap) return;
+    var oldTabs = wrap.querySelector('.hall-tabs');
+    var prevScroll = oldTabs ? oldTabs.scrollLeft : 0;
+
     var compMatches = fm.filter(function(m) { return (m.game_mode || 'ffa') !== 'coop'; });
-    if (!compMatches.length) {
-      wrap.innerHTML = '<div class="card">Победных партий для выбранных фильтров не найдено.</div>';
-      return;
-    }
+    if (!compMatches.length) { wrap.innerHTML = '<div class="card">Победных партий для выбранных фильтров не найдено.</div>'; return; }
 
     var pMap = getPartsByMatchMap(), winByPid = {}, playByPid = {};
     compMatches.forEach(function(m) {
@@ -6046,13 +6056,10 @@
 
     var cols = Object.keys(winByPid).map(function(pidStr) {
       var pid = Number(pidStr), pl = players.find(function(x) { return x.id === pid; });
-      return { pid: pid, pl: pl, name: pl ? pl.name : 'Игрок', avatar: (pl && pl.avatar) || '🎲', wins: winByPid[pid], played: playByPid[pid] || winByPid[pid].length };
+      return { pid: pid, name: pl ? pl.name : 'Игрок', avatar: (pl && pl.avatar) || '🎲', wins: winByPid[pid], played: playByPid[pid] || winByPid[pid].length };
     }).sort(function(a, b) { return b.wins.length - a.wins.length || a.played - b.played; });
 
-    if (!cols.length) {
-      wrap.innerHTML = '<div class="card">Победителей не найдено.</div>';
-      return;
-    }
+    if (!cols.length) { wrap.innerHTML = '<div class="card">Победителей не найдено.</div>'; return; }
     var curIdx = cols.findIndex(function(c) { return c.pid === hallSelectedPid; });
     if (curIdx === -1) { curIdx = 0; hallSelectedPid = cols[0].pid; }
     var cur = cols[curIdx];
@@ -6065,70 +6072,73 @@
       '</div>';
     }).join('') + '</div>';
 
+    var gGroups = {};
+    cur.wins.forEach(function(m) {
+      if (!gGroups[m.game_id]) gGroups[m.game_id] = { gid: m.game_id, list: [] };
+      gGroups[m.game_id].list.push(m);
+    });
+    var gSorted = Object.keys(gGroups).map(function(k) { return gGroups[k]; }).sort(function(a, b) {
+      return b.list.length - a.list.length || new Date(b.list[0].played_at) - new Date(a.list[0].played_at);
+    });
+
+    var maxStreak = 0, curStreak = 0;
+    compMatches.slice().sort(function(a, b) { return new Date(a.played_at) - new Date(b.played_at); }).forEach(function(m) {
+      var me = (pMap[m.id] || []).find(function(x) { return x.player_id === cur.pid; });
+      if (!me) return;
+      if (me.is_winner) { curStreak++; if (curStreak > maxStreak) maxStreak = curStreak; } else { curStreak = 0; }
+    });
     var wrPct = cur.played ? Math.round((cur.wins.length / cur.played) * 100) : 0;
+    var kpiHtml = '<div class="hall-kpi-grid">' +
+      '<div class="hall-kpi"><div class="hint">&#127942; Побед</div><div style="font-weight:800;font-size:13.5px;margin-top:2px;">' + cur.wins.length + ' из ' + cur.played + '</div><div class="hint">' + wrPct + '%</div></div>' +
+      '<div class="hall-kpi"><div class="hint">&#129513; Покорено</div><div style="font-weight:800;font-size:13.5px;margin-top:2px;">' + pluralGames(gSorted.length) + '</div><div class="hint">разных</div></div>' +
+      '<div class="hall-kpi"><div class="hint">&#128293; Серия</div><div style="font-weight:800;font-size:13.5px;margin-top:2px;">' + maxStreak + ' подряд</div><div class="hint">макс.</div></div>' +
+    '</div>';
     var curYear = new Date().getFullYear();
-    var shownWins = cur.wins.slice(0, hallLimit);
-    var cardsHtml = shownWins.map(function(m) {
-      var g = games.find(function(x) { return x.id === m.game_id; }), mp = sortWinnersFirst(pMap[m.id] || []);
-      var mePart = mp.find(function(x) { return x.player_id === cur.pid; }) || {};
-      var mType = m.game_mode || 'ffa', isPts = g && g.win_type === 'points' && mePart.score != null;
-      var dtObj = new Date(m.played_at), dOpts = { day: 'numeric', month: 'short' };
-      if (dtObj.getFullYear() !== curYear) dOpts.year = 'numeric';
-      var dStr = dtObj.toLocaleDateString('ru-RU', dOpts);
+    var gamesHtml = gSorted.map(function(gr) {
+      var g = games.find(function(x) { return x.id === gr.gid; });
+      var isExp = Boolean(hallGameExpanded[gr.gid]);
+      var shown = isExp ? gr.list : gr.list.slice(0, 3);
+      var rowsHtml = shown.map(function(m) {
+        var mp = sortWinnersFirst(pMap[m.id] || []);
+        var mePart = mp.find(function(x) { return x.player_id === cur.pid; }) || {};
+        var mType = m.game_mode || 'ffa', isPts = g && g.win_type === 'points' && mePart.score != null;
+        var dtObj = new Date(m.played_at), dOpts = { day: 'numeric', month: 'short' };
+        if (dtObj.getFullYear() !== curYear) dOpts.year = 'numeric';
+        var dStr = dtObj.toLocaleDateString('ru-RU', dOpts);
 
-      var tags = [];
-      if (isPts) tags.push('<span class="hall-tag" style="color:#eab308;">&#127942; ' + pluralPts(mePart.score) + '</span>');
-      if (mePart.is_special) tags.push('<span class="hall-tag" style="color:#a855f7;">&#9889; ' + esc((g && g.special_cond) || 'Спец-условие') + '</span>');
-      if (mePart.character) tags.push('<span class="hall-tag" style="color:#a855f7;">&#127917; ' + esc(mePart.character) + '</span>');
-      var mExps = Array.isArray(m.expansions) ? m.expansions : [];
-      if (mExps.length) tags.push('<span class="hall-tag">&#128230; +' + mExps.length + ' доп.</span>');
+        var badges = [];
+        if (isPts) badges.push('<span class="hall-tag" style="color:#eab308;">&#127942; ' + pluralPts(mePart.score) + '</span>');
+        if (mePart.is_special) badges.push('<span class="hall-tag" style="color:#a855f7;">&#9889; ' + esc((g && g.special_cond) || 'Спец-условие') + '</span>');
+        if (mePart.character) badges.push('<span class="hall-tag" style="color:#a855f7;">&#127917; ' + esc(mePart.character) + '</span>');
+        if (!badges.length) badges.push('<span class="hall-tag">' + esc(MODE_ICONS_ONLY[mType] || '🗡️') + ' ' + mp.length + ' чел.</span>');
 
-      var detailLines = [];
-      if (mType === 'teams') {
-        var tMap = {};
-        mp.forEach(function(x) { var t = x.team || 1; if (!tMap[t]) tMap[t] = []; tMap[t].push(x); });
-        var sortedT = Object.keys(tMap).sort(function(a, b) { return (tMap[b][0].is_winner ? 1 : 0) - (tMap[a][0].is_winner ? 1 : 0) || (tMap[a][0].place || 9) - (tMap[b][0].place || 9); });
-        var winRows = [], loseRows = [];
-        sortedT.forEach(function(tKey) {
-          var mem = tMap[tKey], tMeta = getGameTeamMeta(g, Number(tKey)), isW = mem[0].is_winner;
-          var nms = mem.map(function(x) { var pl = players.find(function(p) { return p.id === x.player_id; }); return pl ? esc(pl.name) : ''; }).filter(Boolean).join(', ');
-          var tTitle = esc(tMeta.name);
-          if (isPts) {
-            var isSh = mem.length > 1 && mem.every(function(x) { return x.score === mem[0].score; });
-            tTitle += ' (' + (isSh ? (mem[0].score || 0) : mem.reduce(function(a, x) { return a + (x.score || 0); }, 0)) + ')';
-          }
-          if (isW) winRows.push('<b>' + tTitle + '</b>: ' + nms); else loseRows.push(tTitle + ': ' + nms);
-        });
-        if (winRows.length) detailLines.push('<div class="hint" style="margin-top:6px;">&#127942; ' + winRows.join(' &bull; ') + '</div>');
-        if (loseRows.length) detailLines.push('<div class="hint" style="margin-top:2px;">&#128128; ' + loseRows.join(' &bull; ') + '</div>');
-      } else {
-        var coWinners = mp.filter(function(x) { return x.is_winner && x.player_id !== cur.pid; }).map(function(x) { var p = players.find(function(pl) { return pl.id === x.player_id; }); return p ? esc(p.name) : ''; }).filter(Boolean);
-        var losers = mp.filter(function(x) { return !x.is_winner; }).map(function(x) { var p = players.find(function(pl) { return pl.id === x.player_id; }); return p ? esc(p.name) : ''; }).filter(Boolean);
-        if (coWinners.length) detailLines.push('<div class="hint" style="margin-top:6px;">&#127942; Разделил победу: <b>' + coWinners.join(', ') + '</b></div>');
-        if (losers.length) detailLines.push('<div class="hint" style="margin-top:' + (coWinners.length ? '2px' : '6px') + ';">&#128128; Проигравшие: ' + losers.join(', ') + '</div>');
-      }
+        return '<div class="hall-match-row" onclick="openViewMatch(' + m.id + ')">' +
+          '<div style="display:flex;align-items:center;gap:4px;flex-wrap:wrap;min-width:0;">' + badges.join('') + '</div>' +
+          '<span class="hint" style="flex-shrink:0;">' + dStr + '</span>' +
+        '</div>';
+      }).join('');
 
-      return '<div class="hall-win-card" onclick="openViewMatch(' + m.id + ')">' +
+      var moreBtn = gr.list.length > 3
+        ? ('<div class="hint" style="text-align:center;margin-top:6px;cursor:pointer;color:var(--btn);font-weight:600;" onclick="hallGameExpanded[' + gr.gid + ']=!hallGameExpanded[' + gr.gid + '];renderHist(true);">' +
+            (isExp ? 'Свернуть ▲' : ('Показать все ' + gr.list.length + ' ▾')) + '</div>')
+        : '';
+
+      return '<div class="hall-game-box">' +
         '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">' +
           '<b>' + (g ? esc(gameLabel(g)) : 'Игра') + '</b>' +
-          '<span class="hint" style="flex-shrink:0;">' + esc(MODE_ICONS_ONLY[mType] || '🗡️') + ' ' + mp.length + ' чел. &bull; ' + dStr + '</span>' +
+          '<span class="badge" style="color:#eab308;">&#127942; ' + gr.list.length + '</span>' +
         '</div>' +
-        (tags.length ? ('<div>' + tags.join('') + '</div>') : '') +
-        detailLines.join('') +
+        rowsHtml + moreBtn +
       '</div>';
     }).join('');
 
-    var moreBtn = cur.wins.length > hallLimit
-      ? ('<button type="button" class="small" style="width:100%;margin-top:8px;padding:9px;font-weight:600;" onclick="hallLimit+=25;renderHist(true);">Показать ещё (' + (cur.wins.length - hallLimit) + ')</button>')
-      : '';
+    wrap.innerHTML = tabsHtml + '<div id="hall-swipe-col" class="hall-col">' + kpiHtml + gamesHtml + '</div>';
 
-    wrap.innerHTML = tabsHtml +
-      '<div id="hall-swipe-col" class="hall-col">' +
-        '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;padding:0 2px;">' +
-          '<span class="hint">Побед: <b style="color:var(--txt);">' + cur.wins.length + '</b> (' + wrPct + '%)</span>' +
-        '</div>' +
-        cardsHtml + moreBtn +
-      '</div>';
+    var newTabs = wrap.querySelector('.hall-tabs');
+    if (newTabs) {
+      newTabs.scrollLeft = prevScroll;
+      setTimeout(function() { centerHallActivePill(false); }, 10);
+    }
 
     var colEl = document.getElementById('hall-swipe-col');
     if (colEl && cols.length > 1) {

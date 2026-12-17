@@ -5764,11 +5764,12 @@
   }
 
   function selectHallPlayer(pid) {
+    if (hallSelectedPid === pid) return;
     hallSelectedPid = pid;
     hallLimit = 25;
     renderHist(true);
     var activePill = document.querySelector('#hist-hall-wrap .hall-pill.active');
-    if (activePill && activePill.scrollIntoView) activePill.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+    if (activePill && activePill.scrollIntoView) activePill.scrollIntoView({ behavior: 'smooth', inline: 'nearest', block: 'nearest' });
   }
 
   function shiftCalMonth(delta) {
@@ -6056,23 +6057,15 @@
     if (curIdx === -1) { curIdx = 0; hallSelectedPid = cols[0].pid; }
     var cur = cols[curIdx];
 
-    var tabsHtml = '<div class="hall-tabs">' + cols.map(function(c, idx) {
+    var tabsHtml = '<div class="hall-tabs">' + cols.map(function(c) {
       var isAct = c.pid === cur.pid;
-      var crown = idx === 0 ? '👑 ' : '';
       return '<div class="hall-pill' + (isAct ? ' active' : '') + '" onclick="selectHallPlayer(' + c.pid + ')">' +
-        '<span>' + crown + esc(c.avatar) + ' ' + esc(c.name) + '</span>' +
+        '<span>' + esc(c.avatar) + ' ' + esc(c.name) + '</span>' +
         '<span class="hall-cnt">' + c.wins.length + '</span>' +
       '</div>';
     }).join('') + '</div>';
 
-    var gFreq = {}, topGId = null, topGCnt = 0;
-    cur.wins.forEach(function(m) {
-      gFreq[m.game_id] = (gFreq[m.game_id] || 0) + 1;
-      if (gFreq[m.game_id] > topGCnt) { topGCnt = gFreq[m.game_id]; topGId = m.game_id; }
-    });
-    var topGObj = topGId ? games.find(function(x) { return x.id === topGId; }) : null;
     var wrPct = cur.played ? Math.round((cur.wins.length / cur.played) * 100) : 0;
-
     var curYear = new Date().getFullYear();
     var shownWins = cur.wins.slice(0, hallLimit);
     var cardsHtml = shownWins.map(function(m) {
@@ -6084,24 +6077,35 @@
       var dStr = dtObj.toLocaleDateString('ru-RU', dOpts);
 
       var tags = [];
-      if (isPts) {
-        var secondPart = mp.find(function(x) { return !x.is_winner && x.score != null; });
-        var diffTxt = (secondPart && Number(mePart.score) > Number(secondPart.score)) ? (' (+' + (Number(mePart.score) - Number(secondPart.score)) + ')') : '';
-        tags.push('<span class="hall-tag" style="color:#eab308;">&#127942; ' + pluralPts(mePart.score) + diffTxt + '</span>');
-      }
+      if (isPts) tags.push('<span class="hall-tag" style="color:#eab308;">&#127942; ' + pluralPts(mePart.score) + '</span>');
       if (mePart.is_special) tags.push('<span class="hall-tag" style="color:#a855f7;">&#9889; ' + esc((g && g.special_cond) || 'Спец-условие') + '</span>');
       if (mePart.character) tags.push('<span class="hall-tag" style="color:#a855f7;">&#127917; ' + esc(mePart.character) + '</span>');
       var mExps = Array.isArray(m.expansions) ? m.expansions : [];
       if (mExps.length) tags.push('<span class="hall-tag">&#128230; +' + mExps.length + ' доп.</span>');
 
-      var subLine = '';
+      var detailLines = [];
       if (mType === 'teams') {
-        var myT = mePart.team || 1;
-        var mates = mp.filter(function(x) { return (x.team || 1) === myT && x.player_id !== cur.pid; }).map(function(x) { var p = players.find(function(pl) { return pl.id === x.player_id; }); return p ? esc(p.name) : ''; }).filter(Boolean);
-        subLine = mates.length ? ('&#129309; Напарники: ' + mates.join(', ')) : ('&#9876;&#65039; ' + esc(getGameTeamMeta(g, myT).name));
+        var tMap = {};
+        mp.forEach(function(x) { var t = x.team || 1; if (!tMap[t]) tMap[t] = []; tMap[t].push(x); });
+        var sortedT = Object.keys(tMap).sort(function(a, b) { return (tMap[b][0].is_winner ? 1 : 0) - (tMap[a][0].is_winner ? 1 : 0) || (tMap[a][0].place || 9) - (tMap[b][0].place || 9); });
+        var winRows = [], loseRows = [];
+        sortedT.forEach(function(tKey) {
+          var mem = tMap[tKey], tMeta = getGameTeamMeta(g, Number(tKey)), isW = mem[0].is_winner;
+          var nms = mem.map(function(x) { var pl = players.find(function(p) { return p.id === x.player_id; }); return pl ? esc(pl.name) : ''; }).filter(Boolean).join(', ');
+          var tTitle = esc(tMeta.name);
+          if (isPts) {
+            var isSh = mem.length > 1 && mem.every(function(x) { return x.score === mem[0].score; });
+            tTitle += ' (' + (isSh ? (mem[0].score || 0) : mem.reduce(function(a, x) { return a + (x.score || 0); }, 0)) + ')';
+          }
+          if (isW) winRows.push('<b>' + tTitle + '</b>: ' + nms); else loseRows.push(tTitle + ': ' + nms);
+        });
+        if (winRows.length) detailLines.push('<div class="hint" style="margin-top:6px;">&#127942; ' + winRows.join(' &bull; ') + '</div>');
+        if (loseRows.length) detailLines.push('<div class="hint" style="margin-top:2px;">&#128128; ' + loseRows.join(' &bull; ') + '</div>');
       } else {
+        var coWinners = mp.filter(function(x) { return x.is_winner && x.player_id !== cur.pid; }).map(function(x) { var p = players.find(function(pl) { return pl.id === x.player_id; }); return p ? esc(p.name) : ''; }).filter(Boolean);
         var losers = mp.filter(function(x) { return !x.is_winner; }).map(function(x) { var p = players.find(function(pl) { return pl.id === x.player_id; }); return p ? esc(p.name) : ''; }).filter(Boolean);
-        if (losers.length) subLine = '&#128128; Обыграл: ' + losers.join(', ');
+        if (coWinners.length) detailLines.push('<div class="hint" style="margin-top:6px;">&#127942; Разделил победу: <b>' + coWinners.join(', ') + '</b></div>');
+        if (losers.length) detailLines.push('<div class="hint" style="margin-top:' + (coWinners.length ? '2px' : '6px') + ';">&#128128; Проигравшие: ' + losers.join(', ') + '</div>');
       }
 
       return '<div class="hall-win-card" onclick="openViewMatch(' + m.id + ')">' +
@@ -6110,7 +6114,7 @@
           '<span class="hint" style="flex-shrink:0;">' + esc(MODE_ICONS_ONLY[mType] || '🗡️') + ' ' + mp.length + ' чел. &bull; ' + dStr + '</span>' +
         '</div>' +
         (tags.length ? ('<div>' + tags.join('') + '</div>') : '') +
-        (subLine ? ('<div class="hint" style="margin-top:6px;">' + subLine + '</div>') : '') +
+        detailLines.join('') +
       '</div>';
     }).join('');
 
@@ -6120,9 +6124,8 @@
 
     wrap.innerHTML = tabsHtml +
       '<div id="hall-swipe-col" class="hall-col">' +
-        '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;padding:0 2px;gap:6px;">' +
+        '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;padding:0 2px;">' +
           '<span class="hint">Побед: <b style="color:var(--txt);">' + cur.wins.length + '</b> (' + wrPct + '%)</span>' +
-          (topGObj ? ('<span class="hint" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Коронная: <b style="color:var(--txt);">' + esc(topGObj.name) + '</b> (' + topGCnt + ')</span>') : '') +
         '</div>' +
         cardsHtml + moreBtn +
       '</div>';

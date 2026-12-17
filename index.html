@@ -6106,8 +6106,8 @@
       var lastStr = lastDt.toLocaleDateString('ru-RU', lOpts);
 
       var isPts = g && g.win_type === 'points' && g.track_record !== false;
-      var maxSc = -Infinity, maxScMid = null, sumSc = 0, cntSc = 0;
-      var charWins = {}, sideWins = {}, victimCnt = {};
+      var maxSc = -Infinity, maxScMid = null, sumSc = 0, cntSc = 0, specCnt = 0;
+      var charWins = {}, sideWins = {};
       var customTNames = (getGameModes(g).indexOf('teams') !== -1 && g && g.team_cfg && Array.isArray(g.team_cfg.names)) ? g.team_cfg.names : [];
 
       gr.list.forEach(function(m) {
@@ -6117,29 +6117,26 @@
           if (sc > maxSc) { maxSc = sc; maxScMid = m.id; }
           sumSc += sc; cntSc++;
         }
+        if (mePart.is_special) specCnt++;
         if (mePart.character) charWins[mePart.character] = (charWins[mePart.character] || 0) + 1;
         if ((m.game_mode || 'ffa') === 'teams' && mePart.team) {
           var sNm = String(customTNames[(mePart.team || 1) - 1] || '').trim();
           if (sNm) sideWins[sNm] = (sideWins[sNm] || 0) + 1;
         }
-        mp.forEach(function(x) { if (!x.is_winner && x.player_id !== cur.pid) victimCnt[x.player_id] = (victimCnt[x.player_id] || 0) + 1; });
       });
 
       var facts = [];
-      facts.push('<div class="hall-fact"><span class="hint">&#128200; Винрейт в игре</span><span><b>' + gr.list.length + ' из ' + gPlays + '</b> (' + gWr + '%) &bull; <span class="hint">' + lastStr + '</span></span></div>');
+      facts.push('<div class="hall-fact"><span class="hint">&#128200; Винрейт в игре</span><b>' + gr.list.length + ' из ' + gPlays + ' (' + gWr + '%)</b></div>');
+      facts.push('<div class="hall-fact"><span class="hint">&#128197; Последняя победа</span><b>' + lastStr + '</b></div>');
       if (cntSc > 0) {
         var avgSc = Math.round(sumSc / cntSc);
-        facts.push('<div class="hall-fact clickable" onclick="openViewMatch(' + maxScMid + ')"><span class="hint">&#127942; Рекорд очков</span><span style="color:#eab308;font-weight:700;">' + maxSc + ' <span class="hint" style="font-weight:400;">(&empty; ' + avgSc + ') &rarr;</span></span></div>');
+        facts.push('<div class="hall-fact clickable" onclick="openViewMatch(' + maxScMid + ')"><span class="hint">&#127942; Рекорд очков</span><span style="color:#eab308;font-weight:700;">' + maxSc + ' <span class="hint" style="font-weight:400;">(&empty; ' + avgSc + ')</span></span></div>');
       }
+      if (specCnt > 0) facts.push('<div class="hall-fact"><span class="hint">&#9889; По спец-условию</span><b style="color:#a855f7;">' + pluralGames(specCnt) + '</b></div>');
       var topCh = Object.keys(charWins).sort(function(a, b) { return charWins[b] - charWins[a]; })[0];
       if (topCh) facts.push('<div class="hall-fact"><span class="hint">&#127917; Лучший герой</span><span style="color:#a855f7;font-weight:700;">' + esc(topCh) + ' (' + charWins[topCh] + ')</span></div>');
       var topSide = Object.keys(sideWins).sort(function(a, b) { return sideWins[b] - sideWins[a]; })[0];
       if (topSide) facts.push('<div class="hall-fact"><span class="hint">&#9876;&#65039; Лучшая сторона</span><b>' + esc(topSide) + ' (' + sideWins[topSide] + ')</b></div>');
-      var topVicId = Object.keys(victimCnt).sort(function(a, b) { return victimCnt[b] - victimCnt[a]; })[0];
-      if (topVicId) {
-        var vPl = players.find(function(x) { return String(x.id) === String(topVicId); });
-        if (vPl) facts.push('<div class="hall-fact"><span class="hint">&#127919; Чаще обыгрывал</span><b>' + esc(vPl.name) + ' (' + victimCnt[topVicId] + ')</b></div>');
-      }
 
       var showLimit = hallGameExpanded[gr.gid] || 0;
       var archiveHtml = '';
@@ -6149,15 +6146,14 @@
           var mType = m.game_mode || 'ffa', dtObj = new Date(m.played_at), dOpts = { day: 'numeric', month: 'short' };
           if (dtObj.getFullYear() !== curYear) dOpts.year = 'numeric';
           var dStr = dtObj.toLocaleDateString('ru-RU', dOpts);
-          var badges = [];
+          var badges = ['<span class="hall-tag">' + esc(MODE_ICONS_ONLY[mType] || '🗡️') + ' ' + mp.length + ' чел.</span>'];
           if (isPts && mePart.score != null) badges.push('<span class="hall-tag" style="color:#eab308;">&#127942; ' + pluralPts(mePart.score) + '</span>');
           if (mePart.is_special) badges.push('<span class="hall-tag" style="color:#a855f7;">&#9889; ' + esc((g && g.special_cond) || 'Спец') + '</span>');
           if (mePart.character) badges.push('<span class="hall-tag" style="color:#a855f7;">&#127917; ' + esc(mePart.character) + '</span>');
-          if (!badges.length) badges.push('<span class="hall-tag">' + esc(MODE_ICONS_ONLY[mType] || '🗡️') + ' ' + mp.length + ' чел.</span>');
           return '<div class="hall-match-row" onclick="openViewMatch(' + m.id + ')"><div style="display:flex;align-items:center;gap:4px;flex-wrap:wrap;min-width:0;">' + badges.join('') + '</div><span class="hint" style="flex-shrink:0;">' + dStr + '</span></div>';
         }).join('');
         var moreArch = gr.list.length > showLimit
-          ? ('<button type="button" class="small" style="width:100%;margin-top:6px;padding:6px;font-size:12px;" onclick="hallGameExpanded[' + gr.gid + ']+=15;renderHist(true);">Ещё 15 (' + (gr.list.length - showLimit) + ')</button>')
+          ? ('<button type="button" class="small" style="width:100%;margin-top:6px;padding:6px;font-size:12px;" onclick="hallGameExpanded[' + gr.gid + ']+=50;renderHist(true);">Ещё 50 (' + (gr.list.length - showLimit) + ')</button>')
           : '';
         archiveHtml = '<div style="margin-top:6px;padding-top:4px;border-top:1px solid var(--brd);">' + rowsHtml + moreArch + '</div>';
       }
@@ -6170,7 +6166,7 @@
         '</div>' +
         '<div>' + facts.join('') + '</div>' +
         archiveHtml +
-        '<div class="hint" style="text-align:center;margin-top:7px;padding-top:6px;border-top:1px solid var(--brd);cursor:pointer;color:var(--btn);font-weight:600;" onclick="hallGameExpanded[' + gr.gid + ']=hallGameExpanded[' + gr.gid + ']?0:15;renderHist(true);">' + toggleTxt + '</div>' +
+        '<div class="hint" style="text-align:center;margin-top:7px;padding-top:6px;border-top:1px solid var(--brd);cursor:pointer;color:var(--btn);font-weight:600;" onclick="hallGameExpanded[' + gr.gid + ']=hallGameExpanded[' + gr.gid + ']?0:50;renderHist(true);">' + toggleTxt + '</div>' +
       '</div>';
     }).join('');
 

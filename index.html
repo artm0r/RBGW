@@ -155,10 +155,14 @@
     .pts-cfg-item { background: var(--bg); border: 1px solid var(--brd); border-radius: 10px; padding: 6px 8px; text-align: center; }
     .pts-cfg-item input { width: 100%; border: none; background: transparent; color: var(--txt); font-size: 16px; font-weight: 800; text-align: center; margin-top: 3px; outline: none; }
     .filter-block { margin-bottom: 10px; }
-    .f-chip { display: inline-block; padding: 5px 9px; border-radius: 14px; border: 1px solid var(--brd); background: var(--bg); color: var(--txt); font-size: 12px; margin: 0 5px 5px 0; cursor: pointer; user-select: none; }
+    .f-sec { background: var(--bg); border-radius: 12px; padding: 10px; border: 1px solid var(--brd); margin-bottom: 8px; }
+    .f-seg-row { display: flex; gap: 5px; margin-bottom: 7px; }
+    .f-seg-btn { flex: 1; padding: 7px 4px; border-radius: 9px; border: 1px solid var(--brd); background: var(--sec); color: var(--txt); font-size: 12px; font-weight: 600; text-align: center; cursor: pointer; user-select: none; white-space: nowrap; }
+    .f-seg-btn.sel { background: var(--btn); color: #fff; border-color: var(--btn); }
+    .f-chip { display: inline-block; padding: 5px 9px; border-radius: 10px; border: 1px solid var(--brd); background: var(--sec); color: var(--txt); font-size: 12px; margin: 0 5px 5px 0; cursor: pointer; user-select: none; }
     .f-chip.sel { background: var(--btn); color: #fff; border-color: var(--btn); font-weight: 600; }
-    .f-acc-btn { width: 100%; display: flex; align-items: center; justify-content: space-between; padding: 9px 11px; border-radius: 10px; border: 1px solid var(--brd); background: var(--bg); color: var(--txt); font-size: 13px; cursor: pointer; margin-bottom: 8px; text-align: left; }
-    .f-acc-body { display: none; background: var(--bg); border: 1px solid var(--brd); border-radius: 10px; padding: 8px 8px 3px; margin: -4px 0 8px; max-height: 155px; overflow-y: auto; }
+    .f-acc-btn { width: 100%; display: flex; align-items: center; justify-content: space-between; padding: 8px 10px; border-radius: 9px; border: 1px solid var(--brd); background: var(--sec); color: var(--txt); font-size: 12.5px; font-weight: 600; cursor: pointer; text-align: left; }
+    .f-acc-body { display: none; background: var(--sec); border: 1px solid var(--brd); border-radius: 9px; padding: 8px 8px 3px; margin-top: 6px; max-height: 150px; overflow-y: auto; }
     .f-acc-body.open { display: block; }
     .coop-acc-box { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--brd); display: flex; flex-direction: column; gap: 6px; text-align: left; }
     .coop-p-item { background: var(--bg); border-radius: 9px; padding: 7px 10px; }
@@ -407,30 +411,32 @@
       <button type="button" class="small" id="btn-board-coop" onclick="setBoardMode('coop')" style="flex:1;padding:6px 4px;">&#129309; Кооператив</button>
     </div>
     <div id="board-filter-drawer" class="filter-drawer">
-      <select id="filter-season" onchange="renderBoard()">
-        <option value="all">За всё время</option>
-        <option value="current">Текущий сезон</option>
-        <option value="prev">Прошлый сезон</option>
-      </select>
-      <div id="board-diff-chips" style="margin-bottom:4px;"></div>
-      <div id="board-mode-chips" style="margin-bottom:6px;"></div>
-      <div class="f-acc-btn" onclick="toggleFilterAcc('board','games')">
-        <span id="board-games-lbl" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-right:6px;">&#129513; Игры: Все</span>
-        <span style="display:flex;align-items:center;gap:6px;flex-shrink:0;"><span id="board-games-clr" style="display:none;color:#ef4444;font-weight:700;padding:0 4px;" onclick="event.stopPropagation();clearFilterGames('board')">&#10005;</span><span class="hint">&#9662;</span></span>
+      <div class="f-sec">
+        <select id="filter-season" onchange="renderBoard()" style="margin-bottom:8px;padding:8px 10px;font-size:13.5px;background:var(--sec);">
+          <option value="all">За всё время</option>
+          <option value="current">Текущий сезон</option>
+          <option value="prev">Прошлый сезон</option>
+        </select>
+        <div id="board-diff-chips" class="f-seg-row"></div>
+        <div id="board-mode-chips" class="f-seg-row"></div>
+        <div class="f-acc-btn" onclick="toggleFilterAcc('board','games')">
+          <span id="board-games-lbl" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-right:6px;">&#129513; Игры: Все</span>
+          <span style="display:flex;align-items:center;gap:6px;flex-shrink:0;"><span id="board-games-clr" style="display:none;color:#ef4444;font-weight:700;padding:0 4px;" onclick="event.stopPropagation();clearFilterGames('board')">&#10005;</span><span class="hint">&#9662;</span></span>
+        </div>
+        <div id="board-games-acc" class="f-acc-body"></div>
+        <div id="board-exp-wrap" style="display:none;margin-top:8px;padding-top:8px;border-top:1px solid var(--brd);"></div>
       </div>
-      <div id="board-games-acc" class="f-acc-body"></div>
-      <div id="board-exp-wrap" style="display:none;margin-bottom:6px;"></div>
-      <div id="board-rosters-box" style="display:none;margin-bottom:4px;"></div>
-      <div class="filter-block">
+      <div class="f-sec">
+        <div id="board-rosters-box" style="display:none;margin-bottom:6px;padding-bottom:6px;border-bottom:1px solid var(--brd);"></div>
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;gap:4px;flex-wrap:wrap;">
-          <span class="hint">Состав:</span>
+          <span class="hint" style="font-weight:600;">Состав:</span>
           <div style="display:flex;gap:4px;">
             <button type="button" class="small" id="board-comp-strict" onclick="setCompMode('board','strict')" style="padding:4px 7px;font-size:11.5px;background:var(--btn);color:#fff;border-color:var(--btn);">Только они</button>
             <button type="button" class="small" id="board-comp-any" onclick="setCompMode('board','any')" style="padding:4px 7px;font-size:11.5px;">И другие</button>
             <button type="button" class="small" id="board-comp-winners" onclick="setCompMode('board','winners')" style="padding:4px 7px;font-size:11.5px;">&#127942; Победили</button>
           </div>
         </div>
-        <div id="board-p-chips"></div>
+        <div id="board-p-chips" style="margin-bottom:-5px;"></div>
       </div>
       <button type="button" class="small" style="width:100%;" onclick="clearBoardFilters()">Сбросить все фильтры</button>
       <div class="drawer-handle" onclick="toggleFilterDrawer('board')" title="Свернуть фильтры"></div>
@@ -447,31 +453,34 @@
     <div style="display:flex;gap:6px;margin-bottom:10px;">
       <button type="button" class="small" id="btn-hist-list" onclick="setHistMode('list')" style="flex:1;padding:6px 4px;background:var(--btn);color:#fff;border-color:var(--btn);">&#128220; Список</button>
       <button type="button" class="small" id="btn-hist-cal" onclick="setHistMode('cal')" style="flex:1;padding:6px 4px;">&#128197; Календарь</button>
-    </div>
-    <div id="hist-filter-drawer" class="filter-drawer">
-      <div id="hist-diff-chips" style="margin-bottom:4px;"></div>
-      <div id="hist-mode-chips" style="margin-bottom:6px;"></div>
-      <div class="f-acc-btn" onclick="toggleFilterAcc('hist','games')">
-        <span id="hist-games-lbl" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-right:6px;">&#129513; Игры: Все</span>
-        <span style="display:flex;align-items:center;gap:6px;flex-shrink:0;"><span id="hist-games-clr" style="display:none;color:#ef4444;font-weight:700;padding:0 4px;" onclick="event.stopPropagation();clearFilterGames('hist')">&#10005;</span><span class="hint">&#9662;</span></span>
+    </div>    <div id="hist-filter-drawer" class="filter-drawer">
+      <div class="f-sec">
+        <div id="hist-diff-chips" class="f-seg-row"></div>
+        <div id="hist-mode-chips" class="f-seg-row"></div>
+        <div class="f-acc-btn" onclick="toggleFilterAcc('hist','games')">
+          <span id="hist-games-lbl" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-right:6px;">&#129513; Игры: Все</span>
+          <span style="display:flex;align-items:center;gap:6px;flex-shrink:0;"><span id="hist-games-clr" style="display:none;color:#ef4444;font-weight:700;padding:0 4px;" onclick="event.stopPropagation();clearFilterGames('hist')">&#10005;</span><span class="hint">&#9662;</span></span>
+        </div>
+        <div id="hist-games-acc" class="f-acc-body"></div>
+        <div id="hist-exp-wrap" style="display:none;margin-top:8px;padding-top:8px;border-top:1px solid var(--brd);"></div>
       </div>
-      <div id="hist-games-acc" class="f-acc-body"></div>
-      <div id="hist-exp-wrap" style="display:none;margin-bottom:6px;"></div>
-      <div id="hist-rosters-box" style="display:none;margin-bottom:4px;"></div>
-      <div class="filter-block">
+      <div class="f-sec">
+        <div id="hist-rosters-box" style="display:none;margin-bottom:6px;padding-bottom:6px;border-bottom:1px solid var(--brd);"></div>
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;gap:4px;flex-wrap:wrap;">
-          <span class="hint">Состав:</span>
+          <span class="hint" style="font-weight:600;">Состав:</span>
           <div style="display:flex;gap:4px;">
             <button type="button" class="small" id="hist-comp-strict" onclick="setCompMode('hist','strict')" style="padding:4px 7px;font-size:11.5px;background:var(--btn);color:#fff;border-color:var(--btn);">Только они</button>
             <button type="button" class="small" id="hist-comp-any" onclick="setCompMode('hist','any')" style="padding:4px 7px;font-size:11.5px;">И другие</button>
             <button type="button" class="small" id="hist-comp-winners" onclick="setCompMode('hist','winners')" style="padding:4px 7px;font-size:11.5px;">&#127942; Победили</button>
           </div>
         </div>
-        <div id="hist-p-chips"></div>
+        <div id="hist-p-chips" style="margin-bottom:-5px;"></div>
       </div>
-      <div class="inline" style="margin-bottom:6px;">
-        <input id="hist-from" type="date" onchange="renderHist()" style="margin-bottom:0;">
-        <input id="hist-to" type="date" onchange="renderHist()" style="margin-bottom:0;">
+      <div class="f-sec" style="padding:8px 10px;">
+        <div class="inline" style="margin-bottom:0;">
+          <input id="hist-from" type="date" onchange="renderHist()" style="margin-bottom:0;padding:7px 9px;font-size:13px;background:var(--sec);">
+          <input id="hist-to" type="date" onchange="renderHist()" style="margin-bottom:0;padding:7px 9px;font-size:13px;background:var(--sec);">
+        </div>
       </div>
       <button type="button" class="small" style="width:100%;" onclick="clearHistFilters()">Сбросить все фильтры</button>
       <div class="drawer-handle" onclick="toggleFilterDrawer('hist')" title="Свернуть фильтры"></div>
@@ -5037,7 +5046,7 @@
     var dBox = document.getElementById(scope + '-diff-chips');
     if (dBox) {
       dBox.innerHTML = [{ k: 'easy', t: '🟢 Лёгкая' }, { k: 'medium', t: '🟡 Средняя' }, { k: 'hard', t: '🔴 Тяжёлая' }].map(function(o) {
-        return '<span class="f-chip' + (st.diffs.has(o.k) ? ' sel' : '') + '" onclick="toggleFilterSet(\'' + scope + '\',\'diffs\',\'' + o.k + '\')">' + o.t + '</span>';
+        return '<div class="f-seg-btn' + (st.diffs.has(o.k) ? ' sel' : '') + '" onclick="toggleFilterSet(\'' + scope + '\',\'diffs\',\'' + o.k + '\')">' + o.t + '</div>';
       }).join('');
     }
     var mBox = document.getElementById(scope + '-mode-chips');
@@ -5046,7 +5055,7 @@
         ? [{ k: 'ffa', t: '🗡️ Против всех' }, { k: 'teams', t: '⚔️ Команды' }]
         : [{ k: 'ffa', t: '🗡️ Против всех' }, { k: 'teams', t: '⚔️ Команды' }, { k: 'coop', t: '🤝 Кооператив' }];
       mBox.innerHTML = mList.map(function(o) {
-        return '<span class="f-chip' + (st.modes.has(o.k) ? ' sel' : '') + '" onclick="toggleFilterSet(\'' + scope + '\',\'modes\',\'' + o.k + '\')">' + o.t + '</span>';
+        return '<div class="f-seg-btn' + (st.modes.has(o.k) ? ' sel' : '') + '" onclick="toggleFilterSet(\'' + scope + '\',\'modes\',\'' + o.k + '\')">' + o.t + '</div>';
       }).join('');
     }
     var availGames = games.filter(function(g) { return !st.diffs.size || st.diffs.has(g.difficulty || 'medium'); });
@@ -5105,9 +5114,10 @@
 
   function renderChipSet(boxId, setObj, onToggle) {
     var box = document.getElementById(boxId); box.innerHTML = '';
+    var isFilterBox = boxId === 'board-p-chips' || boxId === 'hist-p-chips';
     activePlayers().forEach(function(p) {
       var sp = document.createElement('span');
-      sp.className = 'chip' + (setObj.has(p.id) ? ' sel' : '');
+      sp.className = (isFilterBox ? 'f-chip' : 'chip') + (setObj.has(p.id) ? ' sel' : '');
       sp.textContent = (p.avatar || '🎲') + ' ' + p.name;
       sp.onclick = function() { if (setObj.has(p.id)) setObj.delete(p.id); else setObj.add(p.id); onToggle(); };
       box.appendChild(sp);
@@ -5127,7 +5137,7 @@
     if (bTeams) bTeams.style.cssText = mode === 'teams' ? act : norm;
     if (bCoop) bCoop.style.cssText = mode === 'coop' ? act : norm;
     if (sortBar) sortBar.style.display = mode === 'rating' ? 'flex' : 'none';
-    if (modeBox) modeBox.style.display = mode === 'rating' ? 'block' : 'none';
+    if (modeBox) modeBox.style.display = mode === 'rating' ? 'flex' : 'none';
     renderBoard();
   }
 

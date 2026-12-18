@@ -258,6 +258,18 @@
     .coin-dot { width: 22px; height: 22px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 800; }
     .coin-dot.h { background: #eab308; color: #422006; }
     .coin-dot.t { background: #2563eb; color: #ffffff; }
+    .csel-opt { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 11px 12px; border-radius: 11px; background: var(--sec); margin-bottom: 6px; cursor: pointer; border: 1.5px solid transparent; font-size: 14px; text-align: left; }
+    .csel-opt:last-child { margin-bottom: 0; }
+    .csel-opt.sel { border-color: var(--btn); background: rgba(59, 130, 246, 0.12); font-weight: 700; }
+    .csel-check { color: var(--btn); font-weight: 800; flex-shrink: 0; }
+    .dp-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; text-align: center; }
+    .dp-day { height: 36px; border-radius: 9px; display: flex; align-items: center; justify-content: center; font-size: 13.5px; font-weight: 600; cursor: pointer; background: var(--sec); user-select: none; }
+    .dp-day.empty { background: transparent; cursor: default; pointer-events: none; }
+    .dp-day.today { border: 1.5px solid var(--btn); color: var(--btn); }
+    .dp-day.sel { background: var(--btn); color: #fff; font-weight: 800; }
+    .dp-time-box { display: flex; align-items: center; justify-content: center; gap: 10px; background: var(--sec); border-radius: 12px; padding: 10px; margin-top: 10px; }
+    .dp-spin-col { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+    .dp-spin-val { font-size: 22px; font-weight: 800; font-variant-numeric: tabular-nums; min-width: 44px; text-align: center; }
   </style>
 
 </head>
@@ -902,6 +914,51 @@
       <button type="button" class="primary" id="cp-create-btn" style="display:none;margin-bottom:8px;padding:10px;font-size:14px;" onclick="createAndPickChar()"></button>
       <div id="cp-list" style="max-height:240px;overflow-y:auto;"></div>
       <button type="button" class="small" id="cp-clear-btn" style="display:none;width:100%;margin-top:6px;padding:8px;color:#ef4444;" onclick="clearPickedChar()">&#10005; Убрать персонажа</button>
+    </div>
+  </div>
+
+  <div id="custom-select-modal" class="modal" style="z-index:280;" onclick="if(event.target===this)closeCustomSelect()">
+    <div class="modal-box" style="max-width:400px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+        <h3 id="csel-title" style="margin:0;font-size:17px;">Выберите вариант</h3>
+        <button type="button" class="small" onclick="closeCustomSelect()">X</button>
+      </div>
+      <input type="text" id="csel-search" placeholder="Быстрый поиск..." oninput="renderCustomSelectList()" style="display:none;margin-bottom:8px;">
+      <div id="csel-list" style="max-height:58vh;overflow-y:auto;"></div>
+    </div>
+  </div>
+
+  <div id="custom-date-modal" class="modal" style="z-index:285;" onclick="if(event.target===this)closeCustomDateModal()">
+    <div class="modal-box" style="max-width:360px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+        <h3 id="cdp-title" style="margin:0;font-size:17px;">&#128197; Дата и время</h3>
+        <button type="button" class="small" onclick="closeCustomDateModal()">X</button>
+      </div>
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">
+        <button type="button" class="small" onclick="shiftCdpMonth(-1)">&larr;</button>
+        <b id="cdp-month-lbl" style="font-size:14.5px;"></b>
+        <button type="button" class="small" onclick="shiftCdpMonth(1)">&rarr;</button>
+      </div>
+      <div class="dp-grid hint" style="font-weight:700;margin-bottom:4px;"><div>Пн</div><div>Вт</div><div>Ср</div><div>Чт</div><div>Пт</div><div>Сб</div><div>Вс</div></div>
+      <div id="cdp-days-grid" class="dp-grid"></div>
+      <div id="cdp-time-wrap" class="dp-time-box">
+        <div class="dp-spin-col">
+          <button type="button" class="small" style="padding:4px 12px;" onclick="stepCdpTime('h',1)">&#9650;</button>
+          <div id="cdp-hour-val" class="dp-spin-val">12</div>
+          <button type="button" class="small" style="padding:4px 12px;" onclick="stepCdpTime('h',-1)">&#9660;</button>
+        </div>
+        <div style="font-size:22px;font-weight:800;">:</div>
+        <div class="dp-spin-col">
+          <button type="button" class="small" style="padding:4px 12px;" onclick="stepCdpTime('m',5)">&#9650;</button>
+          <div id="cdp-min-val" class="dp-spin-val">00</div>
+          <button type="button" class="small" style="padding:4px 12px;" onclick="stepCdpTime('m',-5)">&#9660;</button>
+        </div>
+      </div>
+      <div style="display:flex;gap:6px;margin-top:12px;">
+        <button type="button" class="small" id="cdp-clear-btn" style="display:none;flex:1;padding:10px;color:#ef4444;" onclick="clearCustomDateVal()">Сбросить</button>
+        <button type="button" class="small" style="flex:1;padding:10px;font-weight:600;" onclick="setCdpNow()">Сейчас</button>
+        <button type="button" class="primary" style="flex:1.6;padding:10px;font-size:14.5px;" onclick="applyCustomDateVal()">Готово</button>
+      </div>
     </div>
   </div>
 
@@ -6875,6 +6932,205 @@
     document.getElementById('tour-back-btn').style.display = tourIdx === 0 ? 'none' : 'block';
     document.getElementById('tour-next-btn').textContent = tourIdx === TOUR_STEPS.length - 1 ? '✅ Начать играть' : 'Далее →';
   }
+
+  var _cselTarget = null;
+  var CSEL_TITLES = {
+    'match-game': '🎲 Выберите игру',
+    'em-game': '🎲 Выберите игру',
+    'cd-game-sel': '🎭 Игра для раздачи',
+    'table-points-game': '🧮 Игра для переноса очков',
+    'filter-season': '📅 Период',
+    'filter-diff': '⚖️ Сложность',
+    'filter-game': '🧩 Настольная игра',
+    'filter-exp': '📦 Дополнения',
+    'filter-mode': '⚔️ Режим игры',
+    'board-roster': '👥 Состав клуба',
+    'hist-diff': '⚖️ Сложность',
+    'hist-game': '🧩 Настольная игра',
+    'hist-exp': '📦 Дополнения',
+    'hist-mode': '⚔️ Режим игры',
+    'hist-roster': '👥 Состав клуба',
+    'pin-game-sel': '📌 Настолка по умолчанию',
+    'merge-target-sel': '🔗 Аккаунт игрока'
+  };
+
+  function openCustomSelect(selEl) {
+    if (!selEl || selEl.disabled) return;
+    var opts = [].slice.call(selEl.options || []);
+    if (!opts.length) return;
+    _cselTarget = selEl;
+    document.getElementById('csel-title').textContent = CSEL_TITLES[selEl.id] || 'Выберите вариант';
+    var searchInp = document.getElementById('csel-search');
+    searchInp.value = '';
+    searchInp.style.display = opts.length >= 7 ? 'block' : 'none';
+    renderCustomSelectList();
+    document.getElementById('custom-select-modal').classList.add('open');
+  }
+
+  function closeCustomSelect() {
+    _cselTarget = null;
+    var m = document.getElementById('custom-select-modal');
+    if (m) m.classList.remove('open');
+  }
+
+  function renderCustomSelectList() {
+    if (!_cselTarget) return;
+    var q = (document.getElementById('csel-search').value || '').trim().toLowerCase();
+    var curVal = String(_cselTarget.value);
+    var opts = [].slice.call(_cselTarget.options || []);
+    var filtered = opts.filter(function(o) { return !q || String(o.text || '').toLowerCase().indexOf(q) !== -1; });
+    var box = document.getElementById('csel-list');
+    if (!filtered.length) {
+      box.innerHTML = '<div class="hint" style="text-align:center;padding:14px 0;">Ничего не найдено</div>';
+      return;
+    }
+    box.innerHTML = filtered.map(function(o) {
+      var origIdx = opts.indexOf(o);
+      var isSel = String(o.value) === curVal;
+      return '<div class="csel-opt' + (isSel ? ' sel' : '') + '" onclick="pickCustomSelectOption(' + origIdx + ')">' +
+        '<span>' + esc(o.text) + '</span>' +
+        (isSel ? '<span class="csel-check">✓</span>' : '') +
+      '</div>';
+    }).join('');
+  }
+
+  function pickCustomSelectOption(optIdx) {
+    if (!_cselTarget) return;
+    var target = _cselTarget;
+    var opt = target.options[optIdx];
+    closeCustomSelect();
+    if (!opt) return;
+    if (target.value !== opt.value) {
+      target.value = opt.value;
+      target.dispatchEvent(new Event('change', { bubbles: true }));
+    }
+  }
+
+  var _cdpTarget = null, _cdpState = { y: 2026, m: 0, day: '2026-01-01', h: 12, min: 0, withTime: false };
+  var CDP_TITLES = { 'match-date': '📅 Дата и время партии', 'em-date': '📅 Дата и время партии', 'hist-from': '📅 Показать партии с даты', 'hist-to': '📅 Показать партии по дату' };
+
+  function openCustomDatePicker(inpEl) {
+    if (!inpEl || inpEl.disabled) return;
+    _cdpTarget = inpEl;
+    var withTime = inpEl.type === 'datetime-local';
+    var now = new Date();
+    var pad = function(n) { return (n < 10 ? '0' : '') + n; };
+    var raw = String(inpEl.value || '').trim();
+    var dPart = raw ? raw.slice(0, 10) : (now.getFullYear() + '-' + pad(now.getMonth() + 1) + '-' + pad(now.getDate()));
+    var partsD = dPart.split('-');
+    var y = Number(partsD[0]) || now.getFullYear();
+    var m = (Number(partsD[1]) || (now.getMonth() + 1)) - 1;
+    var hh = now.getHours(), mm = now.getMinutes();
+    if (withTime && raw.length >= 16) {
+      hh = Number(raw.slice(11, 13)) || 0;
+      mm = Number(raw.slice(14, 16)) || 0;
+    }
+    _cdpState = { y: y, m: m, day: dPart, h: hh, min: mm, withTime: withTime };
+    document.getElementById('cdp-title').textContent = CDP_TITLES[inpEl.id] || (withTime ? '📅 Дата и время' : '📅 Выберите дату');
+    document.getElementById('cdp-time-wrap').style.display = withTime ? 'flex' : 'none';
+    document.getElementById('cdp-clear-btn').style.display = !withTime ? 'block' : 'none';
+    renderCustomDatePicker();
+    document.getElementById('custom-date-modal').classList.add('open');
+  }
+
+  function closeCustomDateModal() {
+    _cdpTarget = null;
+    var m = document.getElementById('custom-date-modal');
+    if (m) m.classList.remove('open');
+  }
+
+  function shiftCdpMonth(delta) {
+    _cdpState.m += delta;
+    if (_cdpState.m < 0) { _cdpState.m = 11; _cdpState.y--; }
+    else if (_cdpState.m > 11) { _cdpState.m = 0; _cdpState.y++; }
+    renderCustomDatePicker();
+  }
+
+  function pickCdpDay(dayStr) {
+    _cdpState.day = dayStr;
+    renderCustomDatePicker();
+  }
+
+  function stepCdpTime(unit, delta) {
+    if (unit === 'h') {
+      _cdpState.h = (_cdpState.h + delta + 24) % 24;
+    } else {
+      _cdpState.min = (_cdpState.min + delta + 60) % 60;
+    }
+    renderCustomDatePicker();
+  }
+
+  function setCdpNow() {
+    var now = new Date();
+    var pad = function(n) { return (n < 10 ? '0' : '') + n; };
+    _cdpState.y = now.getFullYear();
+    _cdpState.m = now.getMonth();
+    _cdpState.day = _cdpState.y + '-' + pad(_cdpState.m + 1) + '-' + pad(now.getDate());
+    _cdpState.h = now.getHours();
+    _cdpState.min = now.getMinutes();
+    renderCustomDatePicker();
+  }
+
+  function clearCustomDateVal() {
+    if (!_cdpTarget) return;
+    var target = _cdpTarget;
+    closeCustomDateModal();
+    if (target.value !== '') {
+      target.value = '';
+      target.dispatchEvent(new Event('change', { bubbles: true }));
+    }
+  }
+
+  function applyCustomDateVal() {
+    if (!_cdpTarget) return;
+    var target = _cdpTarget;
+    var pad = function(n) { return (n < 10 ? '0' : '') + n; };
+    var nextVal = _cdpState.withTime
+      ? (_cdpState.day + 'T' + pad(_cdpState.h) + ':' + pad(_cdpState.min))
+      : _cdpState.day;
+    closeCustomDateModal();
+    if (target.value !== nextVal) {
+      target.value = nextVal;
+      target.dispatchEvent(new Event('change', { bubbles: true }));
+    }
+  }
+
+  function renderCustomDatePicker() {
+    var mNames = ['Январь', 'Февраль', 'Март', 'Апрель', 'Май', 'Июнь', 'Июль', 'Август', 'Сентябрь', 'Октябрь', 'Ноябрь', 'Декабрь'];
+    var pad = function(n) { return (n < 10 ? '0' : '') + n; };
+    document.getElementById('cdp-month-lbl').textContent = mNames[_cdpState.m] + ' ' + _cdpState.y;
+    var firstDow = (new Date(_cdpState.y, _cdpState.m, 1).getDay() + 6) % 7;
+    var daysInMonth = new Date(_cdpState.y, _cdpState.m + 1, 0).getDate();
+    var now = new Date();
+    var todayStr = now.getFullYear() + '-' + pad(now.getMonth() + 1) + '-' + pad(now.getDate());
+    var prefix = _cdpState.y + '-' + pad(_cdpState.m + 1) + '-';
+    var html = '';
+    for (var e = 0; e < firstDow; e++) html += '<div class="dp-day empty"></div>';
+    for (var d = 1; d <= daysInMonth; d++) {
+      var dk = prefix + pad(d);
+      var cls = 'dp-day' + (dk === todayStr ? ' today' : '') + (dk === _cdpState.day ? ' sel' : '');
+      html += '<div class="' + cls + '" onclick="pickCdpDay(\'' + dk + '\')">' + d + '</div>';
+    }
+    document.getElementById('cdp-days-grid').innerHTML = html;
+    if (_cdpState.withTime) {
+      document.getElementById('cdp-hour-val').textContent = pad(_cdpState.h);
+      document.getElementById('cdp-min-val').textContent = pad(_cdpState.min);
+    }
+  }
+
+  document.addEventListener('mousedown', function(e) {
+    var sel = e.target && e.target.closest ? e.target.closest('select') : null;
+    if (sel) { e.preventDefault(); openCustomSelect(sel); return; }
+    var dInp = e.target && e.target.closest ? e.target.closest('input[type="date"], input[type="datetime-local"]') : null;
+    if (dInp) { e.preventDefault(); openCustomDatePicker(dInp); }
+  });
+  document.addEventListener('keydown', function(e) {
+    var el = document.activeElement;
+    if ((e.key === 'Enter' || e.key === ' ') && el) {
+      if (el.tagName === 'SELECT') { e.preventDefault(); openCustomSelect(el); }
+      else if (el.matches && el.matches('input[type="date"], input[type="datetime-local"]')) { e.preventDefault(); openCustomDatePicker(el); }
+    }
+  });
 
   init();
 </script>

@@ -96,7 +96,7 @@
     .elim-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
     .elim-card { display: flex; flex-direction: column; justify-content: space-between; gap: 6px; padding: 10px; background: var(--sec); border-radius: 12px; cursor: pointer; border: 2px solid transparent; transition: all 0.14s; min-width: 0; user-select: none; }
     .elim-card.scan { border-color: #f97316; background: rgba(249, 115, 22, 0.18); transform: scale(1.03); box-shadow: 0 3px 10px rgba(249, 115, 22, 0.25); }
-    .elim-card.hit { opacity: 1; border-color: #ef4444; background: rgba(239, 68, 68, 0.2); box-shadow: 0 3px 12px rgba(239, 68, 68, 0.3); animation: elimHitShake 0.28s ease; }
+    .elim-card.hit { opacity: 1; border-color: #ef4444; background: rgba(239, 68, 68, 0.22); box-shadow: 0 3px 12px rgba(239, 68, 68, 0.32); animation: elimHitShake 0.55s ease; }
     @keyframes elimHitShake { 0%, 100% { transform: translateX(0) scale(1.02); } 25% { transform: translateX(-4px) scale(1.02); } 75% { transform: translateX(4px) scale(1.02); } }
     .elim-card.out { opacity: 0.46; background: var(--bg); border-color: var(--brd); }
     .elim-card.out .elim-name { text-decoration: line-through; }
@@ -3163,7 +3163,7 @@
               elimAutoMode = false;
               renderElimModal();
             }
-          }, 280);
+          }, 550);
         }
       }
       nextTick();

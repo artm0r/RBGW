@@ -33,7 +33,9 @@
     @keyframes splashPulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.03); } }
     @keyframes splashLoad { 0% { transform: translateX(-100%); } 100% { transform: translateX(260%); } }
     h2, h3, .timer-disp { font-family: 'Unbounded', 'Golos Text', sans-serif; letter-spacing: -0.4px; }
-    h2 { font-size: 18px; margin-bottom: 12px; font-weight: 700; }
+    h2 { font-size: 17px; margin-bottom: 0; font-weight: 700; line-height: 1.2; background: linear-gradient(135deg, var(--txt) 35%, var(--btn) 140%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+    .head-title-wrap { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .head-badge { width: 34px; height: 34px; border-radius: 10px; background: rgba(59, 130, 246, 0.12); border: 1px solid rgba(59, 130, 246, 0.24); display: inline-flex; align-items: center; justify-content: center; font-size: 17px; flex-shrink: 0; }
     .card { background: var(--sec); border-radius: 14px; padding: 12px; margin-bottom: 10px; }
     select, input[type="text"], input[type="date"], input[type="datetime-local"] { width: 100%; padding: 11px; border-radius: 10px; border: 1px solid var(--brd); background: var(--bg); color: var(--txt); font-size: 15px; margin-bottom: 10px; }
     select { -webkit-appearance: none; appearance: none; cursor: pointer; padding-right: 30px; background-image: linear-gradient(45deg, transparent 50%, var(--hint) 50%), linear-gradient(135deg, var(--hint) 50%, transparent 50%); background-position: calc(100% - 16px) 52%, calc(100% - 11px) 52%; background-size: 5px 5px, 5px 5px; background-repeat: no-repeat; }
@@ -186,8 +188,7 @@
     .hint { font-size: 12px; color: var(--hint); }
     .inline { display: flex; gap: 8px; margin-bottom: 10px; } .inline input { margin-bottom: 0; }
     .err { background: #fee2e2; color: #991b1b; padding: 10px; border-radius: 10px; font-size: 13px; margin-bottom: 10px; display: none; }
-    .tab-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
-    .tab-head h2 { margin-bottom: 0; }
+    .tab-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; min-height: 36px; margin-bottom: 12px; }
     .filter-btn.active { border-color: var(--btn); color: var(--btn); font-weight: 600; }
     .filter-drawer { display: none; background: var(--sec); border-radius: 14px; padding: 12px 12px 0; margin-bottom: 10px; }
     .filter-drawer.open { display: block; }
@@ -383,7 +384,7 @@
   </div>
 
   <div id="tab-add" class="tab active">
-    <h2>&#9997;&#65039; Записать партию</h2>
+    <div class="tab-head"><div class="head-title-wrap"><span class="head-badge">&#9997;&#65039;</span><h2>Записать партию</h2></div></div>
     <div id="add-empty-card" class="card empty-state" style="display:none;">
       <div class="empty-state-ic">&#127922;</div>
       <div class="empty-state-title">В клубе пока нет настолок</div>
@@ -414,7 +415,7 @@
   </div>
 
   <div id="tab-table" class="tab">
-    <h2>&#127922; Стол</h2>
+    <div class="tab-head"><div class="head-title-wrap"><span class="head-badge">&#127922;</span><h2>Стол</h2></div></div>
     <div class="card">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
         <span class="hint">Игроки за столом:</span>
@@ -472,7 +473,7 @@
   </div>
   <div id="tab-leaderboard" class="tab">
     <div class="tab-head">
-      <h2>&#128202; Турнирная таблица</h2>
+      <div class="head-title-wrap"><span class="head-badge">&#128202;</span><h2>Турнирная таблица</h2></div>
       <button type="button" class="small filter-btn" id="board-filter-btn" onclick="toggleFilterDrawer('board')">&#127899;&#65039; Фильтры</button>
     </div>
     <div style="display:flex;gap:6px;margin-bottom:10px;">
@@ -520,7 +521,7 @@
 
   <div id="tab-history" class="tab">
     <div class="tab-head">
-      <h2>&#128220; История партий</h2>
+      <div class="head-title-wrap"><span class="head-badge">&#128220;</span><h2>История партий</h2></div>
       <button type="button" class="small filter-btn" id="hist-filter-btn" onclick="toggleFilterDrawer('hist')">&#127899;&#65039; Фильтры</button>
     </div>
     <div style="display:flex;gap:6px;margin-bottom:10px;">
@@ -576,7 +577,7 @@
 
   <div id="tab-players" class="tab">
     <div class="tab-head">
-      <h2>&#127984; Клуб</h2>
+      <div class="head-title-wrap"><span class="head-badge">&#127984;</span><h2>Клуб</h2></div>
       <button type="button" class="small" id="players-manage-btn" onclick="openPlayersManageModal()">&#9881;&#65039; Управление</button>
     </div>
     <div style="display:flex;gap:6px;margin-bottom:10px;">

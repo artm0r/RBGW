@@ -8,7 +8,7 @@
     (function() {
       var l = document.createElement('link');
       l.rel = 'stylesheet';
-      l.href = 'https://fonts.' + 'google' + 'apis' + '.com/css2?family=Montserrat:wght@700;800;900&family=Onest:wght@400;500;600;700&display=swap';
+      l.href = 'https://fonts.' + 'google' + 'apis' + '.com/css2?family=Golos+Text:wght@400;500;600;700&family=Unbounded:wght@600;700;800&display=swap';
       document.head.appendChild(l);
     })();
   </script>
@@ -17,7 +17,7 @@
   <style>
     :root { --bg: #ffffff; --sec: #f4f4f5; --txt: #18181b; --hint: #71717a; --btn: #2563eb; --brd: rgba(128,128,128,0.2); }
     @media (prefers-color-scheme: dark) { :root { --bg: #18181b; --sec: #27272a; --txt: #f4f4f5; --hint: #a1a1aa; --btn: #3b82f6; } }
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Onest', -apple-system, BlinkMacSystemFont, sans-serif; -webkit-font-smoothing: antialiased; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; touch-action: manipulation; }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Golos Text', -apple-system, BlinkMacSystemFont, sans-serif; -webkit-font-smoothing: antialiased; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; touch-action: manipulation; }
     input, textarea { user-select: text; -webkit-user-select: text; -webkit-touch-callout: default; outline: none; }
     button { outline: none; }
     html, body { overscroll-behavior-y: none; }
@@ -32,8 +32,8 @@
     .splash-sub { color: #cbd5e1; font-size: 13px; margin-top: 12px; letter-spacing: 0.3px; }
     @keyframes splashPulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.03); } }
     @keyframes splashLoad { 0% { transform: translateX(-100%); } 100% { transform: translateX(260%); } }
-    h2, h3, .timer-disp { font-family: 'Montserrat', 'Onest', sans-serif; letter-spacing: -0.3px; }
-    h2 { font-size: 20px; margin-bottom: 12px; font-weight: 800; }
+    h2, h3, .timer-disp { font-family: 'Unbounded', 'Golos Text', sans-serif; letter-spacing: -0.4px; }
+    h2 { font-size: 18px; margin-bottom: 12px; font-weight: 700; }
     .card { background: var(--sec); border-radius: 14px; padding: 12px; margin-bottom: 10px; }
     select, input[type="text"], input[type="date"], input[type="datetime-local"] { width: 100%; padding: 11px; border-radius: 10px; border: 1px solid var(--brd); background: var(--bg); color: var(--txt); font-size: 15px; margin-bottom: 10px; }
     select { -webkit-appearance: none; appearance: none; cursor: pointer; padding-right: 30px; background-image: linear-gradient(45deg, transparent 50%, var(--hint) 50%), linear-gradient(135deg, var(--hint) 50%, transparent 50%); background-position: calc(100% - 16px) 52%, calc(100% - 11px) 52%; background-size: 5px 5px, 5px 5px; background-repeat: no-repeat; }

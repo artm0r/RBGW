@@ -7291,9 +7291,24 @@
     return true;
   }
 
+  var _modalHistoryDepth = 0, _closingFromPop = false;
+
   function syncModalUiState() {
-    var hasOpen = Boolean(document.querySelector('.modal.open'));
+    var openCnt = document.querySelectorAll('.modal.open').length;
+    var hasOpen = openCnt > 0;
     document.body.classList.toggle('has-open-modal', hasOpen);
+    if (openCnt > _modalHistoryDepth) {
+      while (_modalHistoryDepth < openCnt) {
+        try { history.pushState({ rbgwModal: _modalHistoryDepth + 1 }, ''); } catch (e) {}
+        _modalHistoryDepth++;
+      }
+    } else if (openCnt < _modalHistoryDepth) {
+      var diff = _modalHistoryDepth - openCnt;
+      _modalHistoryDepth = openCnt;
+      if (!_closingFromPop && diff > 0) {
+        try { history.go(-diff); } catch (e) {}
+      }
+    }
     var sdk = window.Telegram && window.Telegram.WebApp;
     if (sdk && sdk.BackButton) {
       try { if (hasOpen) sdk.BackButton.show(); else sdk.BackButton.hide(); } catch (e) {}
@@ -7305,6 +7320,14 @@
     if (sdk && sdk.BackButton && typeof sdk.BackButton.onClick === 'function') {
       try { sdk.BackButton.onClick(function() { closeTopOpenModal(); }); } catch (e) {}
     }
+    window.addEventListener('popstate', function() {
+      if (document.querySelector('.modal.open')) {
+        _closingFromPop = true;
+        _modalHistoryDepth = Math.max(0, _modalHistoryDepth - 1);
+        closeTopOpenModal();
+        setTimeout(function() { _closingFromPop = false; }, 30);
+      }
+    });
     document.addEventListener('keydown', function(e) {
       if (e.key === 'Escape') closeTopOpenModal();
     });

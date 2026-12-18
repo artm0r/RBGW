@@ -27,6 +27,7 @@
     h2 { font-size: 20px; margin-bottom: 12px; }
     .card { background: var(--sec); border-radius: 14px; padding: 12px; margin-bottom: 10px; }
     select, input[type="text"], input[type="date"], input[type="datetime-local"] { width: 100%; padding: 11px; border-radius: 10px; border: 1px solid var(--brd); background: var(--bg); color: var(--txt); font-size: 15px; margin-bottom: 10px; }
+    select { -webkit-appearance: none; appearance: none; cursor: pointer; padding-right: 30px; background-image: linear-gradient(45deg, transparent 50%, var(--hint) 50%), linear-gradient(135deg, var(--hint) 50%, transparent 50%); background-position: calc(100% - 16px) 52%, calc(100% - 11px) 52%; background-size: 5px 5px, 5px 5px; background-repeat: no-repeat; }
     input[type="date"], input[type="datetime-local"] { -webkit-appearance: none; appearance: none; cursor: pointer; min-height: 42px; }
     input[type="date"]::-webkit-calendar-picker-indicator, input[type="datetime-local"]::-webkit-calendar-picker-indicator { display: none; -webkit-appearance: none; }
     .tg-switch { appearance: none; -webkit-appearance: none; width: 40px; height: 22px; border-radius: 11px; background: rgba(128,128,128,0.32); position: relative; cursor: pointer; transition: background 0.2s; flex-shrink: 0; margin: 0; }
@@ -1051,6 +1052,12 @@
     document.querySelectorAll('.nav-item').forEach(function(n) { n.classList.remove('active'); });
     document.getElementById('tab-' + name).classList.add('active');
     document.getElementById('nav-' + name).classList.add('active');
+    if (name === 'add' && !_matchDateTouched) {
+      var nowD = new Date();
+      nowD.setMinutes(nowD.getMinutes() - nowD.getTimezoneOffset());
+      var mdEl = document.getElementById('match-date');
+      if (mdEl) mdEl.value = nowD.toISOString().slice(0, 16);
+    }
     window.scrollTo({ top: 0, behavior: 'auto' });
   }
 
@@ -4938,13 +4945,17 @@
     var sdk = window.Telegram && window.Telegram.WebApp;
     if (sdk && sdk.HapticFeedback) sdk.HapticFeedback.notificationOccurred('success');
 
-    renderBoard();
+    setBoardMode(mode === 'coop' ? 'coop' : 'rating');
     renderHist();
     renderPlayersTab();
     renderGamesList();
     document.getElementById('match-notes').value = '';
+    _matchDateTouched = false;
     renderCheck();
-    goTab('leaderboard');
+    setTimeout(function() {
+      goTab('leaderboard');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }, 340);
 
     (async function() {
       var savedOk = false;
@@ -5644,7 +5655,10 @@
         return (m.game_mode || 'ffa') === 'teams' && matchSeasonFilter(m.played_at, sf) && matchDiffFilter(m.game_id, df) && (gf === 'all' || String(m.game_id) === gf) && matchExpFilter(m, ef) && matchPlayersFilter(m.id, selArr, compMode.board);
       });
       if (!tmMatches.length) {
-        box.innerHTML = '<div class="card">Командных партий для выбранных фильтров пока нет.</div>';
+        var hasAnyTm = matches.some(function(m) { return (m.game_mode || 'ffa') === 'teams'; });
+        box.innerHTML = hasAnyTm
+          ? '<div class="card empty-state"><div class="empty-state-ic">&#9876;&#65039;</div><div class="empty-state-title">Командных партий не найдено</div><div class="hint" style="margin-bottom:10px;">Попробуйте изменить или сбросить фильтры</div><button type="button" class="small" onclick="clearBoardFilters()">Сбросить фильтры</button></div>'
+          : '<div class="card empty-state"><div class="empty-state-ic">&#9876;&#65039;</div><div class="empty-state-title">Командных партий пока нет</div><div class="hint">Сыграйте игру в режиме «Команды», чтобы увидеть статистику дуэтов и лидеров</div></div>';
         return;
       }
 
@@ -5832,7 +5846,10 @@
         return (m.game_mode || 'ffa') === 'coop' && matchSeasonFilter(m.played_at, sf) && matchDiffFilter(m.game_id, df) && (gf === 'all' || String(m.game_id) === gf) && matchExpFilter(m, ef) && matchPlayersFilter(m.id, selArr, compMode.board);
       });
       if (!cm.length) {
-        box.innerHTML = '<div class="card">Кооперативных партий для выбранных фильтров пока нет.</div>';
+        var hasAnyCoop = matches.some(function(m) { return (m.game_mode || 'ffa') === 'coop'; });
+        box.innerHTML = hasAnyCoop
+          ? '<div class="card empty-state"><div class="empty-state-ic">&#129309;</div><div class="empty-state-title">Кооперативов не найдено</div><div class="hint" style="margin-bottom:10px;">Попробуйте изменить или сбросить фильтры</div><button type="button" class="small" onclick="clearBoardFilters()">Сбросить фильтры</button></div>'
+          : '<div class="card empty-state"><div class="empty-state-ic">&#129309;</div><div class="empty-state-title">Кооперативных партий пока нет</div><div class="hint">Сыграйте игру в кооперативном режиме, чтобы отслеживать счёт клуба против настолок</div></div>';
         return;
       }
 
@@ -6407,7 +6424,12 @@
     var prevScroll = oldTabs ? oldTabs.scrollLeft : 0;
 
     var compMatches = fm.filter(function(m) { return (m.game_mode || 'ffa') !== 'coop'; });
-    if (!compMatches.length) { wrap.innerHTML = '<div class="card">Победных партий для выбранных фильтров не найдено.</div>'; return; }
+    if (!compMatches.length) {
+      wrap.innerHTML = matches.length > 0
+        ? '<div class="card empty-state"><div class="empty-state-ic">&#127963;&#65039;</div><div class="empty-state-title">Побед не найдено</div><div class="hint" style="margin-bottom:10px;">Попробуйте изменить или сбросить фильтры</div><button type="button" class="small" onclick="clearHistFilters()">Сбросить фильтры</button></div>'
+        : '<div class="card empty-state"><div class="empty-state-ic">&#127963;&#65039;</div><div class="empty-state-title">Зал побед пока пуст</div><div class="hint" style="margin-bottom:10px;">Запишите первую соревновательную партию, чтобы открыть витрину трофеев</div><button type="button" class="primary" style="padding:10px;font-size:14px;" onclick="goTab(\'add\')">&#9997;&#65039; Записать партию</button></div>';
+      return;
+    }
 
     var pMap = getPartsByMatchMap(), winByPid = {}, playByPid = {};
     compMatches.forEach(function(m) {
@@ -6542,7 +6564,7 @@
     var newTabs = wrap.querySelector('.hall-tabs');
     if (newTabs) {
       newTabs.scrollLeft = prevScroll;
-      setTimeout(function() { centerHallActivePill(false); }, 10);
+      requestAnimationFrame(function() { centerHallActivePill(false); });
     }
 
     var colEl = document.getElementById('hall-swipe-col');
@@ -7031,8 +7053,11 @@
     'merge-target-sel': '🔗 Аккаунт игрока'
   };
 
+  var _matchDateTouched = false;
+
   function openCustomSelect(selEl) {
     if (!selEl || selEl.disabled) return;
+    if (selEl.id === 'match-game' && !games.length) { openGameWizard(null); return; }
     var opts = [].slice.call(selEl.options || []);
     if (!opts.length) return;
     _cselTarget = selEl;
@@ -7218,6 +7243,7 @@
   function applyCustomDateVal() {
     if (!_cdpTarget) return;
     var target = _cdpTarget;
+    if (target.id === 'match-date') _matchDateTouched = true;
     var pad = function(n) { return (n < 10 ? '0' : '') + n; };
     var nextVal = _cdpState.withTime ? (_cdpState.day + 'T' + pad(_cdpState.h) + ':' + pad(_cdpState.min)) : _cdpState.day;
     closeCustomDateModal();

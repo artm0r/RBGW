@@ -818,20 +818,19 @@
           <span id="dc-cfg-lbl">&#9999;&#65039; Настройка кубиков и граней</span><span class="hint">&#9662;</span>
         </button>
         <div id="dc-cfg-drawer" style="display:none;background:var(--sec);padding:9px;border-radius:10px;margin-top:6px;">
-          <div id="dc-range-box" style="display:none;align-items:center;justify-content:space-between;gap:6px;margin-bottom:8px;padding-bottom:8px;border-bottom:1px solid var(--brd);">
+          <div id="dc-range-box" style="display:none;align-items:center;justify-content:space-between;gap:6px;margin-bottom:7px;padding-bottom:7px;border-bottom:1px solid var(--brd);">
             <span class="hint" style="font-weight:600;">Диапазон для игры:</span>
             <div style="display:flex;align-items:center;gap:4px;">
-              <span class="hint">от</span><select id="dc-min-sel" onchange="onDiceRangeChange()" style="width:54px;margin:0;padding:4px 6px;font-size:13px;"></select>
-              <span class="hint">до</span><select id="dc-max-sel" onchange="onDiceRangeChange()" style="width:54px;margin:0;padding:4px 6px;font-size:13px;"></select>
+              <span class="hint">от</span><select id="dc-min-sel" onchange="onDiceRangeChange()" style="width:52px;margin:0;padding:4px 6px;font-size:12.5px;"></select>
+              <span class="hint">до</span><select id="dc-max-sel" onchange="onDiceRangeChange()" style="width:52px;margin:0;padding:4px 6px;font-size:12.5px;"></select>
             </div>
           </div>
-          <div id="dc-die-pills" style="margin-bottom:6px;"></div>
-          <input type="text" id="dc-die-name" placeholder="Название кубика (необязательно)" oninput="onDiceDieNameInput(this.value)" style="margin-bottom:6px;padding:7px 9px;font-size:13px;">
-          <div id="dc-face-inputs" style="display:grid;grid-template-columns:1fr 1fr;gap:5px;"></div>
-          <div style="display:flex;gap:6px;margin-top:7px;">
-            <button type="button" class="small" style="flex:1;font-size:11.5px;padding:5px;" onclick="copyDiceFacesToAll()">&#128203; На все кубики</button>
-            <button type="button" class="small" style="flex:1;font-size:11.5px;padding:5px;" onclick="resetCurrentDieFaces()">Сбросить этот</button>
+          <div style="display:flex;gap:6px;margin-bottom:6px;">
+            <select id="dc-target-sel" onchange="onDiceTargetChange()" style="margin-bottom:0;padding:6px 8px;font-size:12.5px;flex:1;"></select>
+            <button type="button" class="small" style="padding:5px 9px;font-size:12px;" onclick="resetCurrentDieFaces()">Сброс</button>
           </div>
+          <input type="text" id="dc-die-name" placeholder="Название этого кубика..." oninput="onDiceDieNameInput(this.value)" style="display:none;margin-bottom:6px;padding:6px 8px;font-size:12.5px;">
+          <div id="dc-face-inputs" style="display:grid;grid-template-columns:repeat(3, 1fr);gap:5px;"></div>
         </div>
       </div>
       <div id="dc-tray" class="dice-tray cnt-1"></div>
@@ -3473,18 +3472,17 @@
     return arr;
   }
 
-  var dcState = { min: 1, max: 8, count: 1, activeDie: 0, dice: makeDefaultDice(), results: [], rollerName: '', playerLogs: {}, rolling: false };
+  var dcState = { min: 1, max: 8, count: 1, target: 'all', dice: makeDefaultDice(), results: [], rollerName: '', playerLogs: {}, rolling: false };
 
   function openDiceModal() {
     var sel = document.getElementById('dc-game-sel');
-    var prevVal = sel.value || document.getElementById('match-game').value;
     sel.innerHTML = '<option value="">🎲 Свободный бросок</option>';
     games.forEach(function(g) {
       var lbl = (g.dice_cfg ? '🎯 ' : '') + gameLabel(g);
       sel.add(new Option(lbl, g.id));
     });
-    if (prevVal && games.some(function(g) { return String(g.id) === String(prevVal); })) sel.value = prevVal;
-    loadDiceFromGame(sel.value);
+    sel.value = '';
+    loadDiceFromGame('');
     renderDiceModal();
     document.getElementById('dice-modal').classList.add('open');
   }
@@ -3512,7 +3510,7 @@
     } else {
       dcState.min = 1; dcState.max = 8; dcState.count = 1;
     }
-    dcState.dice = fresh; dcState.activeDie = 0; dcState.results = []; dcState.rollerName = ''; dcState.playerLogs = {};
+    dcState.dice = fresh; dcState.target = 'all'; dcState.results = []; dcState.rollerName = ''; dcState.playerLogs = {};
   }
 
   function toggleDiceConfigDrawer() {
@@ -3523,7 +3521,7 @@
   function setCustomDiceCount(n) {
     if (dcState.rolling) return;
     dcState.count = Math.min(dcState.max, Math.max(dcState.min, n));
-    if (dcState.activeDie >= dcState.count) dcState.activeDie = 0;
+    if (dcState.target !== 'all' && Number(dcState.target) >= dcState.count) dcState.target = 'all';
     dcState.results = []; dcState.rollerName = '';
     renderDiceModal();
   }
@@ -3534,19 +3532,37 @@
     if (mx < mn) mx = mn;
     dcState.min = mn; dcState.max = mx;
     dcState.count = Math.min(mx, Math.max(mn, dcState.count));
-    if (dcState.activeDie >= dcState.count) dcState.activeDie = 0;
+    if (dcState.target !== 'all' && Number(dcState.target) >= Math.max(dcState.count, dcState.max)) dcState.target = 'all';
     renderDiceModal();
   }
 
-  function selectConfigDie(idx) { dcState.activeDie = idx; renderDiceModal(); }
-  function onDiceDieNameInput(val) { dcState.dice[dcState.activeDie].name = val; renderDiceDiePills(); }
-  function copyDiceFacesToAll() {
-    var curFaces = dcState.dice[dcState.activeDie].faces.slice();
-    for (var i = 0; i < 8; i++) dcState.dice[i].faces = curFaces.slice();
+  function onDiceTargetChange() {
+    dcState.target = document.getElementById('dc-target-sel').value;
     renderDiceModal();
   }
+
+  function onDiceDieNameInput(val) {
+    if (dcState.target === 'all') return;
+    var idx = Number(dcState.target);
+    dcState.dice[idx].name = val;
+    var opt = document.querySelector('#dc-target-sel option[value="' + idx + '"]');
+    if (opt) opt.textContent = val.trim() ? ('Кубик ' + (idx + 1) + ' (' + val.trim() + ')') : ('Кубик ' + (idx + 1));
+  }
+
+  function onDiceFaceInput(fIdx, val) {
+    if (dcState.target === 'all') {
+      for (var i = 0; i < 8; i++) dcState.dice[i].faces[fIdx] = val;
+    } else {
+      dcState.dice[Number(dcState.target)].faces[fIdx] = val;
+    }
+  }
+
   function resetCurrentDieFaces() {
-    dcState.dice[dcState.activeDie] = { name: '', faces: ['', '', '', '', '', ''] };
+    if (dcState.target === 'all') {
+      dcState.dice = makeDefaultDice();
+    } else {
+      dcState.dice[Number(dcState.target)] = { name: '', faces: ['', '', '', '', '', ''] };
+    }
     renderDiceModal();
   }
 

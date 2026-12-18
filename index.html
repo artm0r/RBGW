@@ -96,11 +96,10 @@
     .elim-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
     .elim-card { display: flex; flex-direction: column; justify-content: space-between; gap: 6px; padding: 10px; background: var(--sec); border-radius: 12px; cursor: pointer; border: 2px solid transparent; transition: all 0.14s; min-width: 0; user-select: none; }
     .elim-card.scan { border-color: #f97316; background: rgba(249, 115, 22, 0.18); transform: scale(1.03); box-shadow: 0 3px 10px rgba(249, 115, 22, 0.25); }
-    .elim-card.just-out { border-color: #ef4444; background: rgba(239, 68, 68, 0.16); }
     .elim-card.out { opacity: 0.46; background: var(--bg); border-color: var(--brd); }
     .elim-card.out .elim-name { text-decoration: line-through; }
     .elim-card.win { opacity: 1; border-color: #eab308; background: rgba(234, 179, 8, 0.14); box-shadow: 0 3px 12px rgba(234, 179, 8, 0.2); }
-    .team-card.shuffling { opacity: 0.85; border-style: dashed; }
+    .team-card.shuffling { background: rgba(59, 130, 246, 0.08); }
     .dice-row { display: flex; align-items: center; justify-content: space-between; padding: 10px 12px; background: var(--sec); border-radius: 10px; margin-bottom: 6px; border: 1.5px solid transparent; transition: all 0.2s; }
     .dice-row.lead { border-color: #eab308; background: rgba(234, 179, 8, 0.12); }
     .dice-row.tie { border-color: var(--btn); background: rgba(59, 130, 246, 0.1); }
@@ -758,11 +757,12 @@
         <button type="button" class="small" onclick="closeElimModal()">X</button>
       </div>
       <div id="elim-status-lbl" class="hint" style="margin-bottom:10px;font-weight:600;">Нажмите «Выбить игрока» или коснитесь карточки</div>
-      <div style="display:flex;gap:6px;margin-bottom:10px;">
-        <button type="button" class="primary" id="elim-spin-btn" style="flex:2;padding:10px 6px;font-size:14px;" onclick="spinElimModal(false)">&#128165; Выбить</button>
-        <button type="button" class="small" id="elim-auto-btn" style="flex:2;padding:10px 6px;font-size:13.5px;font-weight:600;color:var(--btn);border-color:var(--btn);" onclick="spinElimModal(true)">&#9889; До финала</button>
-        <button type="button" class="small" id="elim-reset-btn" style="flex:1;padding:10px 6px;" onclick="resetElimModal()">&#128260;</button>
+      <div id="elim-ctrl-row" style="display:flex;gap:6px;margin-bottom:10px;">
+        <button type="button" class="primary" id="elim-spin-btn" style="flex:2;padding:10px 4px;font-size:13.5px;" onclick="spinElimModal(false)">&#128165; По одному</button>
+        <button type="button" class="primary" id="elim-auto-btn" style="flex:2.5;padding:10px 4px;font-size:13.5px;" onclick="spinElimModal(true)">&#9889; Всех по очереди</button>
+        <button type="button" class="small" id="elim-reset-btn" style="flex:0.8;padding:10px 4px;" onclick="resetElimModal()">&#128260;</button>
       </div>
+      <button type="button" class="primary" id="elim-restart-btn" style="display:none;margin-bottom:10px;padding:11px;font-size:15px;" onclick="resetElimModal()">&#128260; Начать заново</button>
       <div id="elim-players-list" class="elim-grid"></div>
     </div>
   </div>
@@ -3054,16 +3054,14 @@
       resBox.innerHTML = '<p class="hint" style="text-align:center;padding:8px 0;">Настройте размеры и нажмите «Сформировать команды»</p>';
       return;
     }
-    var prevResH = resBox.offsetHeight;
-    if (teamsShuffling && prevResH > 0) resBox.style.minHeight = prevResH + 'px';
-    else resBox.style.minHeight = '';
-
     resBox.innerHTML = teamsResult.map(function(members, i) {
       var th = TEAM_THEMES[i];
+      var estRows = Math.max(1, Math.ceil(members.length / 2));
+      var lockH = teamsShuffling ? ('min-height:' + (42 + estRows * 31) + 'px;') : '';
       var mHtml = members.map(function(p) {
         return '<span class="badge" style="margin:0 4px 4px 0;display:inline-block;">' + (p.avatar || '🎲') + ' ' + esc(p.name) + '</span>';
       }).join('');
-      return '<div class="team-card' + (teamsShuffling ? ' shuffling' : '') + '" style="border-left-color:' + th.color + ';">' +
+      return '<div class="team-card' + (teamsShuffling ? ' shuffling' : '') + '" style="border-left-color:' + th.color + ';' + lockH + '">' +
         '<div class="team-head"><b>' + th.icon + ' ' + th.name + '</b><span class="hint">' + members.length + ' чел.</span></div>' +
         '<div>' + mHtml + '</div>' +
       '</div>';
@@ -3167,45 +3165,42 @@
 
   function renderElimModal() {
     var pool = getTableList();
-    var left = pool.filter(function(p) { return tableElim.indexOf(p.id) === -1; });
-    var spinBtn = document.getElementById('elim-spin-btn');
+    var left = pool.filter(function(p) { return tableElim.indexOf(p.id) === -1; });    var spinBtn = document.getElementById('elim-spin-btn');
     var autoBtn = document.getElementById('elim-auto-btn');
     var resetBtn = document.getElementById('elim-reset-btn');
+    var ctrlRow = document.getElementById('elim-ctrl-row');
+    var restartBtn = document.getElementById('elim-restart-btn');
     var stLbl = document.getElementById('elim-status-lbl');
     var isFinished = left.length === 1 && pool.length >= 2;
 
     if (stLbl) {
-      if (elimSpinning) stLbl.textContent = elimAutoMode ? ('Идёт авто-арена (осталось: ' + left.length + ')...') : 'Выбираем цель...';
+      if (elimSpinning) stLbl.textContent = elimAutoMode ? ('Идёт розыгрыш (осталось: ' + left.length + ')...') : 'Выбираем цель...';
       else if (isFinished) stLbl.innerHTML = '&#128081; Победитель арены: <b style="color:#eab308;">' + esc(left[0].name) + '</b>';
       else if (elimLastOut) {
         var outPl = pool.find(function(x) { return x.id === elimLastOut; });
-        stLbl.innerHTML = '&#128165; Выбыл: <b style="color:#ef4444;">' + (outPl ? esc(outPl.name) : '') + '</b> (осталось: ' + left.length + ')';
+        stLbl.innerHTML = '&#128165; Выбыл: <b>' + (outPl ? esc(outPl.name) : '') + '</b> (осталось: ' + left.length + ')';
       } else stLbl.textContent = 'Нажмите кнопку ниже или коснитесь карточки';
     }
 
-    if (spinBtn && autoBtn && resetBtn) {
+    if (ctrlRow && restartBtn) {
       if (isFinished && !elimSpinning) {
-        spinBtn.style.display = 'none';
-        autoBtn.style.display = 'none';
-        resetBtn.style.flex = '1';
-        resetBtn.innerHTML = '&#128260; Начать заново';
+        ctrlRow.style.display = 'none';
+        restartBtn.style.display = 'block';
       } else {
-        spinBtn.style.display = 'block';
-        autoBtn.style.display = 'block';
-        spinBtn.disabled = elimSpinning;
-        autoBtn.disabled = elimSpinning;
-        resetBtn.disabled = elimSpinning;
-        resetBtn.style.flex = '1';
-        resetBtn.innerHTML = '&#128260;';
+        ctrlRow.style.display = 'flex';
+        restartBtn.style.display = 'none';
+        if (spinBtn) spinBtn.disabled = elimSpinning;
+        if (autoBtn) autoBtn.disabled = elimSpinning;
+        if (resetBtn) resetBtn.disabled = elimSpinning;
       }
     }
 
     var listBox = document.getElementById('elim-players-list');
     listBox.innerHTML = pool.map(function(p) {
       var outIdx = tableElim.indexOf(p.id);
-      var isOut = outIdx !== -1, isScan = elimScanPid === p.id, isJust = !elimSpinning && elimLastOut === p.id;
+      var isOut = outIdx !== -1, isScan = elimScanPid === p.id;
       var isWin = !isOut && isFinished;
-      var cls = 'elim-card' + (isScan ? ' scan' : (isWin ? ' win' : (isJust ? ' just-out' : (isOut ? ' out' : ''))));
+      var cls = 'elim-card' + (isScan ? ' scan' : (isWin ? ' win' : (isOut ? ' out' : '')));
       var badge = isScan
         ? '<span class="badge" style="color:#f97316;">&#127919; Прицел</span>'
         : (isWin ? '<span class="badge" style="color:#eab308;">&#128081; Победитель</span>'

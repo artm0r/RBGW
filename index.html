@@ -269,6 +269,10 @@
     .dp-day.sel { background: var(--btn); color: #fff; font-weight: 800; }
     .dp-day.dis { opacity: 0.28; pointer-events: none; }
     .dp-hdr-pill { padding: 5px 10px; border-radius: 9px; background: var(--sec); border: 1px solid var(--brd); font-size: 13.5px; font-weight: 700; cursor: pointer; }
+    .dp-hdr-pill.active { background: var(--btn); color: #fff; border-color: var(--btn); }
+    .dp-pick-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 10px; }
+    .dp-pick-cell { padding: 13px 6px; border-radius: 10px; background: var(--sec); font-size: 13.5px; font-weight: 600; text-align: center; cursor: pointer; user-select: none; }
+    .dp-pick-cell.sel { background: var(--btn); color: #fff; font-weight: 800; }
     .dp-wheel-wrap { position: relative; display: flex; align-items: center; justify-content: center; gap: 6px; background: var(--sec); border-radius: 12px; padding: 4px 12px; margin-top: 10px; height: 114px; overflow: hidden; }
     .dp-wheel-bar { position: absolute; left: 10px; right: 10px; top: 50%; transform: translateY(-50%); height: 36px; border-radius: 8px; background: var(--bg); border: 1.5px solid var(--btn); pointer-events: none; z-index: 1; }
     .dp-wheel-col { position: relative; z-index: 2; width: 64px; height: 108px; overflow-y: auto; scroll-snap-type: y mandatory; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
@@ -948,8 +952,9 @@
         </div>
         <button type="button" class="small" onclick="shiftCdpMonth(1)">&rarr;</button>
       </div>
-      <div class="dp-grid hint" style="font-weight:700;margin-bottom:4px;"><div>Пн</div><div>Вт</div><div>Ср</div><div>Чт</div><div>Пт</div><div>Сб</div><div>Вс</div></div>
+      <div id="cdp-wdays-row" class="dp-grid hint" style="font-weight:700;margin-bottom:4px;"><div>Пн</div><div>Вт</div><div>Ср</div><div>Чт</div><div>Пт</div><div>Сб</div><div>Вс</div></div>
       <div id="cdp-days-grid" class="dp-grid"></div>
+      <div id="cdp-subpick-grid" class="dp-pick-grid" style="display:none;"></div>
       <div id="cdp-time-wrap" class="dp-wheel-wrap">
         <div class="dp-wheel-bar"></div>
         <div id="cdp-wheel-h" class="dp-wheel-col" onscroll="onCdpWheelScroll('h')"></div>
@@ -7008,9 +7013,10 @@
     }
   }
 
-  var _cdpTarget = null, _cdpState = { y: 2026, m: 0, day: '2026-01-01', h: 12, min: 0, withTime: false, minDay: '', maxDay: '' };
+  var _cdpTarget = null, _cdpState = { y: 2026, m: 0, day: '2026-01-01', h: 12, min: 0, withTime: false, minDay: '', maxDay: '', subView: 'days' };
   var CDP_TITLES = { 'match-date': '📅 Дата и время партии', 'em-date': '📅 Дата и время партии', 'hist-from': '📅 Показать партии с даты', 'hist-to': '📅 Показать партии по дату' };
   var CDP_MONTHS = ['Январь', 'Февраль', 'Март', 'Апрель', 'Май', 'Июнь', 'Июль', 'Август', 'Сентябрь', 'Октябрь', 'Ноябрь', 'Декабрь'];
+  var CDP_MONTHS_SHORT = ['Янв', 'Фев', 'Мар', 'Апр', 'Май', 'Июн', 'Июл', 'Авг', 'Сен', 'Окт', 'Ноя', 'Дек'];
 
   function openCustomDatePicker(inpEl) {
     if (!inpEl || inpEl.disabled) return;
@@ -7035,7 +7041,7 @@
       hh = Number(raw.slice(11, 13)) || 0;
       mm = Number(raw.slice(14, 16)) || 0;
     }
-    _cdpState = { y: y, m: m, day: dPart, h: hh, min: mm, withTime: withTime, minDay: minDay, maxDay: maxDay };
+    _cdpState = { y: y, m: m, day: dPart, h: hh, min: mm, withTime: withTime, minDay: minDay, maxDay: maxDay, subView: 'days' };
     document.getElementById('cdp-title').textContent = CDP_TITLES[inpEl.id] || (withTime ? '📅 Дата и время' : '📅 Выберите дату');
     document.getElementById('cdp-time-wrap').style.display = withTime ? 'flex' : 'none';
     document.getElementById('cdp-clear-btn').style.display = !withTime ? 'block' : 'none';
@@ -7052,30 +7058,15 @@
   }
 
   function openCdpPick(kind) {
-    var box = document.getElementById('csel-list');
-    document.getElementById('csel-search').style.display = 'none';
-    if (kind === 'month') {
-      document.getElementById('csel-title').textContent = '📅 Выберите месяц';
-      box.innerHTML = CDP_MONTHS.map(function(nm, idx) {
-        var isSel = idx === _cdpState.m;
-        return '<div class="csel-opt' + (isSel ? ' sel' : '') + '" onclick="pickCdpMonth(' + idx + ')"><span>' + nm + '</span>' + (isSel ? '<span class="csel-check">✓</span>' : '') + '</div>';
-      }).join('');
-    } else {
-      document.getElementById('csel-title').textContent = '📅 Выберите год';
-      var curY = new Date().getFullYear(), yrs = [];
-      for (var y = curY + 1; y >= 2015; y--) yrs.push(y);
-      box.innerHTML = yrs.map(function(yr) {
-        var isSel = yr === _cdpState.y;
-        return '<div class="csel-opt' + (isSel ? ' sel' : '') + '" onclick="pickCdpYear(' + yr + ')"><span>' + yr + '</span>' + (isSel ? '<span class="csel-check">✓</span>' : '') + '</div>';
-      }).join('');
-    }
-    document.getElementById('custom-select-modal').classList.add('open');
+    _cdpState.subView = (_cdpState.subView === kind) ? 'days' : kind;
+    renderCustomDatePicker();
   }
 
-  function pickCdpMonth(mIdx) { closeCustomSelect(); _cdpState.m = mIdx; renderCustomDatePicker(); }
-  function pickCdpYear(yr) { closeCustomSelect(); _cdpState.y = yr; renderCustomDatePicker(); }
+  function pickCdpMonth(mIdx) { _cdpState.m = mIdx; _cdpState.subView = 'days'; renderCustomDatePicker(); }
+  function pickCdpYear(yr) { _cdpState.y = yr; _cdpState.subView = 'days'; renderCustomDatePicker(); }
 
   function shiftCdpMonth(delta) {
+    _cdpState.subView = 'days';
     _cdpState.m += delta;
     if (_cdpState.m < 0) { _cdpState.m = 11; _cdpState.y--; }
     else if (_cdpState.m > 11) { _cdpState.m = 0; _cdpState.y++; }
@@ -7175,8 +7166,35 @@
 
   function renderCustomDatePicker() {
     var pad = function(n) { return (n < 10 ? '0' : '') + n; };
-    document.getElementById('cdp-month-btn').textContent = CDP_MONTHS[_cdpState.m] + ' ▾';
-    document.getElementById('cdp-year-btn').textContent = _cdpState.y + ' ▾';
+    var mBtn = document.getElementById('cdp-month-btn'), yBtn = document.getElementById('cdp-year-btn');
+    mBtn.textContent = CDP_MONTHS[_cdpState.m] + ' ▾';
+    yBtn.textContent = _cdpState.y + ' ▾';
+    mBtn.classList.toggle('active', _cdpState.subView === 'month');
+    yBtn.classList.toggle('active', _cdpState.subView === 'year');
+
+    var wRow = document.getElementById('cdp-wdays-row');
+    var dGrid = document.getElementById('cdp-days-grid');
+    var subGrid = document.getElementById('cdp-subpick-grid');
+
+    if (_cdpState.subView === 'month') {
+      wRow.style.display = 'none'; dGrid.style.display = 'none'; subGrid.style.display = 'grid';
+      subGrid.innerHTML = CDP_MONTHS_SHORT.map(function(nm, idx) {
+        return '<div class="dp-pick-cell' + (idx === _cdpState.m ? ' sel' : '') + '" onclick="pickCdpMonth(' + idx + ')">' + nm + '</div>';
+      }).join('');
+      return;
+    }
+    if (_cdpState.subView === 'year') {
+      wRow.style.display = 'none'; dGrid.style.display = 'none'; subGrid.style.display = 'grid';
+      var maxY = new Date().getFullYear() + 1, yrs = [];
+      for (var y = maxY; y > maxY - 12; y--) yrs.push(y);
+      if (yrs.indexOf(_cdpState.y) === -1) yrs[yrs.length - 1] = _cdpState.y;
+      subGrid.innerHTML = yrs.map(function(yr) {
+        return '<div class="dp-pick-cell' + (yr === _cdpState.y ? ' sel' : '') + '" onclick="pickCdpYear(' + yr + ')">' + yr + '</div>';
+      }).join('');
+      return;
+    }
+
+    wRow.style.display = 'grid'; dGrid.style.display = 'grid'; subGrid.style.display = 'none';
     var firstDow = (new Date(_cdpState.y, _cdpState.m, 1).getDay() + 6) % 7;
     var daysInMonth = new Date(_cdpState.y, _cdpState.m + 1, 0).getDate();
     var now = new Date();
@@ -7190,7 +7208,7 @@
       var cls = 'dp-day' + (isDis ? ' dis' : ((dk === todayStr ? ' today' : '') + (dk === _cdpState.day ? ' sel' : '')));
       html += '<div class="' + cls + '" onclick="pickCdpDay(\'' + dk + '\')">' + d + '</div>';
     }
-    document.getElementById('cdp-days-grid').innerHTML = html;
+    dGrid.innerHTML = html;
   }
 
   document.addEventListener('mousedown', function(e) {

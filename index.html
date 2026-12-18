@@ -239,6 +239,16 @@
     .hall-fact.clickable { cursor: pointer; }
     .hall-match-row { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 6px 8px; border-radius: 8px; background: var(--sec); margin-top: 5px; cursor: pointer; font-size: 12px; }
     .hall-tag { display: inline-flex; align-items: center; gap: 3px; padding: 1px 6px; border-radius: 6px; font-size: 11px; font-weight: 700; background: var(--bg); }
+    .dice-tray { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 10px 0; }
+    .dice-tray.cnt-1 { grid-template-columns: 1fr; }
+    .dice-tray.cnt-2, .dice-tray.cnt-4 { grid-template-columns: repeat(2, 1fr); }
+    .die-tile { min-height: 62px; padding: 8px 6px; border-radius: 12px; background: var(--sec); border: 1.5px solid var(--brd); display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; font-weight: 800; font-size: 18px; word-break: break-word; }
+    .die-tile.custom-txt { font-size: 13.5px; line-height: 1.25; }
+    .bank-res-pill { display: inline-flex; align-items: center; gap: 5px; padding: 5px 9px; border-radius: 10px; border: 1px solid var(--brd); background: var(--sec); font-size: 12.5px; font-weight: 600; cursor: pointer; }
+    .bank-res-pill.active { border-color: var(--btn); background: rgba(59,130,246,0.12); color: var(--btn); }
+    .bank-p-card { background: var(--sec); border-radius: 12px; padding: 9px 11px; margin-bottom: 7px; }
+    .bank-vals-grid { display: grid; gap: 6px; margin-top: 6px; }
+    .bank-val-box { background: var(--bg); border: 1px solid var(--brd); border-radius: 9px; padding: 6px 8px; display: flex; align-items: center; justify-content: space-between; cursor: pointer; }
   </style>
 
 </head>
@@ -366,11 +376,12 @@
 
     <div class="card">
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">
-        <button type="button" class="small" onclick="openFirstModal()">&#127922; Кто первый</button>
+        <button type="button" class="small" onclick="openFirstModal()">&#127922; Кубики</button>
         <button type="button" class="small" onclick="openWheelModal()">&#127905; Колесо цветов</button>
         <button type="button" class="small" onclick="openTeamsModal()">&#9876;&#65039; Команды</button>
         <button type="button" class="small" onclick="openElimModal()">&#128165; Выбывание</button>
-        <button type="button" class="small" style="grid-column:span 2;" onclick="openCharDealModal()">&#127917; Раздача персонажей</button>
+        <button type="button" class="small" onclick="openCharDealModal()">&#127917; Персонажи</button>
+        <button type="button" class="small" onclick="openBankModal()">&#128179; Банк ресурсов</button>
       </div>
     </div>
 
@@ -751,16 +762,44 @@
 
   <div id="first-modal" class="modal" onclick="if(event.target===this)closeFirstModal()">
     <div class="modal-box">
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
-        <h3>&#127922; Кто ходит первым</h3>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+        <h3 style="margin:0;">&#127922; Кубики</h3>
         <button type="button" class="small" onclick="closeFirstModal()">X</button>
       </div>
-      <div id="first-status-hint" class="hint" style="margin-bottom:10px;">Бросьте кубик d20, чтобы определить очерёдность хода.</div>
-      <div style="display:flex;gap:8px;margin-bottom:10px;">
-        <button type="button" class="primary" id="first-roll-btn" style="flex:2;" onclick="rollFirstDice(false)">&#127922; Бросить кубики</button>
-        <button type="button" class="small" id="first-tie-btn" style="display:none;flex:1;border-color:var(--btn);color:var(--btn);font-weight:600;" onclick="rollFirstDice(true)">&#9876;&#65039; Ничья</button>
+      <div style="display:flex;gap:6px;margin-bottom:10px;">
+        <button type="button" class="small" id="dice-tab-first" onclick="setDiceTab('first')" style="flex:1;padding:6px;background:var(--btn);color:#fff;border-color:var(--btn);font-weight:600;">&#128081; Кто первый</button>
+        <button type="button" class="small" id="dice-tab-free" onclick="setDiceTab('free')" style="flex:1;padding:6px;">&#127922; Бросок кубиков</button>
       </div>
-      <div id="first-players-list"></div>
+      <div id="dice-box-first">
+        <div id="first-status-hint" class="hint" style="margin-bottom:10px;">Бросьте кубик d20, чтобы определить очерёдность хода.</div>
+        <div style="display:flex;gap:8px;margin-bottom:10px;">
+          <button type="button" class="primary" id="first-roll-btn" style="flex:2;" onclick="rollFirstDice(false)">&#127922; Бросить кубики</button>
+          <button type="button" class="small" id="first-tie-btn" style="display:none;flex:1;border-color:var(--btn);color:var(--btn);font-weight:600;" onclick="rollFirstDice(true)">&#9876;&#65039; Ничья</button>
+        </div>
+        <div id="first-players-list"></div>
+      </div>
+      <div id="dice-box-free" style="display:none;">
+        <div style="display:flex;gap:6px;margin-bottom:8px;">
+          <button type="button" class="small" id="fd-sides-6" onclick="setFreeDiceSides(6)" style="flex:1;padding:6px;background:var(--btn);color:#fff;border-color:var(--btn);font-weight:700;">d6 (6 граней)</button>
+          <button type="button" class="small" id="fd-sides-20" onclick="setFreeDiceSides(20)" style="flex:1;padding:6px;">d20 (20 граней)</button>
+        </div>
+        <div style="display:flex;align-items:center;justify-content:space-between;background:var(--sec);padding:7px 10px;border-radius:10px;margin-bottom:8px;">
+          <span style="font-size:12.5px;font-weight:600;">Количество:</span>
+          <div id="fd-cnt-btns" style="display:flex;gap:4px;"></div>
+        </div>
+        <div id="fd-custom-wrap" style="margin-bottom:8px;">
+          <button type="button" class="small" style="width:100%;text-align:left;display:flex;justify-content:space-between;" onclick="toggleFreeDiceCustom()">
+            <span id="fd-custom-lbl">&#9999;&#65039; Свои названия граней (d6)</span><span class="hint">&#9662;</span>
+          </button>
+          <div id="fd-custom-drawer" style="display:none;background:var(--sec);padding:8px;border-radius:10px;margin-top:6px;">
+            <div id="fd-custom-inputs" style="display:grid;grid-template-columns:1fr 1fr;gap:6px;"></div>
+            <button type="button" class="small" style="width:100%;margin-top:6px;font-size:11.5px;" onclick="resetFreeDiceFaces()">Сбросить на цифры 1–6</button>
+          </div>
+        </div>
+        <button type="button" class="primary" id="fd-roll-btn" onclick="rollFreeDice()">&#127922; Бросить</button>
+        <div id="fd-tray" class="dice-tray cnt-1"></div>
+        <div id="fd-sum-bar" class="hint" style="text-align:center;font-weight:700;"></div>
+      </div>
     </div>
   </div>
 
@@ -790,6 +829,28 @@
       </div>
     </div>
   </div>
+
+  <div id="bank-modal" class="modal" onclick="if(event.target===this)closeBankModal()">
+    <div class="modal-box">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+        <h3 style="margin:0;">&#128179; Банк ресурсов</h3>
+        <button type="button" class="small" onclick="closeBankModal()">X</button>
+      </div>
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;gap:6px;flex-wrap:wrap;">
+        <div id="bank-res-pills" style="display:flex;gap:5px;flex-wrap:wrap;"></div>
+        <button type="button" class="small" id="bank-add-res-btn" style="padding:4px 8px;font-size:12px;" onclick="addBankResource()">+ Ресурс</button>
+      </div>
+      <div class="inline" style="margin-bottom:10px;">
+        <input type="text" inputmode="numeric" id="bank-start-inp" placeholder="Выдать всем по..." style="padding:8px 10px;font-size:13.5px;">
+        <button type="button" class="small" onclick="giveBankAll()">Выдать</button>
+        <button type="button" class="small" onclick="resetBankBalances()">Сброс</button>
+      </div>
+      <div id="bank-players-list"></div>
+      <div id="bank-totals-bar" class="hint" style="text-align:center;margin-top:6px;"></div>
+    </div>
+  </div>
+
+  <div id="players-manage-modal" class="modal" onclick="if(event.target===this)closePlayersManageModal()">
 
   <div id="players-manage-modal" class="modal" onclick="if(event.target===this)closePlayersManageModal()">
     <div class="modal-box">
@@ -2752,21 +2813,98 @@
   function getTableList() { return activePlayers().filter(function(p) { return tablePlayers.has(p.id); }); }
 
   var firstRolls = {}, firstTieIds = [], firstRolling = false;
+  var diceTab = 'first', fdSides = 6, fdCount = 1, fdFaces = ['', '', '', '', '', ''], fdResults = [], fdRolling = false;
 
   function openFirstModal() {
     var pool = getTableList();
-    if (pool.length < 2) return alert('Выберите минимум 2 игроков за столом!');
-    firstRolls = {};
-    firstTieIds = [];
-    renderFirstModal();
+    if (pool.length < 2 && diceTab === 'first') diceTab = 'free';
+    firstRolls = {}; firstTieIds = [];
+    setDiceTab(diceTab);
     document.getElementById('first-modal').classList.add('open');
   }
 
   function closeFirstModal() {
-    if (firstRolling) return;
-    firstRolls = {};
-    firstTieIds = [];
+    if (firstRolling || fdRolling) return;
+    firstRolls = {}; firstTieIds = [];
     document.getElementById('first-modal').classList.remove('open');
+  }
+
+  function setDiceTab(tab) {
+    if (firstRolling || fdRolling) return;
+    if (tab === 'first' && getTableList().length < 2) return alert('Для жеребьёвки первого хода выберите минимум 2 игроков за столом!');
+    diceTab = tab;
+    var act = 'flex:1;padding:6px;background:var(--btn);color:#fff;border-color:var(--btn);font-weight:600;', norm = 'flex:1;padding:6px;';
+    document.getElementById('dice-tab-first').style.cssText = tab === 'first' ? act : norm;
+    document.getElementById('dice-tab-free').style.cssText = tab === 'free' ? act : norm;
+    document.getElementById('dice-box-first').style.display = tab === 'first' ? 'block' : 'none';
+    document.getElementById('dice-box-free').style.display = tab === 'free' ? 'block' : 'none';
+    if (tab === 'first') renderFirstModal(); else renderFreeDiceView();
+  }
+
+  function setFreeDiceSides(s) { if (!fdRolling) { fdSides = s; fdResults = []; renderFreeDiceView(); } }
+  function setFreeDiceCount(c) { if (!fdRolling) { fdCount = c; fdResults = []; renderFreeDiceView(); } }
+  function toggleFreeDiceCustom() {
+    var dr = document.getElementById('fd-custom-drawer');
+    dr.style.display = dr.style.display === 'none' ? 'block' : 'none';
+  }
+  function resetFreeDiceFaces() { fdFaces = ['', '', '', '', '', '']; fdResults = []; renderFreeDiceView(); }
+
+  function rollFreeDice() {
+    if (fdRolling) return;
+    fdRolling = true;
+    renderFreeDiceView();
+    var ticks = 0;
+    var timer = setInterval(function() {
+      fdResults = [];
+      for (var i = 0; i < fdCount; i++) fdResults.push(Math.floor(Math.random() * fdSides) + 1);
+      ticks++;
+      renderFreeDiceView();
+      if (ticks >= 12) {
+        clearInterval(timer);
+        fdResults = [];
+        for (var j = 0; j < fdCount; j++) fdResults.push(Math.floor(Math.random() * fdSides) + 1);
+        fdRolling = false;
+        var sdk = window.Telegram && window.Telegram.WebApp;
+        if (sdk && sdk.HapticFeedback) sdk.HapticFeedback.impactOccurred('medium');
+        renderFreeDiceView();
+      }
+    }, 65);
+  }
+
+  function renderFreeDiceView() {
+    var act = 'flex:1;padding:6px;background:var(--btn);color:#fff;border-color:var(--btn);font-weight:700;', norm = 'flex:1;padding:6px;';
+    document.getElementById('fd-sides-6').style.cssText = fdSides === 6 ? act : norm;
+    document.getElementById('fd-sides-20').style.cssText = fdSides === 20 ? act : norm;
+    document.getElementById('fd-cnt-btns').innerHTML = [1, 2, 3, 4, 5, 6].map(function(n) {
+      var st = fdCount === n ? 'padding:4px 9px;background:var(--btn);color:#fff;border-color:var(--btn);font-weight:700;' : 'padding:4px 9px;';
+      return '<button type="button" class="small" style="' + st + '" onclick="setFreeDiceCount(' + n + ')">' + n + '</button>';
+    }).join('');
+
+    var cWrap = document.getElementById('fd-custom-wrap'), hasCustom = fdSides === 6 && fdFaces.some(function(x) { return x.trim().length > 0; });
+    cWrap.style.display = fdSides === 6 ? 'block' : 'none';
+    document.getElementById('fd-custom-lbl').textContent = hasCustom ? '✏️ Свои названия граней (включены)' : '✏️ Свои названия граней (d6)';
+    document.getElementById('fd-custom-inputs').innerHTML = [0, 1, 2, 3, 4, 5].map(function(idx) {
+      return '<input type="text" placeholder="Грань ' + (idx + 1) + '" value="' + esc(fdFaces[idx]) + '" oninput="fdFaces[' + idx + ']=this.value" style="margin-bottom:0;padding:6px 8px;font-size:12.5px;">';
+    }).join('');
+
+    var rBtn = document.getElementById('fd-roll-btn');
+    rBtn.disabled = fdRolling;
+    rBtn.textContent = fdRolling ? 'Бросаем...' : ('🎲 Бросить ' + fdCount + 'd' + fdSides);
+
+    var tray = document.getElementById('fd-tray'), sumBar = document.getElementById('fd-sum-bar');
+    tray.className = 'dice-tray cnt-' + fdCount;
+    if (!fdResults.length) {
+      tray.innerHTML = ''; sumBar.textContent = '';
+      return;
+    }
+    tray.innerHTML = fdResults.map(function(val) {
+      var customTxt = (fdSides === 6 && fdFaces[val - 1] && fdFaces[val - 1].trim()) ? fdFaces[val - 1].trim() : '';
+      return '<div class="die-tile' + (customTxt ? ' custom-txt' : '') + '">' + esc(customTxt || val) + '</div>';
+    }).join('');
+    if (!fdRolling && !hasCustom && fdResults.length > 1) {
+      var total = fdResults.reduce(function(a, b) { return a + b; }, 0);
+      sumBar.textContent = 'Сумма: ' + total;
+    } else { sumBar.textContent = ''; }
   }
 
   function rollFirstDice(onlyTie) {
@@ -3391,11 +3529,110 @@
 
   function resetTableScores() { tableScores = {}; renderTableScores(); }
 
-  function openCalc(pid) {
+  var bankResources = [{ id: 'r1', name: 'Монеты', icon: '🪙' }];
+  var bankActiveResId = 'r1', bankBalances = {}, calcBankResId = null;
+
+  function getBankVal(pid, rid) { return (bankBalances[pid] && bankBalances[pid][rid]) || 0; }
+  function setBankVal(pid, rid, val) { if (!bankBalances[pid]) bankBalances[pid] = {}; bankBalances[pid][rid] = val; }
+
+  function openBankModal() {
+    if (!getTableList().length) return alert('Сначала выберите игроков за столом!');
+    renderBankModal();
+    document.getElementById('bank-modal').classList.add('open');
+  }
+
+  function closeBankModal() { document.getElementById('bank-modal').classList.remove('open'); }
+
+  function selectBankResource(rid) {
+    if (bankActiveResId === rid) {
+      var resObj = bankResources.find(function(x) { return x.id === rid; });
+      if (!resObj) return;
+      var nextNm = prompt('Название ресурса:', resObj.name);
+      if (nextNm && nextNm.trim()) { resObj.name = nextNm.trim(); renderBankModal(); }
+      return;
+    }
+    bankActiveResId = rid;
+    renderBankModal();
+  }
+
+  function addBankResource() {
+    if (bankResources.length >= 3) return;
+    var presets = [{ name: 'Ресурс 2', icon: '💎' }, { name: 'Ресурс 3', icon: '⚡' }];
+    var p = presets[bankResources.length - 1] || { name: 'Ресурс', icon: '📦' };
+    var nm = prompt('Название нового ресурса:', p.name);
+    if (!nm || !nm.trim()) return;
+    var nid = 'r_' + Date.now();
+    bankResources.push({ id: nid, name: nm.trim(), icon: p.icon });
+    bankActiveResId = nid;
+    renderBankModal();
+  }
+
+  function removeBankResource(rid) {
+    if (bankResources.length <= 1) return;
+    bankResources = bankResources.filter(function(x) { return x.id !== rid; });
+    if (bankActiveResId === rid) bankActiveResId = bankResources[0].id;
+    renderBankModal();
+  }
+
+  function giveBankAll() {
+    var raw = String(document.getElementById('bank-start-inp').value || '').replace(/[^0-9-]/g, '');
+    if (raw === '' || raw === '-') return alert('Введите число!');
+    var num = Number(raw);
+    if (isNaN(num)) return;
+    getTableList().forEach(function(p) { setBankVal(p.id, bankActiveResId, num); });
+    document.getElementById('bank-start-inp').value = '';
+    renderBankModal();
+  }
+
+  function resetBankBalances() {
+    if (!confirm('Обнулить все ресурсы в банке?')) return;
+    bankBalances = {};
+    renderBankModal();
+  }
+
+  function renderBankModal() {
+    var pool = getTableList();
+    if (!bankResources.some(function(x) { return x.id === bankActiveResId; })) bankActiveResId = bankResources[0].id;
+    var actRes = bankResources.find(function(x) { return x.id === bankActiveResId; });
+
+    document.getElementById('bank-res-pills').innerHTML = bankResources.map(function(r) {
+      var isAct = r.id === bankActiveResId;
+      var delX = (bankResources.length > 1) ? (' <span style="opacity:0.6;padding-left:2px;" onclick="event.stopPropagation();removeBankResource(\'' + r.id + '\')">✕</span>') : '';
+      return '<div class="bank-res-pill' + (isAct ? ' active' : '') + '" onclick="selectBankResource(\'' + r.id + '\')">' +
+        '<span>' + esc(r.icon) + ' ' + esc(r.name) + '</span>' + delX +
+      '</div>';
+    }).join('');
+    document.getElementById('bank-add-res-btn').style.display = bankResources.length < 3 ? 'inline-block' : 'none';
+    document.getElementById('bank-start-inp').placeholder = 'Выдать всем «' + actRes.name + '» по...';
+
+    var colsStyle = 'grid-template-columns:repeat(' + bankResources.length + ', minmax(0, 1fr));';
+    document.getElementById('bank-players-list').innerHTML = pool.map(function(p) {
+      var boxes = bankResources.map(function(r) {
+        var val = getBankVal(p.id, r.id);
+        return '<div class="bank-val-box" onclick="openCalc(' + p.id + ',\'' + r.id + '\')">' +
+          '<span class="hint" style="font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + esc(r.icon) + (bankResources.length === 1 ? (' ' + esc(r.name)) : '') + '</span>' +
+          '<b style="font-size:15px;">' + val + '</b>' +
+        '</div>';
+      }).join('');
+      return '<div class="bank-p-card"><b>' + (p.avatar || '🎲') + ' ' + esc(p.name) + '</b><div class="bank-vals-grid" style="' + colsStyle + '">' + boxes + '</div></div>';
+    }).join('');
+
+    var sumAll = pool.reduce(function(acc, p) { return acc + getBankVal(p.id, bankActiveResId); }, 0);
+    document.getElementById('bank-totals-bar').textContent = 'Всего на руках («' + actRes.name + '»): ' + sumAll + ' • Нажмите на активный ресурс сверху, чтобы переименовать';
+  }
+
+  function openCalc(pid, bankResId) {
     var p = players.find(function(x) { return x.id === pid; });
     calcTargetPid = pid;
-    document.getElementById('calc-title').textContent = (p.avatar || '🎲') + ' ' + p.name;
-    document.getElementById('calc-cur').textContent = 'Текущий счёт: ' + (tableScores[pid] || 0);
+    calcBankResId = bankResId || null;
+    if (calcBankResId) {
+      var rObj = bankResources.find(function(x) { return x.id === calcBankResId; });
+      document.getElementById('calc-title').textContent = (p.avatar || '🎲') + ' ' + p.name + (rObj ? (' (' + rObj.name + ')') : '');
+      document.getElementById('calc-cur').textContent = 'Текущий баланс: ' + getBankVal(pid, calcBankResId);
+    } else {
+      document.getElementById('calc-title').textContent = (p.avatar || '🎲') + ' ' + p.name;
+      document.getElementById('calc-cur').textContent = 'Текущий счёт: ' + (tableScores[pid] || 0);
+    }
     document.getElementById('calc-expr').value = '';
     document.getElementById('calc-modal').classList.add('open');
   }
@@ -3412,10 +3649,17 @@
     if (!raw) { document.getElementById('calc-modal').classList.remove('open'); return; }
     var tokens = raw.match(/[+-]?\d+/g) || [];
     var delta = tokens.reduce(function(sum, n) { return sum + Number(n); }, 0);
-    tableScores[calcTargetPid] = (tableScores[calcTargetPid] || 0) + delta;
-    document.getElementById('calc-modal').classList.remove('open');
-    renderTableScores();
+    if (calcBankResId) {
+      setBankVal(calcTargetPid, calcBankResId, getBankVal(calcTargetPid, calcBankResId) + delta);
+      document.getElementById('calc-modal').classList.remove('open');
+      renderBankModal();
+    } else {
+      tableScores[calcTargetPid] = (tableScores[calcTargetPid] || 0) + delta;
+      document.getElementById('calc-modal').classList.remove('open');
+      renderTableScores();
+    }
   }
+
   function fmtClock(sec) {
     var m = Math.floor(sec / 60), s = sec % 60;
     return (m < 10 ? '0' : '') + m + ':' + (s < 10 ? '0' : '') + s;
@@ -6147,6 +6391,10 @@
           if (dtObj.getFullYear() !== curYear) dOpts.year = 'numeric';
           var dStr = dtObj.toLocaleDateString('ru-RU', dOpts);
           var badges = ['<span class="hall-tag">' + esc(MODE_ICONS_ONLY[mType] || '🗡️') + ' ' + mp.length + ' чел.</span>'];
+          if (mType === 'teams' && mePart.team) {
+            var sideStr = String(customTNames[(mePart.team || 1) - 1] || '').trim();
+            if (sideStr) badges.push('<span class="hall-tag" style="color:var(--btn);">&#128681; ' + esc(sideStr) + '</span>');
+          }
           if (isPts && mePart.score != null) badges.push('<span class="hall-tag" style="color:#eab308;">&#127942; ' + pluralPts(mePart.score) + '</span>');
           if (mePart.is_special) badges.push('<span class="hall-tag" style="color:#a855f7;">&#9889; ' + esc((g && g.special_cond) || 'Спец') + '</span>');
           if (mePart.character) badges.push('<span class="hall-tag" style="color:#a855f7;">&#127917; ' + esc(mePart.character) + '</span>');

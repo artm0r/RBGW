@@ -3613,30 +3613,20 @@
         for (var j = 0; j < dcState.count; j++) dcState.results.push(Math.floor(Math.random() * 6) + 1);
         dcState.rolling = false;
         if (pid) {
-          dcState.playerLogs[pid] = dcState.results.map(function(v, idx) {
+          var isPure = true, sumV = 0;
+          var partsTxt = dcState.results.map(function(v, idx) {
             var dObj = dcState.dice[idx];
-            var fTxt = (dObj && dObj.faces[v - 1] && dObj.faces[v - 1].trim()) ? dObj.faces[v - 1].trim() : String(v);
-            return (dObj && dObj.name.trim()) ? (dObj.name.trim() + ': ' + fTxt) : fTxt;
-          }).join(', ');
+            var fTxt = (dObj && dObj.faces[v - 1] && dObj.faces[v - 1].trim()) ? dObj.faces[v - 1].trim() : '';
+            if (fTxt) isPure = false; else sumV += v;
+            return fTxt || String(v);
+          });
+          dcState.playerLogs[pid] = (isPure && dcState.results.length > 1) ? String(sumV) : partsTxt.join(', ');
         }
         var sdk = window.Telegram && window.Telegram.WebApp;
         if (sdk && sdk.HapticFeedback) sdk.HapticFeedback.impactOccurred('medium');
         renderDiceModal();
       }
     }, 65);
-  }
-
-  function renderDiceDiePills() {
-    var box = document.getElementById('dc-die-pills');
-    if (!box) return;
-    var maxEdit = Math.max(dcState.count, dcState.max);
-    var html = '';
-    for (var i = 0; i < maxEdit; i++) {
-      var dObj = dcState.dice[i], lbl = (dObj && dObj.name.trim()) ? dObj.name.trim() : ('Кубик ' + (i + 1));
-      var hasCust = dObj && (dObj.name.trim() || dObj.faces.some(function(f) { return f.trim(); }));
-      html += '<span class="die-cfg-pill' + (dcState.activeDie === i ? ' active' : '') + '" onclick="selectConfigDie(' + i + ')">' + (hasCust ? '✦ ' : '') + esc(lbl) + '</span>';
-    }
-    box.innerHTML = html;
   }
 
   function renderDiceModal() {
@@ -3672,12 +3662,27 @@
     } else { rBox.style.display = 'none'; }
 
     var anyCust = dcState.dice.some(function(d) { return d.name.trim() || d.faces.some(function(f) { return f.trim(); }); });
-    document.getElementById('dc-cfg-lbl').textContent = anyCust ? '✏️ Настройка кубиков (есть свои грани)' : '✏️ Настройка кубиков и граней';
-    renderDiceDiePills();
-    var curDie = dcState.dice[dcState.activeDie] || { name: '', faces: ['', '', '', '', '', ''] };
-    document.getElementById('dc-die-name').value = curDie.name;
+    document.getElementById('dc-cfg-lbl').textContent = anyCust ? '✏️ Настройка кубиков (свои грани)' : '✏️ Настройка кубиков и граней';
+
+    var tSel = document.getElementById('dc-target-sel');
+    var editLimit = g ? Math.max(dcState.count, dcState.max) : dcState.count;
+    tSel.innerHTML = '<option value="all">Все кубики одинаковые</option>';
+    for (var i = 0; i < editLimit; i++) {
+      var dNm = dcState.dice[i] && dcState.dice[i].name.trim();
+      tSel.add(new Option(dNm ? ('Кубик ' + (i + 1) + ' (' + dNm + ')') : ('Кубик ' + (i + 1)), String(i)));
+    }
+    tSel.value = String(dcState.target);
+
+    var nameInp = document.getElementById('dc-die-name');
+    var curDie = dcState.target === 'all' ? dcState.dice[0] : (dcState.dice[Number(dcState.target)] || dcState.dice[0]);
+    if (dcState.target === 'all') {
+      nameInp.style.display = 'none';
+    } else {
+      nameInp.style.display = 'block';
+      nameInp.value = curDie.name || '';
+    }
     document.getElementById('dc-face-inputs').innerHTML = [0, 1, 2, 3, 4, 5].map(function(idx) {
-      return '<input type="text" placeholder="Грань ' + (idx + 1) + '" value="' + esc(curDie.faces[idx]) + '" oninput="dcState.dice[dcState.activeDie].faces[' + idx + ']=this.value" style="margin-bottom:0;padding:5px 7px;font-size:12.5px;">';
+      return '<input type="text" placeholder="Грань ' + (idx + 1) + '" value="' + esc(curDie.faces[idx]) + '" oninput="onDiceFaceInput(' + idx + ',this.value)" style="margin-bottom:0;padding:5px 6px;font-size:12px;">';
     }).join('');
 
     var tray = document.getElementById('dc-tray'), sumBar = document.getElementById('dc-sum-bar');
@@ -3706,10 +3711,12 @@
     var pool = getTableList(), pBox = document.getElementById('dc-players-box');
     if (!pool.length) { pBox.innerHTML = ''; return; }
     pBox.innerHTML = '<div class="hint" style="margin-bottom:6px;">Бросок для игрока:</div>' + pool.map(function(p) {
-      var logTxt = dcState.playerLogs[p.id] ? ('<div class="hint" style="color:var(--btn);font-weight:600;margin-top:2px;">' + esc(dcState.playerLogs[p.id]) + '</div>') : '';
-      return '<div class="p-row" style="margin-bottom:5px;padding:8px 10px;">' +
-        '<div style="min-width:0;padding-right:6px;"><b>' + (p.avatar || '🎲') + ' ' + esc(p.name) + '</b>' + logTxt + '</div>' +
-        '<button type="button" class="small" style="flex-shrink:0;" onclick="rollCustomDice(' + p.id + ')"' + (dcState.rolling ? ' disabled' : '') + '>&#127922; Бросить</button>' +
+      var logBadge = dcState.playerLogs[p.id] ? ('<span class="badge" style="color:var(--btn);font-weight:700;max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' + esc(dcState.playerLogs[p.id]) + '</span>') : '';
+      return '<div class="p-row" style="margin-bottom:5px;padding:7px 10px;gap:6px;">' +
+        '<div style="min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"><b>' + (p.avatar || '🎲') + ' ' + esc(p.name) + '</b></div>' +
+        '<div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">' + logBadge +
+          '<button type="button" class="small" style="padding:4px 9px;" onclick="rollCustomDice(' + p.id + ')"' + (dcState.rolling ? ' disabled' : '') + '>&#127922;</button>' +
+        '</div>' +
       '</div>';
     }).join('');
   }

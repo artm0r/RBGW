@@ -239,6 +239,20 @@
     .hall-fact.clickable { cursor: pointer; }
     .hall-match-row { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 6px 8px; border-radius: 8px; background: var(--sec); margin-top: 5px; cursor: pointer; font-size: 12px; }
     .hall-tag { display: inline-flex; align-items: center; gap: 3px; padding: 1px 6px; border-radius: 6px; font-size: 11px; font-weight: 700; background: var(--bg); }
+    .coin-stage { perspective: 900px; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 18px 0 10px; cursor: pointer; user-select: none; }
+    .coin-jump { transition: transform 1.15s cubic-bezier(0.22, 1, 0.36, 1); }
+    .coin-jump.air { animation: coinTossArc 1.15s cubic-bezier(0.22, 1, 0.36, 1); }
+    @keyframes coinTossArc { 0% { transform: translateY(0) scale(1); } 42% { transform: translateY(-48px) scale(1.22); } 82% { transform: translateY(4px) scale(0.96); } 100% { transform: translateY(0) scale(1); } }
+    .coin-3d { width: 136px; height: 136px; position: relative; transform-style: preserve-3d; transition: transform 1.15s cubic-bezier(0.16, 0.88, 0.28, 1); }
+    .coin-face { position: absolute; inset: 0; border-radius: 50%; backface-visibility: hidden; display: flex; flex-direction: column; align-items: center; justify-content: center; box-shadow: inset 0 0 0 5px rgba(255,255,255,0.32), inset 0 4px 12px rgba(255,255,255,0.45), 0 8px 20px rgba(0,0,0,0.28); }
+    .coin-face.heads { background: radial-gradient(circle at 32% 28%, #fef08a 0%, #eab308 55%, #a16207 100%); border: 3px solid #ca8a04; color: #422006; }
+    .coin-face.tails { background: radial-gradient(circle at 32% 28%, #ffffff 0%, #cbd5e1 58%, #64748b 100%); border: 3px solid #94a3b8; color: #1e293b; transform: rotateY(180deg); }
+    .coin-shadow { width: 96px; height: 14px; border-radius: 50%; background: rgba(0,0,0,0.24); filter: blur(4px); margin-top: 14px; transition: all 0.3s; }
+    .coin-shadow.air { animation: coinShadowArc 1.15s cubic-bezier(0.22, 1, 0.36, 1); }
+    @keyframes coinShadowArc { 0%, 100% { transform: scale(1); opacity: 0.24; } 42% { transform: scale(0.45); opacity: 0.08; } }
+    .coin-dot { width: 22px; height: 22px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 800; }
+    .coin-dot.h { background: #eab308; color: #422006; }
+    .coin-dot.t { background: #cbd5e1; color: #1e293b; }
   </style>
 
 </head>
@@ -370,7 +384,8 @@
         <button type="button" class="small" onclick="openWheelModal()">&#127905; Колесо цветов</button>
         <button type="button" class="small" onclick="openTeamsModal()">&#9876;&#65039; Команды</button>
         <button type="button" class="small" onclick="openElimModal()">&#128165; Выбывание</button>
-        <button type="button" class="small" style="grid-column:span 2;" onclick="openCharDealModal()">&#127917; Раздача персонажей</button>
+        <button type="button" class="small" onclick="openCharDealModal()">&#127917; Персонажи</button>
+        <button type="button" class="small" onclick="openCoinModal()">&#129689; Монетка</button>
       </div>
     </div>
 
@@ -787,6 +802,43 @@
         <button type="button" class="primary" id="cd-spin-btn" style="margin-bottom:10px;" onclick="dealCharacters()">&#127922; Раздать персонажей</button>
         <div id="cd-result-list"></div>
         <button type="button" class="primary" id="cd-transfer-btn" style="display:none;margin-top:8px;padding:11px;font-size:15px;" onclick="transferDealtChars()">&#128229; В партию</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="coin-modal" class="modal" onclick="if(event.target===this)closeCoinModal()">
+    <div class="modal-box" style="text-align:center;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
+        <h3 style="margin:0;">&#129689; Монетка</h3>
+        <button type="button" class="small" onclick="closeCoinModal()">X</button>
+      </div>
+      <div id="coin-res-lbl" style="font-size:18px;font-weight:800;min-height:26px;margin-top:4px;">Нажмите на монету</div>
+      <div class="coin-stage" onclick="flipCoin()">
+        <div id="coin-jump" class="coin-jump">
+          <div id="coin-3d" class="coin-3d">
+            <div class="coin-face heads">
+              <svg viewBox="0 0 64 44" width="54" height="38" fill="none">
+                <path d="M8 34 L14 14 L25 25 L32 10 L39 25 L50 14 L56 34 Z" fill="#422006"/>
+                <rect x="8" y="37" width="48" height="4" rx="2" fill="#422006"/>
+              </svg>
+              <div style="font-size:13px;font-weight:900;letter-spacing:1.5px;margin-top:4px;">ОРЁЛ</div>
+            </div>
+            <div class="coin-face tails">
+              <svg viewBox="0 0 64 64" width="52" height="52" fill="none">
+                <polygon points="32,6 55,19 55,45 32,58 9,45 9,19" stroke="#1e293b" stroke-width="3.5" fill="rgba(30,41,59,0.08)"/>
+                <polygon points="32,6 48,40 16,40" stroke="#1e293b" stroke-width="2" opacity="0.75"/>
+                <line x1="32" y1="6" x2="32" y2="58" stroke="#1e293b" stroke-width="1.5" opacity="0.45"/>
+              </svg>
+              <div style="font-size:13px;font-weight:900;letter-spacing:1.5px;margin-top:2px;">РЕШКА</div>
+            </div>
+          </div>
+        </div>
+        <div id="coin-shadow" class="coin-shadow"></div>
+      </div>
+      <div id="coin-hist-bar" style="min-height:26px;margin-bottom:10px;"></div>
+      <div style="display:flex;gap:8px;">
+        <button type="button" class="primary" id="coin-flip-btn" style="flex:2;padding:11px;font-size:15px;" onclick="flipCoin()">&#129689; Подбросить</button>
+        <button type="button" class="small" id="coin-reset-btn" style="display:none;flex:1;" onclick="resetCoinHist()">Сброс</button>
       </div>
     </div>
   </div>
@@ -3415,6 +3467,81 @@
     tableScores[calcTargetPid] = (tableScores[calcTargetPid] || 0) + delta;
     document.getElementById('calc-modal').classList.remove('open');
     renderTableScores();
+  }
+
+  var coinRot = 0, coinFlipping = false, coinHistory = [];
+
+  function openCoinModal() {
+    renderCoinHist();
+    document.getElementById('coin-modal').classList.add('open');
+  }
+
+  function closeCoinModal() {
+    if (!coinFlipping) document.getElementById('coin-modal').classList.remove('open');
+  }
+
+  function resetCoinHist() {
+    if (coinFlipping) return;
+    coinHistory = [];
+    document.getElementById('coin-res-lbl').textContent = 'Нажмите на монету';
+    renderCoinHist();
+  }
+
+  function flipCoin() {
+    if (coinFlipping) return;
+    coinFlipping = true;
+    var isHeads = Math.random() < 0.5;
+    var btn = document.getElementById('coin-flip-btn');
+    var lbl = document.getElementById('coin-res-lbl');
+    var c3d = document.getElementById('coin-3d');
+    var jump = document.getElementById('coin-jump');
+    var shd = document.getElementById('coin-shadow');
+
+    btn.disabled = true;
+    lbl.textContent = 'Летит...';
+    var sdk = window.Telegram && window.Telegram.WebApp;
+    if (sdk && sdk.HapticFeedback) sdk.HapticFeedback.impactOccurred('light');
+
+    jump.classList.remove('air');
+    shd.classList.remove('air');
+    void jump.offsetWidth;
+    jump.classList.add('air');
+    shd.classList.add('air');
+
+    var curMod = ((coinRot % 360) + 360) % 360;
+    var targetMod = isHeads ? 0 : 180;
+    var delta = (targetMod - curMod + 360) % 360;
+    coinRot += 1800 + delta;
+    c3d.style.transform = 'rotateY(' + coinRot + 'deg)';
+
+    setTimeout(function() {
+      coinFlipping = false;
+      btn.disabled = false;
+      coinHistory.push(isHeads ? 'H' : 'T');
+      lbl.innerHTML = isHeads
+        ? '<span style="color:#eab308;">&#128081; ОРЁЛ</span>'
+        : '<span style="color:var(--txt);">&#127922; РЕШКА</span>';
+      if (sdk && sdk.HapticFeedback) sdk.HapticFeedback.impactOccurred('medium');
+      renderCoinHist();
+    }, 1160);
+  }
+
+  function renderCoinHist() {
+    var box = document.getElementById('coin-hist-bar');
+    var rBtn = document.getElementById('coin-reset-btn');
+    if (!coinHistory.length) {
+      box.innerHTML = '<span class="hint">Нажмите на монету или кнопку снизу</span>';
+      if (rBtn) rBtn.style.display = 'none';
+      return;
+    }
+    if (rBtn) rBtn.style.display = 'inline-block';
+    var hCnt = coinHistory.filter(function(x) { return x === 'H'; }).length;
+    var tCnt = coinHistory.length - hCnt;
+    var recent = coinHistory.slice(-7).map(function(x) {
+      return x === 'H' ? '<span class="coin-dot h">О</span>' : '<span class="coin-dot t">Р</span>';
+    }).join('');
+    box.innerHTML = '<div style="display:flex;align-items:center;justify-content:center;gap:5px;margin-bottom:4px;">' + recent + '</div>' +
+      '<div class="hint">Орёл: <b>' + hCnt + '</b> &bull; Решка: <b>' + tCnt + '</b></div>';
   }
 
   function fmtClock(sec) {

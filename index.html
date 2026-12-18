@@ -62,9 +62,14 @@
     .nav-item { flex: 1; text-align: center; font-size: 11px; color: var(--hint); cursor: pointer; padding: 4px 2px; }
     .nav-item.active { color: var(--btn); font-weight: 700; }
     .tab { display: none; } .tab.active { display: block; }
+    body.has-open-modal { overflow: hidden; }
     .modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.6); z-index: 200; align-items: center; justify-content: center; padding: 16px; }
-    .modal.open { display: flex; }
-    .modal-box { background: var(--bg); width: 100%; max-width: 420px; border-radius: 16px; padding: 16px; max-height: 85vh; overflow-y: auto; }
+    .modal.open { display: flex; animation: modalFadeIn 0.16s ease-out; }
+    .modal.open .modal-box { animation: modalPopIn 0.18s cubic-bezier(0.2, 0.9, 0.3, 1); }
+    @keyframes modalFadeIn { from { opacity: 0; } to { opacity: 1; } }
+    @keyframes modalPopIn { from { opacity: 0; transform: scale(0.95) translateY(6px); } to { opacity: 1; transform: scale(1) translateY(0); } }
+    .modal-box { background: var(--bg); width: 100%; max-width: 420px; border-radius: 16px; padding: 0 16px 16px; max-height: 85vh; overflow-y: auto; }
+    .modal-box > div:first-child { position: sticky; top: 0; background: var(--bg); z-index: 15; padding: 14px 0 8px; margin-top: 0 !important; }
     .ach { display: flex; align-items: center; gap: 10px; padding: 10px; border-radius: 10px; background: var(--sec); opacity: 0.55; margin-top: 8px; }
     .ach.ok { opacity: 1; border: 1px solid #eab308; }
     .ach-prog { font-size: 11px; color: var(--btn); margin-top: 3px; font-weight: 600; }
@@ -524,8 +529,8 @@
         <div id="hist-p-chips"></div>
       </div>
       <div class="inline" style="margin-bottom:6px;">
-        <input id="hist-from" type="date" onchange="renderHist()" style="margin-bottom:0;">
-        <input id="hist-to" type="date" onchange="renderHist()" style="margin-bottom:0;">
+        <div style="flex:1;min-width:0;"><div class="hint" style="margin:0 0 3px 2px;">Дата от:</div><input id="hist-from" type="date" onchange="renderHist()" style="margin-bottom:0;"></div>
+        <div style="flex:1;min-width:0;"><div class="hint" style="margin:0 0 3px 2px;">Дата до:</div><input id="hist-to" type="date" onchange="renderHist()" style="margin-bottom:0;"></div>
       </div>
       <button type="button" class="small" style="width:100%;" onclick="clearHistFilters()">Сбросить все фильтры</button>
       <div class="drawer-handle" onclick="toggleFilterDrawer('hist')" title="Свернуть фильтры"></div>
@@ -7263,8 +7268,62 @@
     }
   });
 
-  init();
+  function closeTopOpenModal() {
+    var openModals = [].slice.call(document.querySelectorAll('.modal.open'));
+    if (!openModals.length) return false;
+    openModals.sort(function(a, b) {
+      return (Number(window.getComputedStyle(b).zIndex) || 200) - (Number(window.getComputedStyle(a).zIndex) || 200);
+    });
+    var topM = openModals[0];
+    if (topM.id === 'sys-dialog-modal') { closeSysDialog(false); return true; }
+    if (topM.id === 'custom-date-modal') { closeCustomDateModal(); return true; }
+    if (topM.id === 'custom-select-modal') { closeCustomSelect(); return true; }
+    if (topM.id === 'char-pick-modal') { closeCharPicker(); return true; }
+    if (topM.id === 'first-modal') { closeFirstModal(); return true; }
+    if (topM.id === 'wheel-modal') { closeWheelModal(); return true; }
+    if (topM.id === 'teams-modal') { closeTeamsModal(); return true; }
+    if (topM.id === 'elim-modal') { closeElimModal(); return true; }
+    if (topM.id === 'chardeal-modal') { closeCharDealModal(); return true; }
+    if (topM.id === 'coin-modal') { closeCoinModal(); return true; }
+    if (topM.id === 'game-wizard-modal') { closeGameWizard(); return true; }
+    if (topM.id === 'players-manage-modal') { closePlayersManageModal(); return true; }
+    topM.classList.remove('open');
+    return true;
+  }
 
+  function syncModalUiState() {
+    var hasOpen = Boolean(document.querySelector('.modal.open'));
+    document.body.classList.toggle('has-open-modal', hasOpen);
+    var sdk = window.Telegram && window.Telegram.WebApp;
+    if (sdk && sdk.BackButton) {
+      try { if (hasOpen) sdk.BackButton.show(); else sdk.BackButton.hide(); } catch (e) {}
+    }
+  }
+
+  (function bindNativeModalHelpers() {
+    var sdk = window.Telegram && window.Telegram.WebApp;
+    if (sdk && sdk.BackButton && typeof sdk.BackButton.onClick === 'function') {
+      try { sdk.BackButton.onClick(function() { closeTopOpenModal(); }); } catch (e) {}
+    }
+    document.addEventListener('keydown', function(e) {
+      if (e.key === 'Escape') closeTopOpenModal();
+    });
+    var obs = new MutationObserver(function(muts) {
+      muts.forEach(function(m) {
+        var el = m.target;
+        if (el && el.classList && el.classList.contains('modal') && el.classList.contains('open')) {
+          var box = el.querySelector('.modal-box');
+          if (box) box.scrollTop = 0;
+        }
+      });
+      syncModalUiState();
+    });
+    document.querySelectorAll('.modal').forEach(function(m) {
+      obs.observe(m, { attributes: true, attributeFilter: ['class'] });
+    });
+  })();
+
+  init();
 </script>
 </body>
 </html>

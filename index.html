@@ -239,16 +239,15 @@
     .hall-fact.clickable { cursor: pointer; }
     .hall-match-row { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 6px 8px; border-radius: 8px; background: var(--sec); margin-top: 5px; cursor: pointer; font-size: 12px; }
     .hall-tag { display: inline-flex; align-items: center; gap: 3px; padding: 1px 6px; border-radius: 6px; font-size: 11px; font-weight: 700; background: var(--bg); }
-    .dice-tray { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 10px 0; }
+    .dice-tray { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 8px 0; }
     .dice-tray.cnt-1 { grid-template-columns: 1fr; }
-    .dice-tray.cnt-2, .dice-tray.cnt-4 { grid-template-columns: repeat(2, 1fr); }
-    .die-tile { min-height: 62px; padding: 8px 6px; border-radius: 12px; background: var(--sec); border: 1.5px solid var(--brd); display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; font-weight: 800; font-size: 18px; word-break: break-word; }
-    .die-tile.custom-txt { font-size: 13.5px; line-height: 1.25; }
-    .bank-res-pill { display: inline-flex; align-items: center; gap: 5px; padding: 5px 9px; border-radius: 10px; border: 1px solid var(--brd); background: var(--sec); font-size: 12.5px; font-weight: 600; cursor: pointer; }
-    .bank-res-pill.active { border-color: var(--btn); background: rgba(59,130,246,0.12); color: var(--btn); }
-    .bank-p-card { background: var(--sec); border-radius: 12px; padding: 9px 11px; margin-bottom: 7px; }
-    .bank-vals-grid { display: grid; gap: 6px; margin-top: 6px; }
-    .bank-val-box { background: var(--bg); border: 1px solid var(--brd); border-radius: 9px; padding: 6px 8px; display: flex; align-items: center; justify-content: space-between; cursor: pointer; }
+    .dice-tray.cnt-2 { grid-template-columns: repeat(2, 1fr); }
+    .dice-tray.cnt-3 { grid-template-columns: repeat(3, 1fr); }
+    .die-tile { min-height: 58px; padding: 6px 4px; border-radius: 11px; background: var(--sec); border: 1.5px solid var(--brd); display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; font-weight: 800; font-size: 17px; word-break: break-word; }
+    .die-tile.custom-txt { font-size: 12px; line-height: 1.2; }
+    .die-lbl-top { font-size: 9.5px; font-weight: 700; color: var(--hint); margin-bottom: 2px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .die-cfg-pill { display: inline-flex; align-items: center; gap: 4px; padding: 5px 9px; border-radius: 9px; border: 1px solid var(--brd); background: var(--sec); font-size: 12px; font-weight: 600; cursor: pointer; margin: 0 5px 5px 0; }
+    .die-cfg-pill.active { border-color: var(--btn); background: rgba(59,130,246,0.14); color: var(--btn); font-weight: 700; }
   </style>
 
 </head>
@@ -376,12 +375,12 @@
 
     <div class="card">
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">
-        <button type="button" class="small" onclick="openFirstModal()">&#127922; Кубики</button>
+        <button type="button" class="small" onclick="openFirstModal()">&#127922; Кто первый</button>
+        <button type="button" class="small" onclick="openDiceModal()">&#127919; Кубики</button>
         <button type="button" class="small" onclick="openWheelModal()">&#127905; Колесо цветов</button>
         <button type="button" class="small" onclick="openTeamsModal()">&#9876;&#65039; Команды</button>
         <button type="button" class="small" onclick="openElimModal()">&#128165; Выбывание</button>
         <button type="button" class="small" onclick="openCharDealModal()">&#127917; Персонажи</button>
-        <button type="button" class="small" onclick="openBankModal()">&#128179; Банк ресурсов</button>
       </div>
     </div>
 
@@ -762,44 +761,16 @@
 
   <div id="first-modal" class="modal" onclick="if(event.target===this)closeFirstModal()">
     <div class="modal-box">
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
-        <h3 style="margin:0;">&#127922; Кубики</h3>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+        <h3>&#127922; Кто ходит первым</h3>
         <button type="button" class="small" onclick="closeFirstModal()">X</button>
       </div>
-      <div style="display:flex;gap:6px;margin-bottom:10px;">
-        <button type="button" class="small" id="dice-tab-first" onclick="setDiceTab('first')" style="flex:1;padding:6px;background:var(--btn);color:#fff;border-color:var(--btn);font-weight:600;">&#128081; Кто первый</button>
-        <button type="button" class="small" id="dice-tab-free" onclick="setDiceTab('free')" style="flex:1;padding:6px;">&#127922; Бросок кубиков</button>
+      <div id="first-status-hint" class="hint" style="margin-bottom:10px;">Бросьте кубик d20, чтобы определить очерёдность хода.</div>
+      <div style="display:flex;gap:8px;margin-bottom:10px;">
+        <button type="button" class="primary" id="first-roll-btn" style="flex:2;" onclick="rollFirstDice(false)">&#127922; Бросить кубики</button>
+        <button type="button" class="small" id="first-tie-btn" style="display:none;flex:1;border-color:var(--btn);color:var(--btn);font-weight:600;" onclick="rollFirstDice(true)">&#9876;&#65039; Ничья</button>
       </div>
-      <div id="dice-box-first">
-        <div id="first-status-hint" class="hint" style="margin-bottom:10px;">Бросьте кубик d20, чтобы определить очерёдность хода.</div>
-        <div style="display:flex;gap:8px;margin-bottom:10px;">
-          <button type="button" class="primary" id="first-roll-btn" style="flex:2;" onclick="rollFirstDice(false)">&#127922; Бросить кубики</button>
-          <button type="button" class="small" id="first-tie-btn" style="display:none;flex:1;border-color:var(--btn);color:var(--btn);font-weight:600;" onclick="rollFirstDice(true)">&#9876;&#65039; Ничья</button>
-        </div>
-        <div id="first-players-list"></div>
-      </div>
-      <div id="dice-box-free" style="display:none;">
-        <div style="display:flex;gap:6px;margin-bottom:8px;">
-          <button type="button" class="small" id="fd-sides-6" onclick="setFreeDiceSides(6)" style="flex:1;padding:6px;background:var(--btn);color:#fff;border-color:var(--btn);font-weight:700;">d6 (6 граней)</button>
-          <button type="button" class="small" id="fd-sides-20" onclick="setFreeDiceSides(20)" style="flex:1;padding:6px;">d20 (20 граней)</button>
-        </div>
-        <div style="display:flex;align-items:center;justify-content:space-between;background:var(--sec);padding:7px 10px;border-radius:10px;margin-bottom:8px;">
-          <span style="font-size:12.5px;font-weight:600;">Количество:</span>
-          <div id="fd-cnt-btns" style="display:flex;gap:4px;"></div>
-        </div>
-        <div id="fd-custom-wrap" style="margin-bottom:8px;">
-          <button type="button" class="small" style="width:100%;text-align:left;display:flex;justify-content:space-between;" onclick="toggleFreeDiceCustom()">
-            <span id="fd-custom-lbl">&#9999;&#65039; Свои названия граней (d6)</span><span class="hint">&#9662;</span>
-          </button>
-          <div id="fd-custom-drawer" style="display:none;background:var(--sec);padding:8px;border-radius:10px;margin-top:6px;">
-            <div id="fd-custom-inputs" style="display:grid;grid-template-columns:1fr 1fr;gap:6px;"></div>
-            <button type="button" class="small" style="width:100%;margin-top:6px;font-size:11.5px;" onclick="resetFreeDiceFaces()">Сбросить на цифры 1–6</button>
-          </div>
-        </div>
-        <button type="button" class="primary" id="fd-roll-btn" onclick="rollFreeDice()">&#127922; Бросить</button>
-        <div id="fd-tray" class="dice-tray cnt-1"></div>
-        <div id="fd-sum-bar" class="hint" style="text-align:center;font-weight:700;"></div>
-      </div>
+      <div id="first-players-list"></div>
     </div>
   </div>
 
@@ -830,23 +801,43 @@
     </div>
   </div>
 
-  <div id="bank-modal" class="modal" onclick="if(event.target===this)closeBankModal()">
+  <div id="dice-modal" class="modal" onclick="if(event.target===this)closeDiceModal()">
     <div class="modal-box">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
-        <h3 style="margin:0;">&#128179; Банк ресурсов</h3>
-        <button type="button" class="small" onclick="closeBankModal()">X</button>
+        <h3 style="margin:0;">&#127919; Кубики (d6)</h3>
+        <button type="button" class="small" onclick="closeDiceModal()">X</button>
       </div>
-      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;gap:6px;flex-wrap:wrap;">
-        <div id="bank-res-pills" style="display:flex;gap:5px;flex-wrap:wrap;"></div>
-        <button type="button" class="small" id="bank-add-res-btn" style="padding:4px 8px;font-size:12px;" onclick="addBankResource()">+ Ресурс</button>
+      <select id="dc-game-sel" onchange="onDiceGameChange()" style="margin-bottom:8px;padding:8px 10px;font-size:13.5px;"></select>
+      <div style="display:flex;align-items:center;justify-content:space-between;background:var(--sec);padding:7px 10px;border-radius:10px;margin-bottom:8px;">
+        <span style="font-size:12.5px;font-weight:600;">Кубиков:</span>
+        <div id="dc-cnt-btns" style="display:flex;gap:3px;flex-wrap:wrap;"></div>
       </div>
-      <div class="inline" style="margin-bottom:10px;">
-        <input type="text" inputmode="numeric" id="bank-start-inp" placeholder="Выдать всем по..." style="padding:8px 10px;font-size:13.5px;">
-        <button type="button" class="small" onclick="giveBankAll()">Выдать</button>
-        <button type="button" class="small" onclick="resetBankBalances()">Сброс</button>
+      <div id="dc-preset-bar" style="display:none;gap:6px;margin-bottom:8px;"></div>
+      <div style="margin-bottom:8px;">
+        <button type="button" class="small" style="width:100%;text-align:left;display:flex;justify-content:space-between;" onclick="toggleDiceConfigDrawer()">
+          <span id="dc-cfg-lbl">&#9999;&#65039; Настройка кубиков и граней</span><span class="hint">&#9662;</span>
+        </button>
+        <div id="dc-cfg-drawer" style="display:none;background:var(--sec);padding:9px;border-radius:10px;margin-top:6px;">
+          <div id="dc-range-box" style="display:none;align-items:center;justify-content:space-between;gap:6px;margin-bottom:8px;padding-bottom:8px;border-bottom:1px solid var(--brd);">
+            <span class="hint" style="font-weight:600;">Диапазон для игры:</span>
+            <div style="display:flex;align-items:center;gap:4px;">
+              <span class="hint">от</span><select id="dc-min-sel" onchange="onDiceRangeChange()" style="width:54px;margin:0;padding:4px 6px;font-size:13px;"></select>
+              <span class="hint">до</span><select id="dc-max-sel" onchange="onDiceRangeChange()" style="width:54px;margin:0;padding:4px 6px;font-size:13px;"></select>
+            </div>
+          </div>
+          <div id="dc-die-pills" style="margin-bottom:6px;"></div>
+          <input type="text" id="dc-die-name" placeholder="Название кубика (необязательно)" oninput="onDiceDieNameInput(this.value)" style="margin-bottom:6px;padding:7px 9px;font-size:13px;">
+          <div id="dc-face-inputs" style="display:grid;grid-template-columns:1fr 1fr;gap:5px;"></div>
+          <div style="display:flex;gap:6px;margin-top:7px;">
+            <button type="button" class="small" style="flex:1;font-size:11.5px;padding:5px;" onclick="copyDiceFacesToAll()">&#128203; На все кубики</button>
+            <button type="button" class="small" style="flex:1;font-size:11.5px;padding:5px;" onclick="resetCurrentDieFaces()">Сбросить этот</button>
+          </div>
+        </div>
       </div>
-      <div id="bank-players-list"></div>      <div id="bank-players-list"></div>
-      <div id="bank-totals-bar" class="hint" style="text-align:center;margin-top:6px;"></div>
+      <div id="dc-tray" class="dice-tray cnt-1"></div>
+      <div id="dc-sum-bar" class="hint" style="text-align:center;font-weight:700;margin-bottom:8px;"></div>
+      <button type="button" class="primary" id="dc-roll-btn" style="padding:11px;font-size:15px;" onclick="rollCustomDice(null)">&#127922; Бросить кубики</button>
+      <div id="dc-players-box" style="margin-top:10px;"></div>
     </div>
   </div>
 
@@ -2811,98 +2802,21 @@
   function getTableList() { return activePlayers().filter(function(p) { return tablePlayers.has(p.id); }); }
 
   var firstRolls = {}, firstTieIds = [], firstRolling = false;
-  var diceTab = 'first', fdSides = 6, fdCount = 1, fdFaces = ['', '', '', '', '', ''], fdResults = [], fdRolling = false;
 
   function openFirstModal() {
     var pool = getTableList();
-    if (pool.length < 2 && diceTab === 'first') diceTab = 'free';
-    firstRolls = {}; firstTieIds = [];
-    setDiceTab(diceTab);
+    if (pool.length < 2) return alert('Выберите минимум 2 игроков за столом!');
+    firstRolls = {};
+    firstTieIds = [];
+    renderFirstModal();
     document.getElementById('first-modal').classList.add('open');
   }
 
   function closeFirstModal() {
-    if (firstRolling || fdRolling) return;
-    firstRolls = {}; firstTieIds = [];
+    if (firstRolling) return;
+    firstRolls = {};
+    firstTieIds = [];
     document.getElementById('first-modal').classList.remove('open');
-  }
-
-  function setDiceTab(tab) {
-    if (firstRolling || fdRolling) return;
-    if (tab === 'first' && getTableList().length < 2) return alert('Для жеребьёвки первого хода выберите минимум 2 игроков за столом!');
-    diceTab = tab;
-    var act = 'flex:1;padding:6px;background:var(--btn);color:#fff;border-color:var(--btn);font-weight:600;', norm = 'flex:1;padding:6px;';
-    document.getElementById('dice-tab-first').style.cssText = tab === 'first' ? act : norm;
-    document.getElementById('dice-tab-free').style.cssText = tab === 'free' ? act : norm;
-    document.getElementById('dice-box-first').style.display = tab === 'first' ? 'block' : 'none';
-    document.getElementById('dice-box-free').style.display = tab === 'free' ? 'block' : 'none';
-    if (tab === 'first') renderFirstModal(); else renderFreeDiceView();
-  }
-
-  function setFreeDiceSides(s) { if (!fdRolling) { fdSides = s; fdResults = []; renderFreeDiceView(); } }
-  function setFreeDiceCount(c) { if (!fdRolling) { fdCount = c; fdResults = []; renderFreeDiceView(); } }
-  function toggleFreeDiceCustom() {
-    var dr = document.getElementById('fd-custom-drawer');
-    dr.style.display = dr.style.display === 'none' ? 'block' : 'none';
-  }
-  function resetFreeDiceFaces() { fdFaces = ['', '', '', '', '', '']; fdResults = []; renderFreeDiceView(); }
-
-  function rollFreeDice() {
-    if (fdRolling) return;
-    fdRolling = true;
-    renderFreeDiceView();
-    var ticks = 0;
-    var timer = setInterval(function() {
-      fdResults = [];
-      for (var i = 0; i < fdCount; i++) fdResults.push(Math.floor(Math.random() * fdSides) + 1);
-      ticks++;
-      renderFreeDiceView();
-      if (ticks >= 12) {
-        clearInterval(timer);
-        fdResults = [];
-        for (var j = 0; j < fdCount; j++) fdResults.push(Math.floor(Math.random() * fdSides) + 1);
-        fdRolling = false;
-        var sdk = window.Telegram && window.Telegram.WebApp;
-        if (sdk && sdk.HapticFeedback) sdk.HapticFeedback.impactOccurred('medium');
-        renderFreeDiceView();
-      }
-    }, 65);
-  }
-
-  function renderFreeDiceView() {
-    var act = 'flex:1;padding:6px;background:var(--btn);color:#fff;border-color:var(--btn);font-weight:700;', norm = 'flex:1;padding:6px;';
-    document.getElementById('fd-sides-6').style.cssText = fdSides === 6 ? act : norm;
-    document.getElementById('fd-sides-20').style.cssText = fdSides === 20 ? act : norm;
-    document.getElementById('fd-cnt-btns').innerHTML = [1, 2, 3, 4, 5, 6].map(function(n) {
-      var st = fdCount === n ? 'padding:4px 9px;background:var(--btn);color:#fff;border-color:var(--btn);font-weight:700;' : 'padding:4px 9px;';
-      return '<button type="button" class="small" style="' + st + '" onclick="setFreeDiceCount(' + n + ')">' + n + '</button>';
-    }).join('');
-
-    var cWrap = document.getElementById('fd-custom-wrap'), hasCustom = fdSides === 6 && fdFaces.some(function(x) { return x.trim().length > 0; });
-    cWrap.style.display = fdSides === 6 ? 'block' : 'none';
-    document.getElementById('fd-custom-lbl').textContent = hasCustom ? '✏️ Свои названия граней (включены)' : '✏️ Свои названия граней (d6)';
-    document.getElementById('fd-custom-inputs').innerHTML = [0, 1, 2, 3, 4, 5].map(function(idx) {
-      return '<input type="text" placeholder="Грань ' + (idx + 1) + '" value="' + esc(fdFaces[idx]) + '" oninput="fdFaces[' + idx + ']=this.value" style="margin-bottom:0;padding:6px 8px;font-size:12.5px;">';
-    }).join('');
-
-    var rBtn = document.getElementById('fd-roll-btn');
-    rBtn.disabled = fdRolling;
-    rBtn.textContent = fdRolling ? 'Бросаем...' : ('🎲 Бросить ' + fdCount + 'd' + fdSides);
-
-    var tray = document.getElementById('fd-tray'), sumBar = document.getElementById('fd-sum-bar');
-    tray.className = 'dice-tray cnt-' + fdCount;
-    if (!fdResults.length) {
-      tray.innerHTML = ''; sumBar.textContent = '';
-      return;
-    }
-    tray.innerHTML = fdResults.map(function(val) {
-      var customTxt = (fdSides === 6 && fdFaces[val - 1] && fdFaces[val - 1].trim()) ? fdFaces[val - 1].trim() : '';
-      return '<div class="die-tile' + (customTxt ? ' custom-txt' : '') + '">' + esc(customTxt || val) + '</div>';
-    }).join('');
-    if (!fdRolling && !hasCustom && fdResults.length > 1) {
-      var total = fdResults.reduce(function(a, b) { return a + b; }, 0);
-      sumBar.textContent = 'Сумма: ' + total;
-    } else { sumBar.textContent = ''; }
   }
 
   function rollFirstDice(onlyTie) {
@@ -3527,110 +3441,11 @@
 
   function resetTableScores() { tableScores = {}; renderTableScores(); }
 
-  var bankResources = [{ id: 'r1', name: 'Монеты', icon: '🪙' }];
-  var bankActiveResId = 'r1', bankBalances = {}, calcBankResId = null;
-
-  function getBankVal(pid, rid) { return (bankBalances[pid] && bankBalances[pid][rid]) || 0; }
-  function setBankVal(pid, rid, val) { if (!bankBalances[pid]) bankBalances[pid] = {}; bankBalances[pid][rid] = val; }
-
-  function openBankModal() {
-    if (!getTableList().length) return alert('Сначала выберите игроков за столом!');
-    renderBankModal();
-    document.getElementById('bank-modal').classList.add('open');
-  }
-
-  function closeBankModal() { document.getElementById('bank-modal').classList.remove('open'); }
-
-  function selectBankResource(rid) {
-    if (bankActiveResId === rid) {
-      var resObj = bankResources.find(function(x) { return x.id === rid; });
-      if (!resObj) return;
-      var nextNm = prompt('Название ресурса:', resObj.name);
-      if (nextNm && nextNm.trim()) { resObj.name = nextNm.trim(); renderBankModal(); }
-      return;
-    }
-    bankActiveResId = rid;
-    renderBankModal();
-  }
-
-  function addBankResource() {
-    if (bankResources.length >= 3) return;
-    var presets = [{ name: 'Ресурс 2', icon: '💎' }, { name: 'Ресурс 3', icon: '⚡' }];
-    var p = presets[bankResources.length - 1] || { name: 'Ресурс', icon: '📦' };
-    var nm = prompt('Название нового ресурса:', p.name);
-    if (!nm || !nm.trim()) return;
-    var nid = 'r_' + Date.now();
-    bankResources.push({ id: nid, name: nm.trim(), icon: p.icon });
-    bankActiveResId = nid;
-    renderBankModal();
-  }
-
-  function removeBankResource(rid) {
-    if (bankResources.length <= 1) return;
-    bankResources = bankResources.filter(function(x) { return x.id !== rid; });
-    if (bankActiveResId === rid) bankActiveResId = bankResources[0].id;
-    renderBankModal();
-  }
-
-  function giveBankAll() {
-    var raw = String(document.getElementById('bank-start-inp').value || '').replace(/[^0-9-]/g, '');
-    if (raw === '' || raw === '-') return alert('Введите число!');
-    var num = Number(raw);
-    if (isNaN(num)) return;
-    getTableList().forEach(function(p) { setBankVal(p.id, bankActiveResId, num); });
-    document.getElementById('bank-start-inp').value = '';
-    renderBankModal();
-  }
-
-  function resetBankBalances() {
-    if (!confirm('Обнулить все ресурсы в банке?')) return;
-    bankBalances = {};
-    renderBankModal();
-  }
-
-  function renderBankModal() {
-    var pool = getTableList();
-    if (!bankResources.some(function(x) { return x.id === bankActiveResId; })) bankActiveResId = bankResources[0].id;
-    var actRes = bankResources.find(function(x) { return x.id === bankActiveResId; });
-
-    document.getElementById('bank-res-pills').innerHTML = bankResources.map(function(r) {
-      var isAct = r.id === bankActiveResId;
-      var delX = (bankResources.length > 1) ? (' <span style="opacity:0.6;padding-left:2px;" onclick="event.stopPropagation();removeBankResource(\'' + r.id + '\')">✕</span>') : '';
-      return '<div class="bank-res-pill' + (isAct ? ' active' : '') + '" onclick="selectBankResource(\'' + r.id + '\')">' +
-        '<span>' + esc(r.icon) + ' ' + esc(r.name) + '</span>' + delX +
-      '</div>';
-    }).join('');
-    document.getElementById('bank-add-res-btn').style.display = bankResources.length < 3 ? 'inline-block' : 'none';
-    document.getElementById('bank-start-inp').placeholder = 'Выдать всем «' + actRes.name + '» по...';
-
-    var colsStyle = 'grid-template-columns:repeat(' + bankResources.length + ', minmax(0, 1fr));';
-    document.getElementById('bank-players-list').innerHTML = pool.map(function(p) {
-      var boxes = bankResources.map(function(r) {
-        var val = getBankVal(p.id, r.id);
-        return '<div class="bank-val-box" onclick="openCalc(' + p.id + ',\'' + r.id + '\')">' +
-          '<span class="hint" style="font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + esc(r.icon) + (bankResources.length === 1 ? (' ' + esc(r.name)) : '') + '</span>' +
-          '<b style="font-size:15px;">' + val + '</b>' +
-        '</div>';
-      }).join('');
-      return '<div class="bank-p-card"><b>' + (p.avatar || '🎲') + ' ' + esc(p.name) + '</b><div class="bank-vals-grid" style="' + colsStyle + '">' + boxes + '</div></div>';
-    }).join('');
-
-    var sumAll = pool.reduce(function(acc, p) { return acc + getBankVal(p.id, bankActiveResId); }, 0);
-    document.getElementById('bank-totals-bar').textContent = 'Всего на руках («' + actRes.name + '»): ' + sumAll + ' • Нажмите на активный ресурс сверху, чтобы переименовать';
-  }
-
-  function openCalc(pid, bankResId) {
+  function openCalc(pid) {
     var p = players.find(function(x) { return x.id === pid; });
     calcTargetPid = pid;
-    calcBankResId = bankResId || null;
-    if (calcBankResId) {
-      var rObj = bankResources.find(function(x) { return x.id === calcBankResId; });
-      document.getElementById('calc-title').textContent = (p.avatar || '🎲') + ' ' + p.name + (rObj ? (' (' + rObj.name + ')') : '');
-      document.getElementById('calc-cur').textContent = 'Текущий баланс: ' + getBankVal(pid, calcBankResId);
-    } else {
-      document.getElementById('calc-title').textContent = (p.avatar || '🎲') + ' ' + p.name;
-      document.getElementById('calc-cur').textContent = 'Текущий счёт: ' + (tableScores[pid] || 0);
-    }
+    document.getElementById('calc-title').textContent = (p.avatar || '🎲') + ' ' + p.name;
+    document.getElementById('calc-cur').textContent = 'Текущий счёт: ' + (tableScores[pid] || 0);
     document.getElementById('calc-expr').value = '';
     document.getElementById('calc-modal').classList.add('open');
   }
@@ -3647,15 +3462,240 @@
     if (!raw) { document.getElementById('calc-modal').classList.remove('open'); return; }
     var tokens = raw.match(/[+-]?\d+/g) || [];
     var delta = tokens.reduce(function(sum, n) { return sum + Number(n); }, 0);
-    if (calcBankResId) {
-      setBankVal(calcTargetPid, calcBankResId, getBankVal(calcTargetPid, calcBankResId) + delta);
-      document.getElementById('calc-modal').classList.remove('open');
-      renderBankModal();
+    tableScores[calcTargetPid] = (tableScores[calcTargetPid] || 0) + delta;
+    document.getElementById('calc-modal').classList.remove('open');
+    renderTableScores();
+  }
+
+  function makeDefaultDice() {
+    var arr = [];
+    for (var i = 0; i < 8; i++) arr.push({ name: '', faces: ['', '', '', '', '', ''] });
+    return arr;
+  }
+
+  var dcState = { min: 1, max: 8, count: 1, activeDie: 0, dice: makeDefaultDice(), results: [], rollerName: '', playerLogs: {}, rolling: false };
+
+  function openDiceModal() {
+    var sel = document.getElementById('dc-game-sel');
+    var prevVal = sel.value || document.getElementById('match-game').value;
+    sel.innerHTML = '<option value="">🎲 Свободный бросок</option>';
+    games.forEach(function(g) {
+      var lbl = (g.dice_cfg ? '🎯 ' : '') + gameLabel(g);
+      sel.add(new Option(lbl, g.id));
+    });
+    if (prevVal && games.some(function(g) { return String(g.id) === String(prevVal); })) sel.value = prevVal;
+    loadDiceFromGame(sel.value);
+    renderDiceModal();
+    document.getElementById('dice-modal').classList.add('open');
+  }
+
+  function closeDiceModal() { if (!dcState.rolling) document.getElementById('dice-modal').classList.remove('open'); }
+  function onDiceGameChange() { loadDiceFromGame(document.getElementById('dc-game-sel').value); renderDiceModal(); }
+
+  function loadDiceFromGame(gid) {
+    var g = gid ? games.find(function(x) { return String(x.id) === String(gid); }) : null;
+    var cfg = (g && g.dice_cfg && typeof g.dice_cfg === 'object') ? g.dice_cfg : null;
+    var fresh = makeDefaultDice();
+    if (cfg) {
+      dcState.min = Math.min(8, Math.max(1, Number(cfg.min) || 1));
+      dcState.max = Math.min(8, Math.max(dcState.min, Number(cfg.max) || 8));
+      dcState.count = Math.min(dcState.max, Math.max(dcState.min, Number(cfg.default_cnt) || dcState.min));
+      if (Array.isArray(cfg.dice)) {
+        for (var i = 0; i < Math.min(8, cfg.dice.length); i++) {
+          var src = cfg.dice[i] || {};
+          fresh[i].name = String(src.name || '');
+          if (Array.isArray(src.faces)) {
+            for (var f = 0; f < 6; f++) fresh[i].faces[f] = String(src.faces[f] || '');
+          }
+        }
+      }
     } else {
-      tableScores[calcTargetPid] = (tableScores[calcTargetPid] || 0) + delta;
-      document.getElementById('calc-modal').classList.remove('open');
-      renderTableScores();
+      dcState.min = 1; dcState.max = 8; dcState.count = 1;
     }
+    dcState.dice = fresh; dcState.activeDie = 0; dcState.results = []; dcState.rollerName = ''; dcState.playerLogs = {};
+  }
+
+  function toggleDiceConfigDrawer() {
+    var dr = document.getElementById('dc-cfg-drawer');
+    dr.style.display = dr.style.display === 'none' ? 'block' : 'none';
+  }
+
+  function setCustomDiceCount(n) {
+    if (dcState.rolling) return;
+    dcState.count = Math.min(dcState.max, Math.max(dcState.min, n));
+    if (dcState.activeDie >= dcState.count) dcState.activeDie = 0;
+    dcState.results = []; dcState.rollerName = '';
+    renderDiceModal();
+  }
+
+  function onDiceRangeChange() {
+    var mn = Number(document.getElementById('dc-min-sel').value) || 1;
+    var mx = Number(document.getElementById('dc-max-sel').value) || 8;
+    if (mx < mn) mx = mn;
+    dcState.min = mn; dcState.max = mx;
+    dcState.count = Math.min(mx, Math.max(mn, dcState.count));
+    if (dcState.activeDie >= dcState.count) dcState.activeDie = 0;
+    renderDiceModal();
+  }
+
+  function selectConfigDie(idx) { dcState.activeDie = idx; renderDiceModal(); }
+  function onDiceDieNameInput(val) { dcState.dice[dcState.activeDie].name = val; renderDiceDiePills(); }
+  function copyDiceFacesToAll() {
+    var curFaces = dcState.dice[dcState.activeDie].faces.slice();
+    for (var i = 0; i < 8; i++) dcState.dice[i].faces = curFaces.slice();
+    renderDiceModal();
+  }
+  function resetCurrentDieFaces() {
+    dcState.dice[dcState.activeDie] = { name: '', faces: ['', '', '', '', '', ''] };
+    renderDiceModal();
+  }
+
+  async function saveGameDicePreset() {
+    var gid = document.getElementById('dc-game-sel').value;
+    var g = gid ? games.find(function(x) { return String(x.id) === String(gid); }) : null;
+    if (!g || (g.dice_cfg && !isStaff())) return;
+    var cfg = {
+      min: dcState.min, max: dcState.max, default_cnt: dcState.count,
+      dice: dcState.dice.slice(0, dcState.max).map(function(d) {
+        return { name: String(d.name || '').trim(), faces: d.faces.map(function(f) { return String(f || '').trim(); }) };
+      })
+    };
+    try {
+      await api('games?id=eq.' + g.id, 'PATCH', { dice_cfg: cfg });
+      g.dice_cfg = cfg;
+      openDiceModal();
+      alert('✅ Набор кубиков сохранён для игры «' + g.name + '»!');
+    } catch (e) { alert('Ошибка сохранения: ' + e.message); }
+  }
+
+  async function deleteGameDicePreset() {
+    var gid = document.getElementById('dc-game-sel').value;
+    var g = gid ? games.find(function(x) { return String(x.id) === String(gid); }) : null;
+    if (!g || !g.dice_cfg || !isStaff() || !confirm('Удалить сохранённый набор кубиков для этой игры?')) return;
+    try {
+      await api('games?id=eq.' + g.id, 'PATCH', { dice_cfg: null });
+      g.dice_cfg = null;
+      openDiceModal();
+    } catch (e) { alert('Ошибка удаления: ' + e.message); }
+  }
+
+  function rollCustomDice(pid) {
+    if (dcState.rolling) return;
+    var pl = pid ? players.find(function(x) { return x.id === pid; }) : null;
+    dcState.rollerName = pl ? ((pl.avatar || '🎲') + ' ' + pl.name) : '';
+    dcState.rolling = true;
+    renderDiceModal();
+    var ticks = 0;
+    var timer = setInterval(function() {
+      dcState.results = [];
+      for (var i = 0; i < dcState.count; i++) dcState.results.push(Math.floor(Math.random() * 6) + 1);
+      ticks++;
+      renderDiceModal();
+      if (ticks >= 12) {
+        clearInterval(timer);
+        dcState.results = [];
+        for (var j = 0; j < dcState.count; j++) dcState.results.push(Math.floor(Math.random() * 6) + 1);
+        dcState.rolling = false;
+        if (pid) {
+          dcState.playerLogs[pid] = dcState.results.map(function(v, idx) {
+            var dObj = dcState.dice[idx];
+            var fTxt = (dObj && dObj.faces[v - 1] && dObj.faces[v - 1].trim()) ? dObj.faces[v - 1].trim() : String(v);
+            return (dObj && dObj.name.trim()) ? (dObj.name.trim() + ': ' + fTxt) : fTxt;
+          }).join(', ');
+        }
+        var sdk = window.Telegram && window.Telegram.WebApp;
+        if (sdk && sdk.HapticFeedback) sdk.HapticFeedback.impactOccurred('medium');
+        renderDiceModal();
+      }
+    }, 65);
+  }
+
+  function renderDiceDiePills() {
+    var box = document.getElementById('dc-die-pills');
+    if (!box) return;
+    var maxEdit = Math.max(dcState.count, dcState.max);
+    var html = '';
+    for (var i = 0; i < maxEdit; i++) {
+      var dObj = dcState.dice[i], lbl = (dObj && dObj.name.trim()) ? dObj.name.trim() : ('Кубик ' + (i + 1));
+      var hasCust = dObj && (dObj.name.trim() || dObj.faces.some(function(f) { return f.trim(); }));
+      html += '<span class="die-cfg-pill' + (dcState.activeDie === i ? ' active' : '') + '" onclick="selectConfigDie(' + i + ')">' + (hasCust ? '✦ ' : '') + esc(lbl) + '</span>';
+    }
+    box.innerHTML = html;
+  }
+
+  function renderDiceModal() {
+    var gid = document.getElementById('dc-game-sel').value;
+    var g = gid ? games.find(function(x) { return String(x.id) === String(gid); }) : null;
+    var staff = isStaff(), hasPreset = Boolean(g && g.dice_cfg);
+
+    var cntHtml = '';
+    for (var n = dcState.min; n <= dcState.max; n++) {
+      var st = dcState.count === n ? 'padding:4px 8px;background:var(--btn);color:#fff;border-color:var(--btn);font-weight:700;' : 'padding:4px 8px;';
+      cntHtml += '<button type="button" class="small" style="' + st + '" onclick="setCustomDiceCount(' + n + ')">' + n + '</button>';
+    }
+    document.getElementById('dc-cnt-btns').innerHTML = cntHtml;
+
+    var pBar = document.getElementById('dc-preset-bar');
+    if (!g) { pBar.style.display = 'none'; }
+    else if (!hasPreset) {
+      pBar.style.display = 'flex';
+      pBar.innerHTML = '<button type="button" class="small" style="flex:1;font-weight:600;color:var(--btn);" onclick="saveGameDicePreset()">&#128190; Сохранить набор для этой игры</button>';
+    } else if (staff) {
+      pBar.style.display = 'flex';
+      pBar.innerHTML = '<button type="button" class="small" style="flex:2;font-weight:600;" onclick="saveGameDicePreset()">&#128190; Обновить пресет</button>' +
+        '<button type="button" class="small" style="flex:1;color:#ef4444;" onclick="deleteGameDicePreset()">&#128465; Удалить</button>';
+    } else { pBar.style.display = 'none'; }
+
+    var rBox = document.getElementById('dc-range-box');
+    if (g && (!hasPreset || staff)) {
+      rBox.style.display = 'flex';
+      var mnSel = document.getElementById('dc-min-sel'), mxSel = document.getElementById('dc-max-sel');
+      mnSel.innerHTML = ''; mxSel.innerHTML = '';
+      for (var k = 1; k <= 8; k++) { mnSel.add(new Option(k, k)); mxSel.add(new Option(k, k)); }
+      mnSel.value = dcState.min; mxSel.value = dcState.max;
+    } else { rBox.style.display = 'none'; }
+
+    var anyCust = dcState.dice.some(function(d) { return d.name.trim() || d.faces.some(function(f) { return f.trim(); }); });
+    document.getElementById('dc-cfg-lbl').textContent = anyCust ? '✏️ Настройка кубиков (есть свои грани)' : '✏️ Настройка кубиков и граней';
+    renderDiceDiePills();
+    var curDie = dcState.dice[dcState.activeDie] || { name: '', faces: ['', '', '', '', '', ''] };
+    document.getElementById('dc-die-name').value = curDie.name;
+    document.getElementById('dc-face-inputs').innerHTML = [0, 1, 2, 3, 4, 5].map(function(idx) {
+      return '<input type="text" placeholder="Грань ' + (idx + 1) + '" value="' + esc(curDie.faces[idx]) + '" oninput="dcState.dice[dcState.activeDie].faces[' + idx + ']=this.value" style="margin-bottom:0;padding:5px 7px;font-size:12.5px;">';
+    }).join('');
+
+    var tray = document.getElementById('dc-tray'), sumBar = document.getElementById('dc-sum-bar');
+    tray.className = 'dice-tray cnt-' + dcState.count;
+    if (!dcState.results.length) { tray.innerHTML = ''; sumBar.textContent = ''; }
+    else {
+      var isPureNum = true, totalNum = 0;
+      tray.innerHTML = dcState.results.map(function(val, idx) {
+        var dObj = dcState.dice[idx], dName = (dObj && dObj.name.trim()) ? dObj.name.trim() : '';
+        var fTxt = (dObj && dObj.faces[val - 1] && dObj.faces[val - 1].trim()) ? dObj.faces[val - 1].trim() : '';
+        if (fTxt) isPureNum = false; else totalNum += val;
+        return '<div class="die-tile' + (fTxt ? ' custom-txt' : '') + '">' +
+          (dName ? ('<div class="die-lbl-top">' + esc(dName) + '</div>') : '') +
+          '<div>' + esc(fTxt || val) + '</div></div>';
+      }).join('');
+      if (!dcState.rolling) {
+        var who = dcState.rollerName ? (dcState.rollerName + ' • ') : '';
+        sumBar.textContent = (isPureNum && dcState.results.length > 1) ? (who + 'Сумма: ' + totalNum) : (dcState.rollerName ? ('Бросок: ' + dcState.rollerName) : '');
+      } else { sumBar.textContent = ''; }
+    }
+
+    var rBtn = document.getElementById('dc-roll-btn');
+    rBtn.disabled = dcState.rolling;
+    rBtn.textContent = dcState.rolling ? 'Бросаем...' : ('🎲 Общий бросок (' + dcState.count + ' шт.)');
+
+    var pool = getTableList(), pBox = document.getElementById('dc-players-box');
+    if (!pool.length) { pBox.innerHTML = ''; return; }
+    pBox.innerHTML = '<div class="hint" style="margin-bottom:6px;">Бросок для игрока:</div>' + pool.map(function(p) {
+      var logTxt = dcState.playerLogs[p.id] ? ('<div class="hint" style="color:var(--btn);font-weight:600;margin-top:2px;">' + esc(dcState.playerLogs[p.id]) + '</div>') : '';
+      return '<div class="p-row" style="margin-bottom:5px;padding:8px 10px;">' +
+        '<div style="min-width:0;padding-right:6px;"><b>' + (p.avatar || '🎲') + ' ' + esc(p.name) + '</b>' + logTxt + '</div>' +
+        '<button type="button" class="small" style="flex-shrink:0;" onclick="rollCustomDice(' + p.id + ')"' + (dcState.rolling ? ' disabled' : '') + '>&#127922; Бросить</button>' +
+      '</div>';
+    }).join('');
   }
 
   function fmtClock(sec) {

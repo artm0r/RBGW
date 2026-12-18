@@ -93,10 +93,14 @@
     .calc-btn { padding: 12px; border-radius: 10px; border: 1px solid var(--brd); background: var(--sec); color: var(--txt); font-size: 18px; font-weight: 600; cursor: pointer; }
     .team-card { background: var(--sec); border-radius: 12px; padding: 10px 12px; margin-bottom: 8px; border-left: 4px solid var(--btn); }
     .team-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
-    .elim-card { display: flex; align-items: center; justify-content: space-between; padding: 9px 12px; background: var(--sec); border-radius: 10px; margin-bottom: 6px; cursor: pointer; border: 1.5px solid transparent; transition: all 0.15s; }
-    .elim-card.out { opacity: 0.48; background: var(--bg); border-color: var(--brd); }
+    .elim-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
+    .elim-card { display: flex; flex-direction: column; justify-content: space-between; gap: 6px; padding: 10px; background: var(--sec); border-radius: 12px; cursor: pointer; border: 2px solid transparent; transition: all 0.14s; min-width: 0; user-select: none; }
+    .elim-card.scan { border-color: #f97316; background: rgba(249, 115, 22, 0.18); transform: scale(1.03); box-shadow: 0 3px 10px rgba(249, 115, 22, 0.25); }
+    .elim-card.just-out { border-color: #ef4444; background: rgba(239, 68, 68, 0.16); }
+    .elim-card.out { opacity: 0.46; background: var(--bg); border-color: var(--brd); }
     .elim-card.out .elim-name { text-decoration: line-through; }
-    .elim-card.win { opacity: 1; border-color: #eab308; background: rgba(234, 179, 8, 0.12); }
+    .elim-card.win { opacity: 1; border-color: #eab308; background: rgba(234, 179, 8, 0.14); box-shadow: 0 3px 12px rgba(234, 179, 8, 0.2); }
+    .team-card.shuffling { opacity: 0.85; border-style: dashed; }
     .dice-row { display: flex; align-items: center; justify-content: space-between; padding: 10px 12px; background: var(--sec); border-radius: 10px; margin-bottom: 6px; border: 1.5px solid transparent; transition: all 0.2s; }
     .dice-row.lead { border-color: #eab308; background: rgba(234, 179, 8, 0.12); }
     .dice-row.tie { border-color: var(--btn); background: rgba(59, 130, 246, 0.1); }
@@ -749,17 +753,16 @@
 
   <div id="elim-modal" class="modal" onclick="if(event.target===this)closeElimModal()">
     <div class="modal-box">
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
-        <h3>&#128165; Арена выбывания</h3>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+        <h3 style="margin:0;">&#128165; Арена выбывания</h3>
         <button type="button" class="small" onclick="closeElimModal()">X</button>
       </div>
-      <div id="elim-drum-box" class="roulette" style="margin-bottom:10px;">Нажмите «Выбить игрока»</div>
+      <div id="elim-status-lbl" class="hint" style="margin-bottom:10px;font-weight:600;">Нажмите «Выбить игрока» или коснитесь карточки</div>
       <div style="display:flex;gap:8px;margin-bottom:10px;">
-        <button type="button" class="primary" id="elim-spin-btn" style="flex:2;" onclick="spinElimModal()">&#128165; Выбить игрока</button>
+        <button type="button" class="primary" id="elim-spin-btn" style="flex:2;padding:11px;font-size:15px;" onclick="spinElimModal()">&#128165; Выбить игрока</button>
         <button type="button" class="small" style="flex:1;" onclick="resetElimModal()">&#128260; Сброс</button>
       </div>
-      <div class="hint" style="margin-bottom:6px;">Нажмите на игрока, чтобы выбить или вернуть вручную:</div>
-      <div id="elim-players-list"></div>
+      <div id="elim-players-list" class="elim-grid"></div>
     </div>
   </div>
 
@@ -2922,7 +2925,7 @@
     { name: 'Команда 3', icon: '&#128994;', color: '#22c55e' },
     { name: 'Команда 4', icon: '&#128993;', color: '#eab308' }
   ];
-  var teamsCount = 2, teamSlots = [], teamsResult = [];
+  var teamsCount = 2, teamSlots = [], teamsResult = [], teamsShuffling = false;
 
   function openTeamsModal() {
     var pool = getTableList();
@@ -2940,21 +2943,19 @@
   }
 
   function closeTeamsModal() {
-    teamsResult = [];
-    teamSlots = [];
+    if (teamsShuffling) return;
+    teamsResult = []; teamSlots = [];
     document.getElementById('teams-modal').classList.remove('open');
   }
 
   function distributeTeamSlots(totalPlayers, cnt) {
-    var base = Math.floor(totalPlayers / cnt);
-    var rem = totalPlayers % cnt;
+    var base = Math.floor(totalPlayers / cnt), rem = totalPlayers % cnt;
     teamSlots = [];
-    for (var i = 0; i < cnt; i++) {
-      teamSlots.push(base + (i < rem ? 1 : 0));
-    }
+    for (var i = 0; i < cnt; i++) teamSlots.push(base + (i < rem ? 1 : 0));
   }
 
   function setTeamsCount(cnt) {
+    if (teamsShuffling) return;
     var pool = getTableList();
     if (pool.length < cnt) return alert('Для ' + cnt + ' команд нужно минимум ' + cnt + ' игроков!');
     teamsCount = cnt;
@@ -2964,11 +2965,9 @@
   }
 
   function changeTeamSlot(idx, delta) {
-    var pool = getTableList();
-    var total = pool.length;
-    var nextVal = teamSlots[idx] + delta;
+    if (teamsShuffling) return;
+    var pool = getTableList(), total = pool.length, nextVal = teamSlots[idx] + delta;
     if (nextVal < 1 || nextVal > total - (teamsCount - 1)) return;
-
     if (delta > 0) {
       var donor = -1;
       for (var step = 1; step < teamsCount; step++) {
@@ -2976,34 +2975,49 @@
         if (teamSlots[cand] > 1) { donor = cand; break; }
       }
       if (donor === -1) return;
-      teamSlots[idx]++;
-      teamSlots[donor]--;
+      teamSlots[idx]++; teamSlots[donor]--;
     } else {
       var rec = (idx + 1) % teamsCount;
-      teamSlots[idx]--;
-      teamSlots[rec]++;
+      teamSlots[idx]--; teamSlots[rec]++;
     }
     teamsResult = [];
     renderTeamsModal();
   }
 
-  function shuffleTeamsModal() {
-    var pool = getTableList().slice();
-    if (pool.length < 2) return;
-    for (var i = pool.length - 1; i > 0; i--) {
+  function buildShuffledTeams(srcPool) {
+    var arr = srcPool.slice();
+    for (var i = arr.length - 1; i > 0; i--) {
       var j = Math.floor(Math.random() * (i + 1));
-      var t = pool[i]; pool[i] = pool[j]; pool[j] = t;
+      var t = arr[i]; arr[i] = arr[j]; arr[j] = t;
     }
-    teamsResult = [];
-    var cursor = 0;
+    var res = [], cursor = 0;
     for (var k = 0; k < teamsCount; k++) {
       var sz = teamSlots[k];
-      teamsResult.push(pool.slice(cursor, cursor + sz));
+      res.push(arr.slice(cursor, cursor + sz));
       cursor += sz;
     }
-    var sdk = window.Telegram && window.Telegram.WebApp;
-    if (sdk && sdk.HapticFeedback) sdk.HapticFeedback.impactOccurred('medium');
-    renderTeamsModal();
+    return res;
+  }
+
+  function shuffleTeamsModal() {
+    if (teamsShuffling) return;
+    var pool = getTableList();
+    if (pool.length < 2) return;
+    teamsShuffling = true;
+    var ticks = 0;
+    var timer = setInterval(function() {
+      teamsResult = buildShuffledTeams(pool);
+      ticks++;
+      renderTeamsModal();
+      if (ticks >= 12) {
+        clearInterval(timer);
+        teamsResult = buildShuffledTeams(pool);
+        teamsShuffling = false;
+        var sdk = window.Telegram && window.Telegram.WebApp;
+        if (sdk && sdk.HapticFeedback) sdk.HapticFeedback.impactOccurred('medium');
+        renderTeamsModal();
+      }
+    }, 70);
   }
 
   function renderTeamsModal() {
@@ -3011,9 +3025,15 @@
     [2, 3, 4].forEach(function(n) {
       var btn = document.getElementById('tm-cnt-' + n);
       if (!btn) return;
-      btn.disabled = pool.length < n;
+      btn.disabled = teamsShuffling || pool.length < n;
       btn.style.cssText = teamsCount === n ? 'background:var(--btn);color:#fff;border-color:var(--btn);font-weight:700;' : '';
     });
+
+    var shufBtn = document.querySelector('#teams-modal button.primary');
+    if (shufBtn) {
+      shufBtn.disabled = teamsShuffling;
+      shufBtn.textContent = teamsShuffling ? 'Перемешиваем...' : (teamsResult.length ? '🎲 Перемешать снова' : '🎲 Сформировать команды');
+    }
 
     var slotsBox = document.getElementById('teams-slots-box');
     slotsBox.innerHTML = teamSlots.map(function(sz, i) {
@@ -3021,9 +3041,9 @@
       return '<div style="display:flex;justify-content:space-between;align-items:center;padding:6px 10px;background:var(--sec);border-radius:10px;margin-bottom:6px;">' +
         '<span style="font-size:13px;font-weight:600;">' + th.icon + ' ' + th.name + '</span>' +
         '<div style="display:flex;align-items:center;gap:8px;">' +
-          '<button type="button" class="small" style="padding:3px 9px;" onclick="changeTeamSlot(' + i + ',-1)"' + (sz <= 1 ? ' disabled' : '') + '>&#8722;</button>' +
+          '<button type="button" class="small" style="padding:3px 9px;" onclick="changeTeamSlot(' + i + ',-1)"' + (teamsShuffling || sz <= 1 ? ' disabled' : '') + '>&#8722;</button>' +
           '<b style="min-width:44px;text-align:center;font-size:13px;">' + sz + ' чел.</b>' +
-          '<button type="button" class="small" style="padding:3px 9px;" onclick="changeTeamSlot(' + i + ',1)"' + (sz >= pool.length - (teamsCount - 1) ? ' disabled' : '') + '>+</button>' +
+          '<button type="button" class="small" style="padding:3px 9px;" onclick="changeTeamSlot(' + i + ',1)"' + (teamsShuffling || sz >= pool.length - (teamsCount - 1) ? ' disabled' : '') + '>+</button>' +
         '</div>' +
       '</div>';
     }).join('');
@@ -3038,14 +3058,14 @@
       var mHtml = members.map(function(p) {
         return '<span class="badge" style="margin:0 4px 4px 0;display:inline-block;">' + (p.avatar || '🎲') + ' ' + esc(p.name) + '</span>';
       }).join('');
-      return '<div class="team-card" style="border-left-color:' + th.color + ';">' +
+      return '<div class="team-card' + (teamsShuffling ? ' shuffling' : '') + '" style="border-left-color:' + th.color + ';">' +
         '<div class="team-head"><b>' + th.icon + ' ' + th.name + '</b><span class="hint">' + members.length + ' чел.</span></div>' +
         '<div>' + mHtml + '</div>' +
       '</div>';
     }).join('');
   }
 
-  var elimSpinning = false, elimLastOut = null;
+  var elimSpinning = false, elimLastOut = null, elimScanPid = null;
 
   function openElimModal() {
     var pool = getTableList();
@@ -3053,28 +3073,26 @@
     var poolIds = new Set(pool.map(function(p) { return p.id; }));
     tableElim = tableElim.filter(function(id) { return poolIds.has(id); });
     if (elimLastOut && !poolIds.has(elimLastOut)) elimLastOut = null;
+    elimScanPid = null;
     renderElimModal();
     document.getElementById('elim-modal').classList.add('open');
   }
 
   function closeElimModal() {
     if (elimSpinning) return;
-    tableElim = [];
-    elimLastOut = null;
+    tableElim = []; elimLastOut = null; elimScanPid = null;
     document.getElementById('elim-modal').classList.remove('open');
   }
 
   function resetElimModal() {
     if (elimSpinning) return;
-    tableElim = [];
-    elimLastOut = null;
+    tableElim = []; elimLastOut = null; elimScanPid = null;
     renderElimModal();
   }
 
   function toggleElimPlayerManual(pid) {
     if (elimSpinning) return;
-    var pool = getTableList();
-    var idx = tableElim.indexOf(pid);
+    var pool = getTableList(), idx = tableElim.indexOf(pid);
     if (idx !== -1) {
       tableElim.splice(idx, 1);
       if (elimLastOut === pid) elimLastOut = tableElim.length ? tableElim[tableElim.length - 1] : null;
@@ -3094,64 +3112,66 @@
     if (alive.length <= 1) return alert('Арена завершена! Нажмите «Сброс», чтобы начать заново.');
 
     elimSpinning = true;
-    renderElimModal();
-    var drum = document.getElementById('elim-drum-box');
-    drum.classList.remove('done');
-    var ticks = 0;
-    var timer = setInterval(function() {
-      var rnd = alive[Math.floor(Math.random() * alive.length)];
-      drum.innerHTML = (rnd.avatar || '🎲') + ' ' + esc(rnd.name);
-      ticks++;
-      if (ticks >= 16) {
-        clearInterval(timer);
-        if (tableElim.indexOf(rnd.id) === -1) tableElim.push(rnd.id);
-        elimLastOut = rnd.id;
+    elimLastOut = null;
+    var sdk = window.Telegram && window.Telegram.WebApp;
+    var totalSteps = 14 + Math.floor(Math.random() * alive.length);
+    var stepIdx = 0, cursor = Math.floor(Math.random() * alive.length);
+
+    function nextTick() {
+      var target = alive[cursor % alive.length];
+      elimScanPid = target.id;
+      renderElimModal();
+      if (sdk && sdk.HapticFeedback) sdk.HapticFeedback.selectionChanged();
+      stepIdx++;
+      if (stepIdx < totalSteps) {
+        cursor++;
+        var delay = stepIdx > totalSteps - 5 ? (95 + (stepIdx - (totalSteps - 5)) * 45) : 75;
+        setTimeout(nextTick, delay);
+      } else {
+        if (tableElim.indexOf(target.id) === -1) tableElim.push(target.id);
+        elimLastOut = target.id;
+        elimScanPid = null;
         elimSpinning = false;
-        var sdk = window.Telegram && window.Telegram.WebApp;
         if (sdk && sdk.HapticFeedback) sdk.HapticFeedback.impactOccurred('medium');
         renderElimModal();
       }
-    }, 80);
+    }
+    nextTick();
   }
 
   function renderElimModal() {
     var pool = getTableList();
     var left = pool.filter(function(p) { return tableElim.indexOf(p.id) === -1; });
-    var drum = document.getElementById('elim-drum-box');
     var spinBtn = document.getElementById('elim-spin-btn');
+    var stLbl = document.getElementById('elim-status-lbl');
+    var isFinished = left.length === 1 && pool.length >= 2;
 
-    if (!elimSpinning) {
-      if (left.length === 1 && pool.length >= 2) {
-        var win = left[0];
-        var lastPl = elimLastOut ? pool.find(function(x) { return x.id === elimLastOut; }) : null;
-        drum.classList.add('done');
-        drum.innerHTML = (lastPl ? ('<div style="font-size:15px;color:var(--hint);margin-bottom:6px;">&#128165; Выбывает: ' + (lastPl.avatar || '🎲') + ' ' + esc(lastPl.name) + '</div>') : '') +
-          '<div>&#127942; Победитель: ' + (win.avatar || '🎲') + ' ' + esc(win.name) + '</div>';
-      } else if (elimLastOut) {
+    if (stLbl) {
+      if (elimSpinning) stLbl.textContent = 'Выбираем цель...';
+      else if (isFinished) stLbl.innerHTML = '&#128081; Победитель арены: <b style="color:#eab308;">' + esc(left[0].name) + '</b>';
+      else if (elimLastOut) {
         var outPl = pool.find(function(x) { return x.id === elimLastOut; });
-        drum.classList.add('done');
-        drum.innerHTML = '&#128165; Выбывает: ' + (outPl ? ((outPl.avatar || '🎲') + ' ' + esc(outPl.name)) : '');
-      } else {
-        drum.classList.remove('done');
-        drum.textContent = 'Нажмите «Выбить игрока»';
-      }
+        stLbl.innerHTML = '&#128165; Выбыл: <b style="color:#ef4444;">' + (outPl ? esc(outPl.name) : '') + '</b> (осталось: ' + left.length + ')';
+      } else stLbl.textContent = 'Нажмите «Выбить игрока» или коснитесь карточки';
     }
-
     if (spinBtn) spinBtn.disabled = elimSpinning || left.length <= 1;
 
     var listBox = document.getElementById('elim-players-list');
-    var isFinished = left.length === 1 && pool.length >= 2;
     listBox.innerHTML = pool.map(function(p) {
       var outIdx = tableElim.indexOf(p.id);
-      var isOut = outIdx !== -1;
+      var isOut = outIdx !== -1, isScan = elimScanPid === p.id, isJust = !elimSpinning && elimLastOut === p.id;
       var isWin = !isOut && isFinished;
-      var cls = 'elim-card' + (isOut ? ' out' : '') + (isWin ? ' win' : '');
-      var badge = isWin
-        ? '<span class="badge" style="color:#eab308;">&#127942; Победитель</span>'
-        : (isOut ? '<span class="badge">#' + (outIdx + 1) + ' выбыл</span>' : '<span class="badge" style="color:var(--btn);">В игре</span>');
+      var cls = 'elim-card' + (isScan ? ' scan' : (isWin ? ' win' : (isJust ? ' just-out' : (isOut ? ' out' : ''))));
+      var badge = isScan
+        ? '<span class="badge" style="color:#f97316;">&#127919; Прицел</span>'
+        : (isWin ? '<span class="badge" style="color:#eab308;">&#128081; Победитель</span>'
+        : (isOut ? '<span class="badge">#' + (outIdx + 1) + ' выбыл</span>' : '<span class="badge" style="color:var(--btn);">В игре</span>'));
       return '<div class="' + cls + '" onclick="toggleElimPlayerManual(' + p.id + ')">' +
-        '<span class="elim-name"><b>' + (p.avatar || '🎲') + ' ' + esc(p.name) + '</b></span>' +
-        badge +
+        '<div style="display:flex;align-items:center;gap:6px;min-width:0;">' +
+          '<span style="font-size:18px;flex-shrink:0;">' + (p.avatar || '🎲') + '</span>' +
+          '<b class="elim-name" style="font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + esc(p.name) + '</b>' +
+        '</div>' +
+        '<div style="align-self:flex-start;">' + badge + '</div>' +
       '</div>';
     }).join('');
   }

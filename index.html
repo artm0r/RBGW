@@ -58,12 +58,21 @@
     .chip.sel { background: var(--btn); color: #fff; border-color: var(--btn); }
     .av-opt { display: inline-flex; align-items: center; justify-content: center; width: 38px; height: 38px; font-size: 20px; border-radius: 10px; border: 1px solid var(--brd); background: var(--sec); margin: 0 6px 6px 0; cursor: pointer; }
     .av-opt.sel { border: 2px solid var(--btn); background: var(--bg); }
-    .nav { position: fixed; bottom: 0; left: 0; right: 0; background: var(--sec); display: flex; border-top: 1px solid var(--brd); padding: 8px 0 calc(8px + env(safe-area-inset-bottom, 0px)); z-index: 100; }
-    .nav-item { flex: 1; text-align: center; font-size: 11px; color: var(--hint); cursor: pointer; padding: 4px 2px; }
+    .nav { position: fixed; bottom: 0; left: 0; right: 0; background: rgba(244,244,245,0.84); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); display: flex; border-top: 1px solid var(--brd); padding: 8px 0 calc(8px + env(safe-area-inset-bottom, 0px)); z-index: 100; }
+    @media (prefers-color-scheme: dark) { .nav { background: rgba(39,39,42,0.84); } }
+    .nav-item { flex: 1; text-align: center; font-size: 11px; color: var(--hint); cursor: pointer; padding: 4px 2px; transition: transform 0.1s ease, color 0.15s ease; }
+    .nav-item:active { transform: scale(0.92); }
     .nav-item.active { color: var(--btn); font-weight: 700; }
-    .tab { display: none; } .tab.active { display: block; }
+    .tab { display: none; } .tab.active { display: block; animation: tabFadeIn 0.16s ease-out; }
+    @keyframes tabFadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+    .skel-row { height: 42px; border-radius: 10px; background: linear-gradient(90deg, var(--bg) 25%, rgba(128,128,128,0.12) 50%, var(--bg) 75%); background-size: 200% 100%; animation: skelShimmer 1.3s infinite linear; margin-bottom: 6px; }
+    .skel-row:last-child { margin-bottom: 0; }
+    @keyframes skelShimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
+    .empty-state { text-align: center; padding: 22px 14px; }
+    .empty-state-ic { font-size: 38px; margin-bottom: 6px; line-height: 1.1; }
+    .empty-state-title { font-weight: 700; font-size: 15px; margin-bottom: 4px; }
     body.has-open-modal { overflow: hidden; }
-    .modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.6); z-index: 200; align-items: center; justify-content: center; padding: 16px; }
+    .modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.52); -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); z-index: 200; align-items: center; justify-content: center; padding: 16px; }
     .modal.open { display: flex; animation: modalFadeIn 0.16s ease-out; }
     .modal.open .modal-box { animation: modalPopIn 0.18s cubic-bezier(0.2, 0.9, 0.3, 1); }
     @keyframes modalFadeIn { from { opacity: 0; } to { opacity: 1; } }
@@ -376,7 +385,7 @@
     </div>
     <div id="p-check-teams-card" class="card" style="display:none;"></div>
     <div class="card">
-      <div id="p-check"><p class="hint">Подключение к базе...</p></div>
+      <div id="p-check"><div class="skel-row"></div><div class="skel-row"></div><div class="skel-row"></div></div>
     </div>
     <div class="card">
       <div class="hint" style="margin-bottom:8px;">Дата игры и заметка</div>
@@ -1026,16 +1035,23 @@
 <script>
   var SUPABASE_URL = 'https://gkhvbonqqhfwagroujhv.supabase.co';
   var SUPABASE_KEY = 'sb_publishable_Q5ueMrGl1qnGp-5LoDZ5jg_nQZmDCj2';
+  function hapticTick() {
+    var sdk = window.Telegram && window.Telegram.WebApp;
+    if (sdk && sdk.HapticFeedback) { try { sdk.HapticFeedback.selectionChanged(); } catch (e) {} }
+  }
+
   function goTab(name) {
     var curTab = document.querySelector('.tab.active');
-    if (curTab && curTab.id !== 'tab-' + name) {
-      var sdk = window.Telegram && window.Telegram.WebApp;
-      if (sdk && sdk.HapticFeedback) sdk.HapticFeedback.selectionChanged();
+    if (curTab && curTab.id === 'tab-' + name) {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
     }
+    hapticTick();
     document.querySelectorAll('.tab').forEach(function(t) { t.classList.remove('active'); });
     document.querySelectorAll('.nav-item').forEach(function(n) { n.classList.remove('active'); });
     document.getElementById('tab-' + name).classList.add('active');
     document.getElementById('nav-' + name).classList.add('active');
+    window.scrollTo({ top: 0, behavior: 'auto' });
   }
 
   function showErr(msg) { var b = document.getElementById('err'); b.style.display = 'block'; b.textContent = msg; }
@@ -1910,7 +1926,10 @@
 
   function renderGamesList() {
     var box = document.getElementById('games-manage-list'), staff = isStaff();
-    if (!games.length) { box.innerHTML = '<div class="card">Игр пока нет.</div>'; return; }
+    if (!games.length) {
+      box.innerHTML = '<div class="card empty-state"><div class="empty-state-ic">&#129513;</div><div class="empty-state-title">Каталог настолок пуст</div><div class="hint" style="margin-bottom:10px;">Добавьте первую игру вашего клуба, чтобы начать вести статистику</div><button type="button" class="primary" style="padding:10px;font-size:14px;" onclick="openGameWizard(null)">+ Добавить игру</button></div>';
+      return;
+    }
     box.innerHTML = games.map(function(g) {
       var cnt = matches.filter(function(m) { return m.game_id === g.id; }).length;
       var dl = DIFF_TEXT_ONLY[g.difficulty || 'medium'] || DIFF_TEXT_ONLY.medium;
@@ -3658,6 +3677,7 @@
     var inp = document.getElementById('calc-expr'), v = inp.value;
     if (ch === '+' && v === '') return;
     if ((ch === '+' || ch === '-') && (v.endsWith('+') || v.endsWith('-'))) return;
+    hapticTick();
     inp.value = v + ch;
   }
   function calcBack() { var inp = document.getElementById('calc-expr'); inp.value = inp.value.slice(0, -1); }
@@ -4798,6 +4818,7 @@
       if (st.mode === 'coop') {
         if (prev && st.coopWin) row.classList.add('win-row');
         row.onclick = function() {
+          hapticTick();
           row.classList.toggle('play');
           row.classList.toggle('win-row', row.classList.contains('play') && st.coopWin);
         };
@@ -4806,13 +4827,14 @@
         inp.value = (prev && prev.score != null) ? String(prev.score) : '';
         inp.oninput = function() { this.value = this.value.replace(/[^0-9-]/g, '').replace(/(?!^)-/g, ''); if (this.value !== '') row.classList.add('play'); recalcPlacesPreview(boxId); };
         var pTag = document.createElement('span'); pTag.className = 'place-tag';
-        row.onclick = function() { row.classList.toggle('play'); if (!row.classList.contains('play')) { inp.value = ''; if (bSpec) bSpec.classList.remove('spec'); } recalcPlacesPreview(boxId); };
-        if (bSpec) { bSpec.onclick = function() { bSpec.classList.toggle('spec'); if (bSpec.classList.contains('spec')) row.classList.add('play'); recalcPlacesPreview(boxId); }; }
+        row.onclick = function() { hapticTick(); row.classList.toggle('play'); if (!row.classList.contains('play')) { inp.value = ''; if (bSpec) bSpec.classList.remove('spec'); } recalcPlacesPreview(boxId); };
+        if (bSpec) { bSpec.onclick = function() { hapticTick(); bSpec.classList.toggle('spec'); if (bSpec.classList.contains('spec')) row.classList.add('play'); recalcPlacesPreview(boxId); }; }
         btns.appendChild(inp); if (bSpec) btns.appendChild(bSpec); btns.appendChild(pTag);
       } else {
         if (prev && prev.is_winner) row.classList.add('win-row');
         var b2 = document.createElement('button'); b2.type = 'button'; b2.className = 't-btn bw' + (prev && prev.is_winner ? ' win' : ''); b2.textContent = 'Победа';
         row.onclick = function() {
+          hapticTick();
           row.classList.toggle('play');
           if (!row.classList.contains('play')) {
             b2.classList.remove('win');
@@ -4821,6 +4843,7 @@
           }
         };
         b2.onclick = function() {
+          hapticTick();
           b2.classList.toggle('win');
           if (b2.classList.contains('win')) {
             row.classList.add('play');
@@ -5298,6 +5321,7 @@
   }
 
   function toggleFilterDrawer(scope) {
+    hapticTick();
     var el = document.getElementById(scope + '-filter-drawer');
     el.style.transform = '';
     el.style.opacity = '';
@@ -6235,7 +6259,10 @@
     var box = document.getElementById('hist-list');
     var pagBox = document.getElementById('hist-pagination');
     if (!fm.length) {
-      box.innerHTML = '<div class="card">Партий не найдено.</div>';
+      var hasAnyMatch = matches.length > 0;
+      box.innerHTML = hasAnyMatch
+        ? '<div class="card empty-state"><div class="empty-state-ic">&#128269;</div><div class="empty-state-title">Партий не найдено</div><div class="hint" style="margin-bottom:10px;">Попробуйте изменить или сбросить фильтры</div><button type="button" class="small" onclick="clearHistFilters()">Сбросить фильтры</button></div>'
+        : '<div class="card empty-state"><div class="empty-state-ic">&#127922;</div><div class="empty-state-title">История пока пуста</div><div class="hint" style="margin-bottom:10px;">Запишите первую сыгранную партию вашего клуба</div><button type="button" class="primary" style="padding:10px;font-size:14px;" onclick="goTab(\'add\')">&#9997;&#65039; Записать партию</button></div>';
       if (pagBox) pagBox.style.display = 'none';
       return;
     }
@@ -6765,7 +6792,7 @@
     });
 
     if (!list.length) {
-      box.innerHTML = '<div class="card">Игроков пока нет.</div>';
+      box.innerHTML = '<div class="card empty-state"><div class="empty-state-ic">&#128101;</div><div class="empty-state-title">В клубе пока нет игроков</div><div class="hint">Откройте приложение по ссылке из группового чата или добавьте друзей через «Управление»</div></div>';
       return;
     }
 

@@ -34,6 +34,9 @@
     @keyframes splashLoad { 0% { transform: translateX(-100%); } 100% { transform: translateX(260%); } }
     h2, h3, .timer-disp { font-family: 'Unbounded', 'Golos Text', sans-serif; letter-spacing: -0.4px; }
     h2 { font-size: 17px; margin-bottom: 0; font-weight: 700; line-height: 1.2; background: linear-gradient(135deg, var(--txt) 35%, var(--btn) 140%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+    .modal-box h3 { font-size: 15px; margin: 0; font-weight: 700; line-height: 1.25; }
+    .m-head-wrap { display: flex; align-items: center; gap: 8px; min-width: 0; padding-right: 6px; }
+    .m-head-badge { width: 28px; height: 28px; border-radius: 8px; background: rgba(59, 130, 246, 0.12); border: 1px solid rgba(59, 130, 246, 0.22); display: inline-flex; align-items: center; justify-content: center; font-size: 14px; flex-shrink: 0; }
     .head-title-wrap { display: flex; align-items: center; gap: 10px; min-width: 0; }
     .head-badge { width: 34px; height: 34px; border-radius: 10px; background: rgba(59, 130, 246, 0.12); border: 1px solid rgba(59, 130, 246, 0.24); display: inline-flex; align-items: center; justify-content: center; font-size: 17px; flex-shrink: 0; }
     .card { background: var(--sec); border-radius: 14px; padding: 12px; margin-bottom: 10px; }
@@ -41,6 +44,8 @@
     select { -webkit-appearance: none; appearance: none; cursor: pointer; padding-right: 30px; background-image: linear-gradient(45deg, transparent 50%, var(--hint) 50%), linear-gradient(135deg, var(--hint) 50%, transparent 50%); background-position: calc(100% - 16px) 52%, calc(100% - 11px) 52%; background-size: 5px 5px, 5px 5px; background-repeat: no-repeat; }
     input[type="date"], input[type="datetime-local"] { -webkit-appearance: none; appearance: none; cursor: pointer; min-height: 42px; }
     input[type="date"]::-webkit-calendar-picker-indicator, input[type="datetime-local"]::-webkit-calendar-picker-indicator { display: none; -webkit-appearance: none; }
+    .pretty-date-btn { width: 100%; min-height: 42px; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--brd); background: var(--bg); color: var(--txt); font-size: 14px; font-weight: 500; margin-bottom: 10px; display: flex; align-items: center; justify-content: space-between; gap: 6px; cursor: pointer; text-align: left; }
+    .pretty-date-btn.empty { color: var(--hint); font-weight: 400; }
     .tg-switch { appearance: none; -webkit-appearance: none; width: 40px; height: 22px; border-radius: 11px; background: rgba(128,128,128,0.32); position: relative; cursor: pointer; transition: background 0.2s; flex-shrink: 0; margin: 0; }
     .tg-switch::after { content: ''; position: absolute; top: 2px; left: 2px; width: 18px; height: 18px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,0.3); transition: transform 0.2s; }
     .tg-switch:checked { background: var(--btn); }
@@ -596,7 +601,10 @@
     <div class="modal-box">
       <div style="display:flex;justify-content:space-between;align-items:center;">
         <h3 id="m-name">Игрок</h3>
-        <button type="button" class="small" onclick="document.getElementById('p-modal').classList.remove('open')">X</button>
+        <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
+          <button type="button" class="small" id="m-share-btn" style="display:none;color:var(--btn);font-weight:600;" onclick="sharePlayerCardToChat()" title="Отправить карточку в чат">&#128228; В чат</button>
+          <button type="button" class="small" onclick="document.getElementById('p-modal').classList.remove('open')">X</button>
+        </div>
       </div>
       
       <div id="m-summary" class="card" style="margin:10px 0;"></div>
@@ -6892,9 +6900,65 @@
     return '<div style="font-size:12px;font-weight:600;color:var(--hint);margin-bottom:8px;">&#127922; Участник клуба</div>';
   }
 
+  var _profileModalPid = null, _lastProfileShareTs = 0;
+
+  async function sharePlayerCardToChat() {
+    if (!_profileModalPid || String(chatId).indexOf('-') !== 0) return;
+    var nowTs = Date.now();
+    if (nowTs - _lastProfileShareTs < 10000) return tgAlert('Подождите 10 секунд перед повторной отправкой в чат.');
+    var p = players.find(function(x) { return x.id === _profileModalPid; });
+    if (!p) return;
+    var st = calcStats(p.id);
+    var openedCount = 0;
+    ACHS.forEach(function(a) {
+      var val = st[a.code] || 0, lvl = 0;
+      if (a.tiers) { for (var t = 0; t < a.tiers.length; t++) { if (val >= a.tiers.at(t)) lvl = t + 1; } }
+      else { lvl = val >= 1 ? 1 : 0; }
+      if (a.code === 'sniper' && st.wins >= 10 && achs.some(function(x) { return x.player_id === p.id && x.achievement_code === 'sniper'; })) lvl = 1;
+      if (lvl > 0) openedCount++;
+    });
+    var seasonCnt = achs.filter(function(a) { return a.player_id === p.id && a.achievement_code.startsWith('season_'); }).length;
+    var roleTxt = p.role === 'owner' ? '💎 Владелец клуба' : (p.role === 'admin' ? '🛡️ Администратор' : '🎲 Участник клуба');
+
+    var lines = [
+      '<b>' + esc(p.avatar || '🎲') + ' Карточка игрока: ' + esc(p.name) + '</b>',
+      '<i>' + roleTxt + '</i>',
+      '',
+      '🏆 Побед: <b>' + st.wins + ' из ' + st.played + '</b> (' + st.wr + '%)',
+      '⭐ Рейтинг: <b>' + pluralPts(st.pts) + '</b>',
+      '🔥 Макс. серия: <b>' + st.invincible + ' подряд</b>',
+      '❤️ Любимая игра: <b>' + esc(st.favText) + '</b>'
+    ];
+    if (st.crownText && st.crownText !== '—') lines.push('👑 Коронная игра: <b>' + esc(st.crownText) + '</b>');
+    lines.push('🏅 Достижений: <b>' + openedCount + ' из ' + ACHS.length + '</b>' + (seasonCnt > 0 ? (' (особых: ' + seasonCnt + ')') : ''));
+
+    var btn = document.getElementById('m-share-btn');
+    if (btn) { btn.disabled = true; btn.textContent = 'Отправка...'; }
+    try {
+      var res = await fetch(SUPABASE_URL.trim() + '/functions/v1/tg-proxy', {
+        method: 'POST',
+        headers: { 'apikey': SUPABASE_KEY.trim(), 'Authorization': 'Bearer ' + SUPABASE_KEY.trim(), 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'sendMessage', chat_id: chatId, text: lines.join('\n'), initData: getInitData(), with_table_btn: true })
+      });
+      var data = await res.json();
+      if (!data.ok) throw new Error(data.description || 'Ошибка отправки');
+      _lastProfileShareTs = Date.now();
+      var sdk = window.Telegram && window.Telegram.WebApp;
+      if (sdk && sdk.HapticFeedback) sdk.HapticFeedback.notificationOccurred('success');
+      tgAlert('✅ Карточка игрока отправлена в чат!');
+    } catch (e) {
+      tgAlert('Не удалось отправить: ' + e.message);
+    } finally {
+      if (btn) { btn.disabled = false; btn.innerHTML = '&#128228; В чат'; }
+    }
+  }
+
   function openModal(pid) {
     var p = players.find(function(x) { return x.id === pid; });
     if (!p) return;
+    _profileModalPid = pid;
+    var shareBtn = document.getElementById('m-share-btn');
+    if (shareBtn) shareBtn.style.display = String(chatId).indexOf('-') === 0 ? 'inline-block' : 'none';
     var st = calcStats(pid);
     document.getElementById('m-name').textContent = (p.avatar || '🎲') + ' ' + p.name;
 
@@ -7407,6 +7471,84 @@
     });
   })();
 
+  function formatPrettyDateInput(inp) {
+    var val = String(inp.value || '').trim();
+    if (!val) return inp.id === 'hist-from' ? 'От начала' : (inp.id === 'hist-to' ? 'До сегодня' : 'Не выбрана');
+    var pad = function(n) { return (n < 10 ? '0' : '') + n; };
+    var now = new Date();
+    var todayStr = now.getFullYear() + '-' + pad(now.getMonth() + 1) + '-' + pad(now.getDate());
+    var yest = new Date(now.getTime() - 86400000);
+    var yestStr = yest.getFullYear() + '-' + pad(yest.getMonth() + 1) + '-' + pad(yest.getDate());
+    var dPart = val.slice(0, 10), tPart = val.length >= 16 ? val.slice(11, 16) : '';
+    var dLbl = '';
+    if (dPart === todayStr) dLbl = 'Сегодня';
+    else if (dPart === yestStr) dLbl = 'Вчера';
+    else {
+      var p = dPart.split('-');
+      var dt = new Date(Date.UTC(Number(p[0]), Number(p[1]) - 1, Number(p[2])));
+      var opts = { timeZone: 'UTC', day: 'numeric', month: 'short' };
+      if (Number(p[0]) !== now.getFullYear()) opts.year = 'numeric';
+      dLbl = dt.toLocaleDateString('ru-RU', opts);
+    }
+    return tPart ? (dLbl + ', ' + tPart) : dLbl;
+  }
+
+  function enhancePrettyDatesAndModalHeaders() {
+    document.querySelectorAll('input[type="date"], input[type="datetime-local"]').forEach(function(inp) {
+      if (inp.dataset.prettyBound) return;
+      inp.dataset.prettyBound = '1';
+      inp.style.display = 'none';
+      var btn = document.createElement('div');
+      btn.className = 'pretty-date-btn';
+      if (inp.style.marginBottom === '0px' || inp.style.marginBottom === '0') btn.style.marginBottom = '0';
+      btn.onclick = function() { openCustomDatePicker(inp); };
+      inp.parentNode.insertBefore(btn, inp.nextSibling);
+      var sync = function() {
+        var isEmpty = !String(inp.value || '').trim();
+        btn.classList.toggle('empty', isEmpty);
+        btn.innerHTML = '<span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + esc(formatPrettyDateInput(inp)) + '</span><span style="opacity:0.65;flex-shrink:0;">&#128197;</span>';
+      };
+      inp.addEventListener('change', sync);
+      var desc = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value');
+      if (desc && desc.set) {
+        Object.defineProperty(inp, 'value', {
+          get: function() { return desc.get.call(this); },
+          set: function(v) { desc.set.call(this, v); sync(); }
+        });
+      }
+      sync();
+    });
+
+    var DEFAULT_H3_ICONS = { 'edit-modal': '✏️', 'calc-modal': '🧮', 'view-game-modal': '🎲', 'game-stats-modal': '📊', 'view-match-modal': '🎲' };
+    document.querySelectorAll('.modal-box h3').forEach(function(h3) {
+      if (h3.dataset.badged) return;
+      h3.dataset.badged = '1';
+      var wrap = document.createElement('div');
+      wrap.className = 'm-head-wrap';
+      var badge = document.createElement('span');
+      badge.className = 'm-head-badge';
+      var modalEl = h3.closest('.modal');
+      var fallbackIc = (modalEl && DEFAULT_H3_ICONS[modalEl.id]) || '🎲';
+      h3.parentNode.insertBefore(wrap, h3);
+      wrap.appendChild(badge);
+      wrap.appendChild(h3);
+
+      var syncH3 = function() {
+        var raw = String(h3.textContent || '').trim();
+        var m = raw.match(/^([\uD800-\uDBFF][\uDC00-\uDFFF](?:\uFE0F|\u200D[\uD800-\uDBFF][\uDC00-\uDFFF])*|[^\w\sа-яА-ЯёЁa-zA-Z0-9«"(])\s*(.+)$/);
+        if (m) {
+          badge.textContent = m[1];
+          if (h3.textContent !== m[2]) h3.textContent = m[2];
+        } else {
+          badge.textContent = fallbackIc;
+        }
+      };
+      syncH3();
+      new MutationObserver(syncH3).observe(h3, { childList: true, characterData: true, subtree: true });
+    });
+  }
+
+  enhancePrettyDatesAndModalHeaders();
   init();
 </script>
 </body>

@@ -375,25 +375,33 @@
 
   <div id="tab-add" class="tab active">
     <h2>&#9997;&#65039; Записать партию</h2>
-    <div class="card">
-      <div id="match-top-hint" class="hint" style="margin-bottom:8px;">Выберите настольную игру</div>
-      <div class="inline" style="margin-bottom:0;">
-        <select id="match-game" onchange="onMatchGameChange()" style="margin-bottom:0;flex:1;min-width:0;"><option value="">Нажмите +, чтобы добавить игру</option></select>
-        <button type="button" class="small" style="width:42px;padding:0;font-size:20px;font-weight:600;color:var(--btn);flex-shrink:0;" onclick="openGameWizard(null)" title="Добавить настольную игру">+</button>
+    <div id="add-empty-card" class="card empty-state" style="display:none;">
+      <div class="empty-state-ic">&#127922;</div>
+      <div class="empty-state-title">В клубе пока нет настолок</div>
+      <div class="hint" style="margin-bottom:12px;">Добавьте первую игру, чтобы записать партию и открыть рейтинг</div>
+      <button type="button" class="primary" style="padding:11px;font-size:15px;" onclick="openGameWizard(null)">+ Добавить настольную игру</button>
+    </div>
+    <div id="add-form-wrap">
+      <div class="card">
+        <div id="match-top-hint" class="hint" style="margin-bottom:8px;">Выберите настольную игру</div>
+        <div class="inline" style="margin-bottom:0;">
+          <select id="match-game" onchange="onMatchGameChange()" style="margin-bottom:0;flex:1;min-width:0;"><option value="">Загрузка...</option></select>
+          <button type="button" class="small" style="width:42px;padding:0;font-size:20px;font-weight:600;color:var(--btn);flex-shrink:0;" onclick="openGameWizard(null)" title="Добавить настольную игру">+</button>
+        </div>
+        <div id="p-check-modes"></div>
+        <div id="p-check-exps" style="display:none;margin-top:10px;"></div>
       </div>
-      <div id="p-check-modes"></div>
-      <div id="p-check-exps" style="display:none;margin-top:10px;"></div>
+      <div id="p-check-teams-card" class="card" style="display:none;"></div>
+      <div class="card">
+        <div id="p-check"><div class="skel-row"></div><div class="skel-row"></div><div class="skel-row"></div></div>
+      </div>
+      <div class="card">
+        <div class="hint" style="margin-bottom:8px;">Дата игры и заметка</div>
+        <input type="datetime-local" id="match-date">
+        <input type="text" id="match-notes" placeholder="Заметка" style="margin-bottom:0;">
+      </div>
+      <button type="button" class="primary" id="save-btn" onclick="saveMatch()">Сохранить партию</button>
     </div>
-    <div id="p-check-teams-card" class="card" style="display:none;"></div>
-    <div class="card">
-      <div id="p-check"><div class="skel-row"></div><div class="skel-row"></div><div class="skel-row"></div></div>
-    </div>
-    <div class="card">
-      <div class="hint" style="margin-bottom:8px;">Дата игры и заметка</div>
-      <input type="datetime-local" id="match-date">
-      <input type="text" id="match-notes" placeholder="Заметка" style="margin-bottom:0;">
-    </div>
-    <button type="button" class="primary" id="save-btn" onclick="saveMatch()">Сохранить партию</button>
   </div>
 
   <div id="tab-table" class="tab">
@@ -4520,6 +4528,16 @@
 
   function renderCheck(targetId, presetParts, keepState) {
     var boxId = targetId || 'p-check';
+    if (boxId === 'p-check') {
+      var emptyAdd = document.getElementById('add-empty-card');
+      var formAdd = document.getElementById('add-form-wrap');
+      if (emptyAdd && formAdd) {
+        var hasGames = games.length > 0;
+        emptyAdd.style.display = hasGames ? 'none' : 'block';
+        formAdd.style.display = hasGames ? 'block' : 'none';
+        if (!hasGames) return;
+      }
+    }
     var box = document.getElementById(boxId); box.innerHTML = '';
     var modesBox = document.getElementById(boxId + '-modes');
     if (modesBox) modesBox.innerHTML = '';
@@ -7057,7 +7075,6 @@
 
   function openCustomSelect(selEl) {
     if (!selEl || selEl.disabled) return;
-    if (selEl.id === 'match-game' && !games.length) { openGameWizard(null); return; }
     var opts = [].slice.call(selEl.options || []);
     if (!opts.length) return;
     _cselTarget = selEl;
@@ -7119,6 +7136,10 @@
     var withTime = inpEl.type === 'datetime-local';
     var now = new Date();
     var pad = function(n) { return (n < 10 ? '0' : '') + n; };
+    if (inpEl.id === 'match-date' && !_matchDateTouched) {
+      var fresh = new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+      inpEl.value = fresh;
+    }
     var raw = String(inpEl.value || '').trim();
     var minDay = '', maxDay = '';
     if (inpEl.id === 'hist-to') minDay = String(document.getElementById('hist-from').value || '').trim();

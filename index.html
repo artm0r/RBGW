@@ -4,6 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>Настолки компании</title>
+  <link rel="preload" as="image" href="https://raw.githubusercontent.com/artm0r/RBGW/refs/heads/main/logomin.png">
   <script src="https://telegram.org"></script>
   <style>
     :root { --bg: #ffffff; --sec: #f4f4f5; --txt: #18181b; --hint: #71717a; --btn: #2563eb; --brd: rgba(128,128,128,0.2); }
@@ -263,33 +264,7 @@
 
 <body>
   <div id="splash-screen">
-    <svg class="splash-svg" viewBox="0 0 320 210" fill="none" xmlns="http://w3.org">
-      <defs>
-        <linearGradient id="goldGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-          <stop offset="0%" stop-color="#FEF08A"/>
-          <stop offset="45%" stop-color="#EAB308"/>
-          <stop offset="100%" stop-color="#B45309"/>
-        </linearGradient>
-        <linearGradient id="silverGrad" x1="0%" y1="0%" x2="0%" y2="100%">
-          <stop offset="0%" stop-color="#FFFFFF"/>
-          <stop offset="100%" stop-color="#CBD5E1"/>
-        </linearGradient>
-      </defs>
-      <!-- Многогранник (d20) -->
-      <polygon points="205,28 268,64 268,136 205,172 142,136 142,64" stroke="url(#goldGrad)" stroke-width="3.5" fill="rgba(234,179,8,0.06)"/>
-      <polygon points="205,28 252,118 158,118" stroke="url(#goldGrad)" stroke-width="2" opacity="0.7"/>
-      <line x1="205" y1="28" x2="205" y2="172" stroke="url(#goldGrad)" stroke-width="1.5" opacity="0.45"/>
-      <line x1="142" y1="64" x2="268" y2="136" stroke="url(#goldGrad)" stroke-width="1.5" opacity="0.45"/>
-      <line x1="268" y1="64" x2="142" y2="136" stroke="url(#goldGrad)" stroke-width="1.5" opacity="0.45"/>
-      <!-- Корона над R -->
-      <path d="M58 66 L64 46 L76 57 L88 42 L100 57 L112 46 L118 66 Z" fill="url(#goldGrad)"/>
-      <rect x="58" y="69" width="60" height="5" rx="2.5" fill="url(#goldGrad)"/>
-      <!-- Текст RBGW -->
-      <text x="160" y="128" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, sans-serif" font-weight="900" font-size="64" letter-spacing="3">
-        <tspan fill="url(#goldGrad)">RB</tspan><tspan fill="url(#silverGrad)">GW</tspan>
-      </text>
-    </svg>
-    <div class="splash-title-sub">Rating of Board Game Winners</div>
+    <img class="splash-svg" src="https://githubusercontent.com" alt="RBGW">
     <div class="splash-loader"><div class="splash-bar"></div></div>
     <div class="splash-sub">Загружаем данные клуба...</div>
   </div>

@@ -941,6 +941,45 @@
 
   function showErr(msg) { var b = document.getElementById('err'); b.style.display = 'block'; b.textContent = msg; }
 
+  function tgAlert(msg, title) {
+    var sdk = window.Telegram && window.Telegram.WebApp;
+    var text = String(msg || '');
+    if (sdk && typeof sdk.showPopup === 'function' && (!sdk.isVersionAtLeast || sdk.isVersionAtLeast('6.2'))) {
+      try {
+        sdk.showPopup({ title: title || 'RBGW', message: text.slice(0, 256), buttons: [{ type: 'ok' }] });
+        return;
+      } catch (e) {}
+    }
+    if (sdk && typeof sdk.showAlert === 'function') {
+      try { sdk.showAlert(text); return; } catch (e) {}
+    }
+    alert(text);
+  }
+
+  function tgConfirm(msg, isDestructive, title) {
+    return new Promise(function(resolve) {
+      var sdk = window.Telegram && window.Telegram.WebApp;
+      var text = String(msg || '');
+      if (sdk && typeof sdk.showPopup === 'function' && (!sdk.isVersionAtLeast || sdk.isVersionAtLeast('6.2'))) {
+        try {
+          var okBtn = isDestructive
+            ? { id: 'ok', type: 'destructive', text: 'Удалить' }
+            : { id: 'ok', type: 'default', text: 'Подтвердить' };
+          sdk.showPopup({
+            title: title || 'Подтверждение',
+            message: text.slice(0, 256),
+            buttons: [okBtn, { id: 'cancel', type: 'cancel' }]
+          }, function(btnId) { resolve(btnId === 'ok'); });
+          return;
+        } catch (e) {}
+      }
+      if (sdk && typeof sdk.showConfirm === 'function') {
+        try { sdk.showConfirm(text, function(ok) { resolve(Boolean(ok)); }); return; } catch (e) {}
+      }
+      resolve(confirm(text));
+    });
+  }
+
   function esc(s) {
     return String(s == null ? '' : s)
       .replace(/&/g, '&amp;')
@@ -1159,7 +1198,7 @@
     var inp = document.getElementById('generated-link');
     inp.select(); inp.setSelectionRange(0, 999);
     navigator.clipboard.writeText(inp.value);
-    alert('Ссылка скопирована! Отправьте её в ваш групповой чат.');
+    tgAlert('Ссылка скопирована! Отправьте её в ваш групповой чат.');
   }
 
   function openDetectedRoom() {
@@ -1382,15 +1421,15 @@
     var e = Number(String(document.getElementById('cfg-pts-easy').value || '').replace(/[^0-9]/g, ''));
     var m = Number(String(document.getElementById('cfg-pts-medium').value || '').replace(/[^0-9]/g, ''));
     var h = Number(String(document.getElementById('cfg-pts-hard').value || '').replace(/[^0-9]/g, ''));
-    if (isNaN(e) || isNaN(m) || isNaN(h)) return alert('Введите целые числа для всех сложностей!');
+    if (isNaN(e) || isNaN(m) || isNaN(h)) return tgAlert('Введите целые числа для всех сложностей!');
     var nextRp = { easy: e, medium: m, hard: h };
     try {
       await upsertRoomSettings({ rating_points: nextRp });
       applyRatingPoints(nextRp);
       renderBoard();
       renderPlayersTab();
-      alert('✅ Очки рейтинга обновлены! Таблица пересчитана.');
-    } catch (err) { alert('Ошибка сохранения: ' + err.message); }
+      tgAlert('✅ Очки рейтинга обновлены! Таблица пересчитана.');
+    } catch (err) { tgAlert('Ошибка сохранения: ' + err.message); }
   }
 
   async function savePinnedGame() {
@@ -1407,17 +1446,17 @@
         renderCheck();
       }
       renderBoard();
-      alert(gid ? '✅ Настолка закреплена по умолчанию!' : '✅ Закреп настолки снят.');
-    } catch (e) { alert('Ошибка сохранения: ' + e.message); }
+      tgAlert(gid ? '✅ Настолка закреплена по умолчанию!' : '✅ Закреп настолки снят.');
+    } catch (e) { tgAlert('Ошибка сохранения: ' + e.message); }
   }
 
   async function saveRosterForm() {
     if (!isStaff()) return;
     var nmInp = document.getElementById('new-roster-name');
     var nm = nmInp.value.trim();
-    if (!nm) return alert('Введите название состава!');
+    if (!nm) return tgAlert('Введите название состава!');
     var ids = Array.from(newRosterPlayers);
-    if (!ids.length) return alert('Выберите хотя бы одного игрока для состава!');
+    if (!ids.length) return tgAlert('Выберите хотя бы одного игрока для состава!');
 
     var nextRosters;
     if (editingRosterId) {
@@ -1439,7 +1478,7 @@
       }
       cancelEditRoster();
       fillFilterRosters();
-    } catch (e) { alert('Ошибка сохранения состава: ' + e.message); }
+    } catch (e) { tgAlert('Ошибка сохранения состава: ' + e.message); }
   }
 
   async function togglePinRoster(rid) {
@@ -1463,11 +1502,11 @@
       }
       renderRoomManageControls();
       fillFilterRosters();
-    } catch (e) { alert('Ошибка: ' + e.message); }
+    } catch (e) { tgAlert('Ошибка: ' + e.message); }
   }
 
   async function deleteRoster(rid) {
-    if (!isStaff() || !confirm('Удалить этот состав?')) return;
+    if (!isStaff() || !(await tgConfirm('Удалить этот состав?', true))) return;
     var nextRosters = roomCfg.rosters.filter(function(x) { return String(x.id) !== String(rid); });
     var nextPin = String(roomCfg.pinned_roster_id) === String(rid) ? null : roomCfg.pinned_roster_id;
     try {
@@ -1476,7 +1515,7 @@
       roomCfg.pinned_roster_id = nextPin;
       renderRoomManageControls();
       fillFilterRosters();
-    } catch (e) { alert('Ошибка удаления: ' + e.message); }
+    } catch (e) { tgAlert('Ошибка удаления: ' + e.message); }
   }
 
   async function saveRoomPassword() {
@@ -1492,7 +1531,7 @@
       }
       roomCfg.guest_password = val || '';
       st.textContent = val ? ('✅ Код сохранён: «' + val + '»') : '✅ Код очищен (вход только для участников группы)';
-    } catch (e) { alert('Ошибка сохранения кода: ' + e.message); }
+    } catch (e) { tgAlert('Ошибка сохранения кода: ' + e.message); }
   }
 
   function copyRoomInviteLink() {
@@ -1500,7 +1539,7 @@
     if (navigator.clipboard && navigator.clipboard.writeText) {
       navigator.clipboard.writeText(link);
     }
-    alert('✅ Актуальная ссылка скопирована:\n' + link + '\n\nЗакрепите её в групповом чате.');
+    tgAlert('✅ Актуальная ссылка скопирована:\n' + link + '\n\nЗакрепите её в групповом чате.');
   }
 
   function renderArchivedPlayersList() {
@@ -1536,7 +1575,7 @@
       refreshPlayersUI();
       checkAchs(true);
     } catch (e) {
-      alert('Ошибка восстановления: ' + e.message);
+      tgAlert('Ошибка восстановления: ' + e.message);
     }
   }
 
@@ -1544,8 +1583,8 @@
     if (!isOwner()) return;
     var p = players.find(function(x) { return x.id === pid; });
     if (!p) return;
-    var msg = 'Удалить игрока «' + p.name + '» НАВСЕГДА?\n\nВсе его записи в партиях и достижения будут безвозвратно удалены из базы!';
-    if (!confirm(msg)) return;
+    var msg = 'Удалить игрока «' + p.name + '» навсегда? Все его записи в партиях и достижения будут удалены.';
+    if (!(await tgConfirm(msg, true))) return;
     try {
       await api('player_achievements?player_id=eq.' + pid, 'DELETE');
       await api('match_participants?player_id=eq.' + pid, 'DELETE');
@@ -1556,7 +1595,7 @@
       refreshPlayersUI();
       checkAchs(true);
     } catch (e) {
-      alert('Ошибка удаления: ' + e.message);
+      tgAlert('Ошибка удаления: ' + e.message);
     }
   }
 
@@ -2440,8 +2479,8 @@
   function wizStepNext() {
     var steps = getWizSteps();
     var curKey = steps[gwState.stepIdx];
-    if (curKey === 'name' && !gwState.name.trim()) return alert('Введите название игры!');
-    if (curKey === 'spec' && gwState.hasSpec && !gwState.specCond.trim()) return alert('Введите название спец-условия!');
+    if (curKey === 'name' && !gwState.name.trim()) return tgAlert('Введите название игры!');
+    if (curKey === 'spec' && gwState.hasSpec && !gwState.specCond.trim()) return tgAlert('Введите название спец-условия!');
 
     if (gwState.stepIdx < steps.length - 1) {
       gwState.stepIdx++;
@@ -2452,11 +2491,11 @@
   }
 
   async function wizSaveNow() {
-    if (!gwState.name.trim()) return alert('Введите название игры!');
+    if (!gwState.name.trim()) return tgAlert('Введите название игры!');
     var allModes = [gwState.primaryMode].concat(gwState.extraModes);
     var onlyCoop = allModes.length === 1 && allModes[0] === 'coop';
     if (!onlyCoop && gwState.hasSpec && !gwState.specCond.trim()) {
-      return alert('Введите название спец-условия!');
+      return tgAlert('Введите название спец-условия!');
     }
 
     var hasTeams = allModes.indexOf('teams') !== -1;
@@ -2573,7 +2612,7 @@
         }
       }
     } catch (e) {
-      alert('Ошибка: ' + e.message);
+      tgAlert('Ошибка: ' + e.message);
     } finally {
       activeBtn.disabled = false;
       activeBtn.textContent = prevTxt;
@@ -2584,7 +2623,7 @@
     if (!isStaff()) return;
     var g = games.find(function(x) { return x.id === gid; });
     var cnt = matches.filter(function(m) { return m.game_id === gid; }).length;
-    if (!confirm('Удалить игру «' + (g ? g.name : '') + '» и все связанные с ней партии (' + cnt + ')?')) return;
+    if (!(await tgConfirm('Удалить игру «' + (g ? g.name : '') + '» и все её партии (' + cnt + ')?', true))) return;
     await api('matches?game_id=eq.' + gid, 'DELETE');
     await api('games?id=eq.' + gid, 'DELETE');
     var removedMatchIds = new Set(matches.filter(function(m) { return m.game_id === gid; }).map(function(m) { return m.id; }));
@@ -2632,7 +2671,7 @@
 
   function openCharDealModal() {
     var pool = getTableList();
-    if (pool.length < 2) return alert('Выберите минимум 2 игроков за столом!');
+    if (pool.length < 2) return tgAlert('Выберите минимум 2 игроков за столом!');
     var charGames = games.filter(function(g) { return g.has_characters && getGameCharacters(g).length > 0; });
     var emptyBox = document.getElementById('cd-empty-hint'), mainBox = document.getElementById('cd-main-box');
     if (!charGames.length) {
@@ -2672,7 +2711,7 @@
     if (!g || pool.length < 2) return;
     var need = pool.length * cdPerPlayer;
     var avail = getGameCharacters(g).filter(function(ch) { return !cdBanned.has(ch); });
-    if (avail.length < need) return alert('Недостаточно персонажей! Нужно ' + need + ', а доступно ' + avail.length + '.');
+    if (avail.length < need) return tgAlert('Недостаточно персонажей! Нужно ' + need + ', а доступно ' + avail.length + '.');
 
     cdSpinning = true;
     renderCharDealModal();
@@ -2704,7 +2743,7 @@
     var used = new Set();
     Object.keys(cdAssigned).forEach(function(k) { (cdAssigned[k] || []).forEach(function(c) { used.add(c); }); });
     var free = getGameCharacters(g).filter(function(ch) { return !cdBanned.has(ch) && !used.has(ch); });
-    if (free.length < cdPerPlayer) return alert('В пуле не хватает свободных персонажей для замены!');
+    if (free.length < cdPerPlayer) return tgAlert('В пуле не хватает свободных персонажей для замены!');
     for (var i = free.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = free[i]; free[i] = free[j]; free[j] = t; }
     cdAssigned[pid] = free.slice(0, cdPerPlayer);
     cdPickedIdx[pid] = 0;
@@ -2788,7 +2827,7 @@
 
   function openFirstModal() {
     var pool = getTableList();
-    if (pool.length < 2) return alert('Выберите минимум 2 игроков за столом!');
+    if (pool.length < 2) return tgAlert('Выберите минимум 2 игроков за столом!');
     firstRolls = {};
     firstTieIds = [];
     renderFirstModal();
@@ -2908,7 +2947,7 @@
 
   function openTeamsModal() {
     var pool = getTableList();
-    if (pool.length < 2) return alert('Выберите минимум 2 игроков за столом!');
+    if (pool.length < 2) return tgAlert('Выберите минимум 2 игроков за столом!');
     var maxT = Math.min(4, pool.length);
     if (teamsCount > maxT) teamsCount = maxT;
     if (teamsCount < 2) teamsCount = 2;
@@ -2936,7 +2975,7 @@
   function setTeamsCount(cnt) {
     if (teamsShuffling) return;
     var pool = getTableList();
-    if (pool.length < cnt) return alert('Для ' + cnt + ' команд нужно минимум ' + cnt + ' игроков!');
+    if (pool.length < cnt) return tgAlert('Для ' + cnt + ' команд нужно минимум ' + cnt + ' игроков!');
     teamsCount = cnt;
     distributeTeamSlots(pool.length, cnt);
     teamsResult = [];
@@ -3050,7 +3089,7 @@
 
   function openElimModal() {
     var pool = getTableList();
-    if (pool.length < 2) return alert('Выберите минимум 2 игроков за столом!');
+    if (pool.length < 2) return tgAlert('Выберите минимум 2 игроков за столом!');
     var poolIds = new Set(pool.map(function(p) { return p.id; }));
     tableElim = tableElim.filter(function(id) { return poolIds.has(id); });
     if (elimLastOut && !poolIds.has(elimLastOut)) elimLastOut = null;
@@ -3079,7 +3118,7 @@
       if (elimLastOut === pid) elimLastOut = tableElim.length ? tableElim[tableElim.length - 1] : null;
     } else {
       var alive = pool.filter(function(p) { return tableElim.indexOf(p.id) === -1; });
-      if (alive.length <= 1) return alert('Должен остаться хотя бы один победитель!');
+      if (alive.length <= 1) return tgAlert('Должен остаться хотя бы один победитель!');
       tableElim.push(pid);
       elimLastOut = pid;
     }
@@ -3216,7 +3255,7 @@
 
   function openWheelModal() {
     var pool = getTableList();
-    if (pool.length < 2) return alert('Выберите минимум 2 игроков за столом!');
+    if (pool.length < 2) return tgAlert('Выберите минимум 2 игроков за столом!');
     resetWheelState();
     document.getElementById('wheel-modal').classList.add('open');
   }
@@ -3245,10 +3284,10 @@
     renderWheelView();
   }
 
-  function changeWheelCount(delta) {
+  async function changeWheelCount(delta) {
     if (wheelSpinning) return;
     if (Object.keys(wheelAssigned).length > 0) {
-      if (!confirm('Жеребьёвка уже началась. Сбросить и изменить количество цветов?')) return;
+      if (!(await tgConfirm('Жеребьёвка уже началась. Сбросить и изменить количество цветов?', false))) return;
     }
     var pool = getTableList();
     var curTotal = wheelSlices.length + Object.keys(wheelAssigned).length;
@@ -3471,9 +3510,9 @@
 
   function transferTableScores() {
     var pool = getTableList();
-    if (!pool.length) return alert('Сначала выберите игроков за столом!');
+    if (!pool.length) return tgAlert('Сначала выберите игроков за столом!');
     var gid = document.getElementById('table-points-game').value;
-    if (!gid) return alert('Сначала добавьте игру с типом «Набор очков» через кнопку + во вкладке «Запись»!');
+    if (!gid) return tgAlert('Сначала добавьте игру с типом «Набор очков» через кнопку + во вкладке «Запись»!');
 
     var preset = pool.map(function(p) {
       return { player_id: p.id, score: tableScores[p.id] || 0, is_special: false };
@@ -3721,13 +3760,13 @@
     if (!manualP || manualP.tg_user_id) return;
 
     var targetId = Number(document.getElementById('merge-target-sel').value);
-    if (!targetId) return alert('Выберите реального игрока из списка!');
+    if (!targetId) return tgAlert('Выберите реального игрока из списка!');
     var realP = players.find(function(x) { return x.id === targetId; });
     if (!realP) return;
 
     var mParts = parts.filter(function(mp) { return mp.player_id === manualP.id; });
-    var msg = 'Перенести все партии (' + mParts.length + ') игрока «' + manualP.name + '» в реальный аккаунт «' + realP.name + '» и удалить ручную карточку?\n\nЭто действие нельзя отменить.';
-    if (!confirm(msg)) return;
+    var msg = 'Перенести партии (' + mParts.length + ') игрока «' + manualP.name + '» в аккаунт «' + realP.name + '» и удалить ручную карточку?';
+    if (!(await tgConfirm(msg, false, 'Объединение профилей'))) return;
 
     var btn = document.getElementById('merge-btn');
     btn.disabled = true; btn.textContent = 'Объединяем...';
@@ -3746,9 +3785,9 @@
       document.getElementById('edit-modal').classList.remove('open');
       await reload();
       await checkAchs(true);
-      alert('✅ Профили успешно объединены!');
+      tgAlert('✅ Профили успешно объединены!');
     } catch (e) {
-      alert('Ошибка объединения: ' + e.message);
+      tgAlert('Ошибка объединения: ' + e.message);
     } finally {
       btn.disabled = false; btn.textContent = 'Объединить с реальным игроком';
     }
@@ -3763,7 +3802,7 @@
     var canDelete = (isOwner() && p.role !== 'owner') || (isStaff() && !isOwner() && p.role === 'user' && !isMe);
     if (!canDelete) return;
 
-    if (!confirm('Отправить игрока «' + p.name + '» в архив?')) return;
+    if (!(await tgConfirm('Отправить игрока «' + p.name + '» в архив?', false, 'Архивация'))) return;
     await api('players?id=eq.' + pid, 'PATCH', { is_archived: true });
     p.is_archived = true;
     tablePlayers.delete(pid);
@@ -4699,13 +4738,13 @@
   async function saveMatch() {
     if (isSavingMatch) return;
     var gid = document.getElementById('match-game').value;
-    if (!gid) return alert('Выберите игру!');
+    if (!gid) return tgAlert('Выберите игру!');
     var g = games.find(function(x) { return String(x.id) === String(gid); });
     var mode = checkState['p-check'].mode || 'ffa';
     var sel = collectParticipants('p-check', g);
-    if (!sel.length) return alert('Выберите хотя бы одного игрока!');
+    if (!sel.length) return tgAlert('Выберите хотя бы одного игрока!');
     if (mode === 'teams' && new Set(sel.map(function(s) { return s.team; })).size < 2) {
-      return alert('В командном режиме должно быть минимум 2 команды!');
+      return tgAlert('В командном режиме должно быть минимум 2 команды!');
     }
     isSavingMatch = true;
     var notesVal = document.getElementById('match-notes').value.trim();
@@ -5125,7 +5164,7 @@
       if (data.migrated_to && data.migrated_to !== chatId) {
         chatId = data.migrated_to;
         await reload();
-        alert('ℹ️ Чат обновился до супергруппы!\nВсе данные перенесены автоматически.\n\nОбновите закреплённую ссылку в группе (новый ID: ' + chatId + ').');
+        tgAlert('ℹ️ Чат обновился до супергруппы!\nВсе данные перенесены автоматически.\n\nОбновите закреплённую ссылку в группе (новый ID: ' + chatId + ').');
       }
       if (!data.ok) {
         var dLow = String(data.description || '').toLowerCase();
@@ -6535,9 +6574,9 @@
     var g = games.find(function(x) { return String(x.id) === String(gid); });
     var mode = checkState['em-players'].mode || 'ffa';
     var sel = collectParticipants('em-players', g);
-    if (!sel.length) return alert('Выберите хотя бы одного игрока!');
+    if (!sel.length) return tgAlert('Выберите хотя бы одного игрока!');
     if (mode === 'teams' && new Set(sel.map(function(s) { return s.team; })).size < 2) {
-      return alert('В командном режиме должно быть минимум 2 команды!');
+      return tgAlert('В командном режиме должно быть минимум 2 команды!');
     }
     var btn = document.getElementById('em-save-btn'); btn.disabled = true;
     try {
@@ -6580,11 +6619,11 @@
       renderPlayersTab();
       renderGamesList();
       checkAchs(true);
-    } catch (e) { alert('Ошибка: ' + e.message); } finally { btn.disabled = false; }
+    } catch (e) { tgAlert('Ошибка: ' + e.message); } finally { btn.disabled = false; }
   }
 
   async function delMatch(id) {
-    if (!isStaff() || !confirm('Удалить партию?')) return;
+    if (!isStaff() || !(await tgConfirm('Удалить эту партию?', true))) return;
     await api('matches?id=eq.' + id, 'DELETE');
     matches = matches.filter(function(m) { return m.id !== id; });
     parts = parts.filter(function(mp) { return mp.match_id !== id; });

@@ -9,8 +9,12 @@
   <style>
     :root { --bg: #ffffff; --sec: #f4f4f5; --txt: #18181b; --hint: #71717a; --btn: #2563eb; --brd: rgba(128,128,128,0.2); }
     @media (prefers-color-scheme: dark) { :root { --bg: #18181b; --sec: #27272a; --txt: #f4f4f5; --hint: #a1a1aa; --btn: #3b82f6; } }
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, sans-serif; }
-    body { background: var(--bg); color: var(--txt); padding: 14px 14px 85px; }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, sans-serif; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; touch-action: manipulation; }
+    input, textarea { user-select: text; -webkit-user-select: text; -webkit-touch-callout: default; outline: none; }
+    button { outline: none; }
+    html, body { overscroll-behavior-y: none; }
+    body { background: var(--bg); color: var(--txt); padding: 14px 14px calc(85px + env(safe-area-inset-bottom, 0px)); }
+    @media (hover: none) and (pointer: coarse) { input[type="text"], textarea { font-size: 16px !important; } }
     #splash-screen { position: fixed; inset: 0; background: radial-gradient(circle at 50% 42%, #182944 0%, #0a111d 100%); z-index: 9999; display: flex; flex-direction: column; align-items: center; justify-content: center; transition: opacity 0.35s ease, visibility 0.35s ease; }
     #splash-screen.hide { opacity: 0; visibility: hidden; pointer-events: none; }
     .splash-svg { width: 240px; max-width: 72vw; height: auto; filter: drop-shadow(0 8px 24px rgba(234, 179, 8, 0.25)); animation: splashPulse 2s infinite ease-in-out; }
@@ -54,7 +58,7 @@
     .chip.sel { background: var(--btn); color: #fff; border-color: var(--btn); }
     .av-opt { display: inline-flex; align-items: center; justify-content: center; width: 38px; height: 38px; font-size: 20px; border-radius: 10px; border: 1px solid var(--brd); background: var(--sec); margin: 0 6px 6px 0; cursor: pointer; }
     .av-opt.sel { border: 2px solid var(--btn); background: var(--bg); }
-    .nav { position: fixed; bottom: 0; left: 0; right: 0; background: var(--sec); display: flex; border-top: 1px solid var(--brd); padding: 8px 0; z-index: 100; }
+    .nav { position: fixed; bottom: 0; left: 0; right: 0; background: var(--sec); display: flex; border-top: 1px solid var(--brd); padding: 8px 0 calc(8px + env(safe-area-inset-bottom, 0px)); z-index: 100; }
     .nav-item { flex: 1; text-align: center; font-size: 11px; color: var(--hint); cursor: pointer; padding: 4px 2px; }
     .nav-item.active { color: var(--btn); font-weight: 700; }
     .tab { display: none; } .tab.active { display: block; }
@@ -1018,6 +1022,11 @@
   var SUPABASE_URL = 'https://gkhvbonqqhfwagroujhv.supabase.co';
   var SUPABASE_KEY = 'sb_publishable_Q5ueMrGl1qnGp-5LoDZ5jg_nQZmDCj2';
   function goTab(name) {
+    var curTab = document.querySelector('.tab.active');
+    if (curTab && curTab.id !== 'tab-' + name) {
+      var sdk = window.Telegram && window.Telegram.WebApp;
+      if (sdk && sdk.HapticFeedback) sdk.HapticFeedback.selectionChanged();
+    }
     document.querySelectorAll('.tab').forEach(function(t) { t.classList.remove('active'); });
     document.querySelectorAll('.nav-item').forEach(function(n) { n.classList.remove('active'); });
     document.getElementById('tab-' + name).classList.add('active');
@@ -1082,9 +1091,28 @@
     return p.get('tgWebAppData') || '';
   }
 
+  function syncTgThemeColors() {
+    var sdk = window.Telegram && window.Telegram.WebApp;
+    if (!sdk) return;
+    var isDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+    var bgHex = isDark ? '#18181b' : '#ffffff';
+    var secHex = isDark ? '#27272a' : '#f4f4f5';
+    try { if (sdk.setHeaderColor) sdk.setHeaderColor(bgHex); } catch (e) {}
+    try { if (sdk.setBackgroundColor) sdk.setBackgroundColor(bgHex); } catch (e) {}
+    try { if (sdk.setBottomBarColor) sdk.setBottomBarColor(secHex); } catch (e) {}
+  }
+
   function getTgInfo() {
     var sdk = window.Telegram && window.Telegram.WebApp;
-    if (sdk && sdk.ready) sdk.ready();
+    if (sdk) {
+      if (sdk.ready) sdk.ready();
+      if (sdk.expand) sdk.expand();
+      if (sdk.disableVerticalSwipes) { try { sdk.disableVerticalSwipes(); } catch (e) {} }
+      syncTgThemeColors();
+      if (window.matchMedia) {
+        try { window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', syncTgThemeColors); } catch (e) {}
+      }
+    }
     var u = sdk && sdk.initDataUnsafe ? sdk.initDataUnsafe.user : null;
     var room = sdk && sdk.initDataUnsafe ? sdk.initDataUnsafe.start_param : null;
     var p = new URLSearchParams(window.location.hash.slice(1) || window.location.search.slice(1));

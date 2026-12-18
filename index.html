@@ -23,6 +23,15 @@
     h2 { font-size: 20px; margin-bottom: 12px; }
     .card { background: var(--sec); border-radius: 14px; padding: 12px; margin-bottom: 10px; }
     select, input[type="text"], input[type="date"], input[type="datetime-local"] { width: 100%; padding: 11px; border-radius: 10px; border: 1px solid var(--brd); background: var(--bg); color: var(--txt); font-size: 15px; margin-bottom: 10px; }
+    input[type="date"], input[type="datetime-local"] { -webkit-appearance: none; appearance: none; cursor: pointer; min-height: 42px; }
+    input[type="date"]::-webkit-calendar-picker-indicator, input[type="datetime-local"]::-webkit-calendar-picker-indicator { display: none; -webkit-appearance: none; }
+    .tg-switch { appearance: none; -webkit-appearance: none; width: 40px; height: 22px; border-radius: 11px; background: rgba(128,128,128,0.32); position: relative; cursor: pointer; transition: background 0.2s; flex-shrink: 0; margin: 0; }
+    .tg-switch::after { content: ''; position: absolute; top: 2px; left: 2px; width: 18px; height: 18px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,0.3); transition: transform 0.2s; }
+    .tg-switch:checked { background: var(--btn); }
+    .tg-switch:checked::after { transform: translateX(18px); }
+    ::-webkit-scrollbar { width: 4px; height: 4px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(128,128,128,0.3); border-radius: 4px; }
     button.primary { width: 100%; padding: 13px; border: none; border-radius: 12px; background: var(--btn); color: #fff; font-size: 16px; font-weight: 600; cursor: pointer; transition: transform 0.1s ease, opacity 0.15s ease, background 0.2s ease; }
     button.primary:active { transform: scale(0.98); opacity: 0.88; }
     button.small { padding: 6px 12px; border-radius: 8px; border: 1px solid var(--brd); background: var(--bg); color: var(--txt); font-size: 13px; cursor: pointer; white-space: nowrap; }
@@ -250,7 +259,8 @@
     .coin-jump.air { animation: coinTossArc 1.15s cubic-bezier(0.22, 1, 0.36, 1); }
     @keyframes coinTossArc { 0% { transform: translateY(0) scale(1); } 42% { transform: translateY(-48px) scale(1.22); } 82% { transform: translateY(4px) scale(0.96); } 100% { transform: translateY(0) scale(1); } }
     .coin-3d { width: 136px; height: 136px; position: relative; transform-style: preserve-3d; transition: transform 1.15s cubic-bezier(0.16, 0.88, 0.28, 1); }
-    .coin-face { position: absolute; inset: 0; border-radius: 50%; backface-visibility: hidden; display: flex; flex-direction: column; align-items: center; justify-content: center; box-shadow: inset 0 0 0 5px rgba(255,255,255,0.32), inset 0 4px 12px rgba(255,255,255,0.45), 0 8px 20px rgba(0,0,0,0.28); }    .coin-face.heads { background: radial-gradient(circle at 32% 28%, #fef08a 0%, #eab308 55%, #a16207 100%); border: 3px solid #ca8a04; color: #422006; }
+    .coin-face { position: absolute; inset: 0; border-radius: 50%; backface-visibility: hidden; display: flex; flex-direction: column; align-items: center; justify-content: center; box-shadow: inset 0 0 0 5px rgba(255,255,255,0.32), inset 0 4px 12px rgba(255,255,255,0.45), 0 8px 20px rgba(0,0,0,0.28); }
+    .coin-face.heads { background: radial-gradient(circle at 32% 28%, #fef08a 0%, #eab308 55%, #a16207 100%); border: 3px solid #ca8a04; color: #422006; }
     .coin-face.tails { background: radial-gradient(circle at 32% 28%, #93c5fd 0%, #2563eb 55%, #1e3a8a 100%); border: 3px solid #3b82f6; color: #eff6ff; transform: rotateY(180deg); }
     .coin-shadow { width: 96px; height: 14px; border-radius: 50%; background: rgba(0,0,0,0.24); filter: blur(4px); margin-top: 14px; transition: all 0.3s; }
     .coin-shadow.air { animation: coinShadowArc 1.15s cubic-bezier(0.22, 1, 0.36, 1); }
@@ -581,9 +591,9 @@
       <input type="text" id="edit-p-name" placeholder="Имя игрока">
       <div class="hint" style="margin-bottom:6px;">Выберите аватар:</div>
       <div id="av-picker" style="margin-bottom:12px;"></div>
-      <label id="role-toggle-box" style="display:none;align-items:center;gap:8px;padding:10px;background:var(--sec);border-radius:10px;margin-bottom:12px;cursor:pointer;">
-        <input type="checkbox" id="edit-p-admin" style="width:18px;height:18px;margin:0;">
+      <label id="role-toggle-box" style="display:none;align-items:center;justify-content:space-between;gap:8px;padding:10px 12px;background:var(--sec);border-radius:10px;margin-bottom:12px;cursor:pointer;">
         <span style="font-size:14px;font-weight:600;">&#128737;&#65039; Администратор комнаты</span>
+        <input type="checkbox" id="edit-p-admin" class="tg-switch">
       </label>
       <button type="button" class="primary" onclick="savePlayerEdit()">Сохранить изменения</button>
 

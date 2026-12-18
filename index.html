@@ -96,6 +96,8 @@
     .elim-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
     .elim-card { display: flex; flex-direction: column; justify-content: space-between; gap: 6px; padding: 10px; background: var(--sec); border-radius: 12px; cursor: pointer; border: 2px solid transparent; transition: all 0.14s; min-width: 0; user-select: none; }
     .elim-card.scan { border-color: #f97316; background: rgba(249, 115, 22, 0.18); transform: scale(1.03); box-shadow: 0 3px 10px rgba(249, 115, 22, 0.25); }
+    .elim-card.hit { opacity: 1; border-color: #ef4444; background: rgba(239, 68, 68, 0.2); box-shadow: 0 3px 12px rgba(239, 68, 68, 0.3); animation: elimHitShake 0.28s ease; }
+    @keyframes elimHitShake { 0%, 100% { transform: translateX(0) scale(1.02); } 25% { transform: translateX(-4px) scale(1.02); } 75% { transform: translateX(4px) scale(1.02); } }
     .elim-card.out { opacity: 0.46; background: var(--bg); border-color: var(--brd); }
     .elim-card.out .elim-name { text-decoration: line-through; }
     .elim-card.win { opacity: 1; border-color: #eab308; background: rgba(234, 179, 8, 0.14); box-shadow: 0 3px 12px rgba(234, 179, 8, 0.2); }
@@ -3068,7 +3070,7 @@
     }).join('');
   }
 
-  var elimSpinning = false, elimLastOut = null, elimScanPid = null, elimAutoMode = false;
+  var elimSpinning = false, elimLastOut = null, elimScanPid = null, elimHitPid = null, elimAutoMode = false;
 
   function openElimModal() {
     var pool = getTableList();
@@ -3076,20 +3078,20 @@
     var poolIds = new Set(pool.map(function(p) { return p.id; }));
     tableElim = tableElim.filter(function(id) { return poolIds.has(id); });
     if (elimLastOut && !poolIds.has(elimLastOut)) elimLastOut = null;
-    elimScanPid = null; elimAutoMode = false;
+    elimScanPid = null; elimHitPid = null; elimAutoMode = false;
     renderElimModal();
     document.getElementById('elim-modal').classList.add('open');
   }
 
   function closeElimModal() {
     if (elimSpinning) return;
-    tableElim = []; elimLastOut = null; elimScanPid = null; elimAutoMode = false;
+    tableElim = []; elimLastOut = null; elimScanPid = null; elimHitPid = null; elimAutoMode = false;
     document.getElementById('elim-modal').classList.remove('open');
   }
 
   function resetElimModal() {
     if (elimSpinning) return;
-    tableElim = []; elimLastOut = null; elimScanPid = null; elimAutoMode = false;
+    tableElim = []; elimLastOut = null; elimScanPid = null; elimHitPid = null; elimAutoMode = false;
     renderElimModal();
   }
 
@@ -3117,16 +3119,18 @@
     elimSpinning = true;
     elimAutoMode = Boolean(autoToEnd);
     elimLastOut = null;
+    elimHitPid = null;
     var sdk = window.Telegram && window.Telegram.WebApp;
 
     function runRound() {
       var curAlive = getTableList().filter(function(p) { return tableElim.indexOf(p.id) === -1; });
       if (curAlive.length <= 1) {
-        elimSpinning = false; elimAutoMode = false; elimScanPid = null;
+        elimSpinning = false; elimAutoMode = false; elimScanPid = null; elimHitPid = null;
         renderElimModal();
         return;
       }
-      var totalSteps = (elimAutoMode ? 8 : 14) + Math.floor(Math.random() * curAlive.length);
+      var fastCrowd = elimAutoMode && curAlive.length > 4;
+      var totalSteps = (fastCrowd ? 5 : (elimAutoMode ? 8 : 13)) + Math.floor(Math.random() * curAlive.length);
       var stepIdx = 0, cursor = Math.floor(Math.random() * curAlive.length);
 
       function nextTick() {
@@ -3137,25 +3141,29 @@
         stepIdx++;
         if (stepIdx < totalSteps) {
           cursor++;
-          var baseD = elimAutoMode ? 55 : 75;
-          var delay = stepIdx > totalSteps - 4 ? (baseD + (stepIdx - (totalSteps - 4)) * 40) : baseD;
+          var baseD = fastCrowd ? 45 : (elimAutoMode ? 55 : 75);
+          var slowTail = fastCrowd ? 2 : 4;
+          var delay = stepIdx > totalSteps - slowTail ? (baseD + (stepIdx - (totalSteps - slowTail)) * 35) : baseD;
           setTimeout(nextTick, delay);
         } else {
           if (tableElim.indexOf(target.id) === -1) tableElim.push(target.id);
           elimLastOut = target.id;
           elimScanPid = null;
+          elimHitPid = target.id;
           if (sdk && sdk.HapticFeedback) sdk.HapticFeedback.impactOccurred('medium');
-          var leftNow = getTableList().filter(function(p) { return tableElim.indexOf(p.id) === -1; });
-          if (elimAutoMode && leftNow.length > 1) {
-            elimSpinning = false;
-            renderElimModal();
-            elimSpinning = true;
-            setTimeout(runRound, 520);
-          } else {
-            elimSpinning = false;
-            elimAutoMode = false;
-            renderElimModal();
-          }
+          renderElimModal();
+          setTimeout(function() {
+            elimHitPid = null;
+            var leftNow = getTableList().filter(function(p) { return tableElim.indexOf(p.id) === -1; });
+            if (elimAutoMode && leftNow.length > 1) {
+              renderElimModal();
+              setTimeout(runRound, fastCrowd ? 140 : 240);
+            } else {
+              elimSpinning = false;
+              elimAutoMode = false;
+              renderElimModal();
+            }
+          }, 280);
         }
       }
       nextTick();
@@ -3165,7 +3173,8 @@
 
   function renderElimModal() {
     var pool = getTableList();
-    var left = pool.filter(function(p) { return tableElim.indexOf(p.id) === -1; });    var spinBtn = document.getElementById('elim-spin-btn');
+    var left = pool.filter(function(p) { return tableElim.indexOf(p.id) === -1; });
+    var spinBtn = document.getElementById('elim-spin-btn');
     var autoBtn = document.getElementById('elim-auto-btn');
     var resetBtn = document.getElementById('elim-reset-btn');
     var ctrlRow = document.getElementById('elim-ctrl-row');
@@ -3178,7 +3187,7 @@
       else if (isFinished) stLbl.innerHTML = '&#128081; Победитель арены: <b style="color:#eab308;">' + esc(left[0].name) + '</b>';
       else if (elimLastOut) {
         var outPl = pool.find(function(x) { return x.id === elimLastOut; });
-        stLbl.innerHTML = '&#128165; Выбыл: <b>' + (outPl ? esc(outPl.name) : '') + '</b> (осталось: ' + left.length + ')';
+        stLbl.innerHTML = '&#10060; Выбыл: <b>' + (outPl ? esc(outPl.name) : '') + '</b> (осталось: ' + left.length + ')';
       } else stLbl.textContent = 'Нажмите кнопку ниже или коснитесь карточки';
     }
 
@@ -3198,13 +3207,14 @@
     var listBox = document.getElementById('elim-players-list');
     listBox.innerHTML = pool.map(function(p) {
       var outIdx = tableElim.indexOf(p.id);
-      var isOut = outIdx !== -1, isScan = elimScanPid === p.id;
-      var isWin = !isOut && isFinished;
-      var cls = 'elim-card' + (isScan ? ' scan' : (isWin ? ' win' : (isOut ? ' out' : '')));
+      var isOut = outIdx !== -1, isScan = elimScanPid === p.id, isHit = elimHitPid === p.id;
+      var isWin = !isOut && isFinished && !elimSpinning;
+      var cls = 'elim-card' + (isScan ? ' scan' : (isHit ? ' hit' : (isWin ? ' win' : (isOut ? ' out' : ''))));
       var badge = isScan
         ? '<span class="badge" style="color:#f97316;">&#127919; Прицел</span>'
+        : (isHit ? '<span class="badge" style="color:#ef4444;font-weight:800;">&#10005; Выбыл!</span>'
         : (isWin ? '<span class="badge" style="color:#eab308;">&#128081; Победитель</span>'
-        : (isOut ? '<span class="badge">#' + (outIdx + 1) + ' выбыл</span>' : '<span class="badge" style="color:var(--btn);">В игре</span>'));
+        : (isOut ? '<span class="badge">#' + (outIdx + 1) + ' выбыл</span>' : '<span class="badge" style="color:var(--btn);">В игре</span>')));
       return '<div class="' + cls + '" onclick="toggleElimPlayerManual(' + p.id + ')">' +
         '<div style="display:flex;align-items:flex-start;gap:6px;min-width:0;">' +
           '<span style="font-size:18px;flex-shrink:0;line-height:1.2;">' + (p.avatar || '🎲') + '</span>' +

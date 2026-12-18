@@ -905,6 +905,17 @@
     </div>
   </div>
 
+  <div id="sys-dialog-modal" class="modal" style="z-index:300;" onclick="if(event.target===this)closeSysDialog(false)">
+    <div class="modal-box" style="max-width:340px;text-align:center;padding:18px 16px;">
+      <div id="sd-title" style="font-size:17px;font-weight:800;margin-bottom:8px;"></div>
+      <div id="sd-msg" style="font-size:14px;line-height:1.42;color:var(--txt);margin-bottom:16px;white-space:pre-line;"></div>
+      <div style="display:flex;gap:8px;">
+        <button type="button" class="small" id="sd-cancel-btn" style="flex:1;padding:10px;font-size:14px;font-weight:600;" onclick="closeSysDialog(false)">Отмена</button>
+        <button type="button" class="primary" id="sd-ok-btn" style="flex:1;padding:10px;font-size:14px;" onclick="closeSysDialog(true)">ОК</button>
+      </div>
+    </div>
+  </div>
+
   <div id="tour-modal" class="tour-wrap">
     <div class="tour-card">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
@@ -941,42 +952,44 @@
 
   function showErr(msg) { var b = document.getElementById('err'); b.style.display = 'block'; b.textContent = msg; }
 
+  var _sysDialogResolve = null;
+
+  function closeSysDialog(res) {
+    var modal = document.getElementById('sys-dialog-modal');
+    if (modal) modal.classList.remove('open');
+    if (_sysDialogResolve) {
+      var fn = _sysDialogResolve;
+      _sysDialogResolve = null;
+      fn(Boolean(res));
+    }
+  }
+
   function tgAlert(msg, title) {
-    var sdk = window.Telegram && window.Telegram.WebApp;
-    var text = String(msg || '');
-    if (sdk && typeof sdk.showPopup === 'function' && (!sdk.isVersionAtLeast || sdk.isVersionAtLeast('6.2'))) {
-      try {
-        sdk.showPopup({ title: title || 'RBGW', message: text.slice(0, 256), buttons: [{ type: 'ok' }] });
-        return;
-      } catch (e) {}
-    }
-    if (sdk && typeof sdk.showAlert === 'function') {
-      try { sdk.showAlert(text); return; } catch (e) {}
-    }
-    alert(text);
+    var modal = document.getElementById('sys-dialog-modal');
+    if (!modal) { alert(String(msg || '')); return; }
+    if (_sysDialogResolve) { _sysDialogResolve(false); _sysDialogResolve = null; }
+    document.getElementById('sd-title').textContent = title || 'RBGW';
+    document.getElementById('sd-msg').textContent = String(msg || '');
+    document.getElementById('sd-cancel-btn').style.display = 'none';
+    var okBtn = document.getElementById('sd-ok-btn');
+    okBtn.style.background = '';
+    okBtn.textContent = 'ОК';
+    modal.classList.add('open');
   }
 
   function tgConfirm(msg, isDestructive, title) {
     return new Promise(function(resolve) {
-      var sdk = window.Telegram && window.Telegram.WebApp;
-      var text = String(msg || '');
-      if (sdk && typeof sdk.showPopup === 'function' && (!sdk.isVersionAtLeast || sdk.isVersionAtLeast('6.2'))) {
-        try {
-          var okBtn = isDestructive
-            ? { id: 'ok', type: 'destructive', text: 'Удалить' }
-            : { id: 'ok', type: 'default', text: 'Подтвердить' };
-          sdk.showPopup({
-            title: title || 'Подтверждение',
-            message: text.slice(0, 256),
-            buttons: [okBtn, { id: 'cancel', type: 'cancel' }]
-          }, function(btnId) { resolve(btnId === 'ok'); });
-          return;
-        } catch (e) {}
-      }
-      if (sdk && typeof sdk.showConfirm === 'function') {
-        try { sdk.showConfirm(text, function(ok) { resolve(Boolean(ok)); }); return; } catch (e) {}
-      }
-      resolve(confirm(text));
+      var modal = document.getElementById('sys-dialog-modal');
+      if (!modal) { resolve(confirm(String(msg || ''))); return; }
+      if (_sysDialogResolve) { _sysDialogResolve(false); }
+      _sysDialogResolve = resolve;
+      document.getElementById('sd-title').textContent = title || 'Подтверждение';
+      document.getElementById('sd-msg').textContent = String(msg || '');
+      document.getElementById('sd-cancel-btn').style.display = 'block';
+      var okBtn = document.getElementById('sd-ok-btn');
+      okBtn.style.background = isDestructive ? '#ef4444' : '';
+      okBtn.textContent = isDestructive ? 'Удалить' : 'Подтвердить';
+      modal.classList.add('open');
     });
   }
 

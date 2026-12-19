@@ -7018,7 +7018,20 @@
         unlockedTitles.push('💥 Разгромная победа (' + esc(cg.name) + ')');
       }
     });
-    var seasonCnt = achs.filter(function(a) { return a.player_id === p.id && a.achievement_code.startsWith('season_'); }).length;
+    var seasonRows = achs.filter(function(a) { return a.player_id === p.id && a.achievement_code.startsWith('season_'); })
+      .sort(function(a, b) { return b.achievement_code.localeCompare(a.achievement_code); });
+    var seasonLines = seasonRows.map(function(a) {
+      if (a.achievement_code.indexOf('season_custom_') === 0 || a.achievement_code.indexOf('season_year_') === 0) {
+        var cData = {};
+        try { cData = JSON.parse(a.meta || '{}'); } catch (e) {}
+        var cMap = SEASON_MAP[cData.style || 'winter'] || SEASON_MAP.winter;
+        return '└ ' + esc(cData.icon || cMap.icon) + ' ' + esc(cData.title || 'Особая награда');
+      }
+      var sType = a.achievement_code.split('_')[2] || 'winter';
+      var sTitle = (a.meta || '').split('|')[0] || 'Чемпион сезона';
+      var map = SEASON_MAP[sType] || SEASON_MAP.winter;
+      return '└ ' + map.icon + ' Чемпион сезона: ' + esc(sTitle);
+    });
 
     var lines = [
       '<b>' + esc(p.avatar || '🎲') + ' Карточка игрока: ' + esc(p.name) + '</b>',
@@ -7029,10 +7042,25 @@
       '❤️ Любимая игра: <b>' + esc(st.favText) + '</b>'
     ];
     if (st.crownText && st.crownText !== '—') lines.push('👑 Коронная игра: <b>' + esc(st.crownText) + '</b>');
-    lines.push('🏅 Достижений: <b>' + openedCount + ' из ' + (ACHS.length + shareCrushGames.length) + '</b>' + (seasonCnt > 0 ? (' (особых: ' + seasonCnt + ')') : ''));
+
+    lines.push('');
+    lines.push('🏅 <b>Достижения (' + openedCount + ' из ' + (ACHS.length + shareCrushGames.length) + '):</b>');
     if (unlockedTitles.length) {
+      unlockedTitles.forEach(function(tLine) { lines.push('└ ' + tLine); });
+    } else {
+      lines.push('└ Пока нет открытых достижений');
+    }
+
+    if (seasonLines.length) {
       lines.push('');
-      unlockedTitles.forEach(function(tLine) { lines.push('• ' + tLine); });
+      lines.push('✨ <b>Особые достижения (' + seasonLines.length + '):</b>');
+      seasonLines.forEach(function(sLine) { lines.push(sLine); });
+    }
+
+    var pTag = toTag(p.name);
+    if (pTag) {
+      lines.push('');
+      lines.push(pTag);
     }
 
     var btn = document.getElementById('m-share-btn');

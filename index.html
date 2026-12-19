@@ -391,7 +391,7 @@
   <div id="tab-add" class="tab active">
     <div class="tab-head"><div class="head-title-wrap"><span class="head-badge">&#9997;&#65039;</span><h2>Записать партию</h2></div></div>
     <div id="add-empty-card" class="card empty-state" style="display:none;">
-      <div class="empty-state-ic">&#127922;</div>
+      <div class="empty-state-ic">&#129513;</div>
       <div class="empty-state-title">В клубе пока нет настолок</div>
       <div class="hint" style="margin-bottom:12px;">Добавьте первую игру, чтобы записать партию и открыть рейтинг</div>
       <button type="button" class="primary" style="padding:11px;font-size:15px;" onclick="openGameWizard(null)">+ Добавить настольную игру</button>
@@ -530,7 +530,7 @@
       <button type="button" class="small filter-btn" id="hist-filter-btn" onclick="toggleFilterDrawer('hist')">&#127899;&#65039; Фильтры</button>
     </div>
     <div style="display:flex;gap:6px;margin-bottom:10px;">
-      <button type="button" class="small" id="btn-hist-list" onclick="setHistMode('list')" style="flex:1;padding:6px 4px;background:var(--btn);color:#fff;border-color:var(--btn);">&#128220; Список</button>
+      <button type="button" class="small" id="btn-hist-list" onclick="setHistMode('list')" style="flex:1;padding:6px 4px;background:var(--btn);color:#fff;border-color:var(--btn);">&#128203; Список</button>
       <button type="button" class="small" id="btn-hist-cal" onclick="setHistMode('cal')" style="flex:1;padding:6px 4px;">&#128197; Календарь</button>
       <button type="button" class="small" id="btn-hist-hall" onclick="setHistMode('hall')" style="flex:1;padding:6px 4px;">&#127963;&#65039; Зал побед</button>
     </div>
@@ -586,7 +586,7 @@
       <button type="button" class="small" id="players-manage-btn" onclick="openPlayersManageModal()">&#9881;&#65039; Управление</button>
     </div>
     <div style="display:flex;gap:6px;margin-bottom:10px;">
-      <button type="button" class="small" id="btn-club-players" onclick="setClubSubtab('players')" style="flex:1;background:var(--btn);color:#fff;border-color:var(--btn);">&#128101; Игроки</button>
+      <button type="button" class="small" id="btn-club-players" onclick="setClubSubtab('players')" style="flex:1;background:rgba(59,130,246,0.14);color:var(--btn);border-color:var(--btn);font-weight:700;">&#128101; Игроки</button>
       <button type="button" class="small" id="btn-club-games" onclick="setClubSubtab('games')" style="flex:1;">&#129513; Настолки</button>
     </div>
     <div id="club-sub-players">
@@ -682,7 +682,7 @@
   <div id="game-wizard-modal" class="modal" onclick="if(event.target===this)closeGameWizard()">
     <div class="modal-box">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
-        <h3 id="gw-head-title">&#127922; Новая игра</h3>
+        <h3 id="gw-head-title">&#129513; Новая игра</h3>
         <button type="button" class="small" onclick="closeGameWizard()">X</button>
       </div>
       <div id="gw-step-lbl" class="hint" style="margin-bottom:6px;font-weight:600;">Шаг 1 из 5</div>
@@ -1937,7 +1937,7 @@
     var bGm = document.getElementById('btn-club-games');
     var pBox = document.getElementById('club-sub-players');
     var gBox = document.getElementById('club-sub-games');
-    var activeStyle = 'flex:1;background:var(--btn);color:#fff;border-color:var(--btn);';
+    var activeStyle = 'flex:1;background:rgba(59,130,246,0.14);color:var(--btn);border-color:var(--btn);font-weight:700;';
     var normalStyle = 'flex:1;';
     if (bPl && bGm) {
       bPl.style.cssText = sub === 'players' ? activeStyle : normalStyle;
@@ -2426,7 +2426,7 @@
         hasChars: false,
         characters: []
       };
-      document.getElementById('gw-head-title').textContent = '🎲 Новая игра';
+      document.getElementById('gw-head-title').textContent = '🧩 Новая игра';
     }
     renderGameWizard();
     document.getElementById('game-wizard-modal').classList.add('open');
@@ -6624,7 +6624,7 @@
     var mType = m.game_mode || 'ffa';
     var hasScores = g && g.win_type === 'points' && mp.some(function(x) { return x.score != null; });
 
-    document.getElementById('vm-game').textContent = (g ? gameLabel(g) : '🎲 Партия');
+    document.getElementById('vm-game').textContent = (g ? gameLabel(g) : '🧩 Партия');
     var dStr = new Date(m.played_at).toLocaleString('ru-RU', { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' });
     var subParts = [esc(MODE_NAMES[mType] || MODE_NAMES.ffa)];
     if (mType !== 'coop') {
@@ -7124,8 +7124,8 @@
 
   var _cselTarget = null;
   var CSEL_TITLES = {
-    'match-game': '🎲 Выберите игру',
-    'em-game': '🎲 Выберите игру',
+    'match-game': '🧩 Выберите игру',
+    'em-game': '🧩 Выберите игру',
     'cd-game-sel': '🎭 Игра для раздачи',
     'table-points-game': '🧮 Игра для переноса очков',
     'filter-season': '📅 Период',
@@ -7517,7 +7517,7 @@
       sync();
     });
 
-    var DEFAULT_H3_ICONS = { 'edit-modal': '✏️', 'calc-modal': '🧮', 'view-game-modal': '🎲', 'game-stats-modal': '📊', 'view-match-modal': '🎲' };
+    var DEFAULT_H3_ICONS = { 'edit-modal': '✏️', 'calc-modal': '🧮', 'view-game-modal': '🧩', 'game-stats-modal': '📊', 'view-match-modal': '🧩' };
     document.querySelectorAll('.modal-box h3').forEach(function(h3) {
       if (h3.dataset.badged) return;
       h3.dataset.badged = '1';

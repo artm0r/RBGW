@@ -7531,15 +7531,23 @@
       wrap.appendChild(badge);
       wrap.appendChild(h3);
 
+      var _lastCleanTitle = '';
       var syncH3 = function() {
         var raw = String(h3.textContent || '').trim();
-        var m = raw.match(/^([\uD800-\uDBFF][\uDC00-\uDFFF](?:\uFE0F|\u200D[\uD800-\uDBFF][\uDC00-\uDFFF])*|[^\w\sа-яА-ЯёЁa-zA-Z0-9«"(])\s*(.+)$/);
-        if (m) {
-          badge.textContent = m[1];
-          if (h3.textContent !== m[2]) h3.textContent = m[2];
-        } else {
-          badge.textContent = fallbackIc;
+        if (!raw || raw === _lastCleanTitle) return;
+        var spIdx = raw.indexOf(' ');
+        if (spIdx > 0 && spIdx <= 6) {
+          var headPart = raw.slice(0, spIdx);
+          var restPart = raw.slice(spIdx + 1).trim();
+          var hasLetterOrDigit = /[а-яА-ЯёЁa-zA-Z0-9]/.test(headPart);
+          if (!hasLetterOrDigit && restPart) {
+            badge.textContent = headPart;
+            _lastCleanTitle = restPart;
+            h3.textContent = restPart;
+            return;
+          }
         }
+        badge.textContent = fallbackIc;
       };
       syncH3();
       new MutationObserver(syncH3).observe(h3, { childList: true, characterData: true, subtree: true });

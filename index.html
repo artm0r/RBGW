@@ -71,8 +71,15 @@
     .t-btn.spec { background: #a855f7; color: #fff; border-color: #a855f7; }
     .score-inp { width: 68px !important; padding: 6px 8px !important; margin-bottom: 0 !important; text-align: center; font-weight: 700; font-size: 14px !important; }
     .place-tag { min-width: 28px; text-align: center; font-weight: 700; font-size: 14px; }
-    .chip { display: inline-block; padding: 6px 10px; border-radius: 16px; border: 1px solid var(--brd); background: var(--bg); color: var(--txt); font-size: 13px; margin: 0 6px 6px 0; cursor: pointer; }
-    .chip.sel { background: var(--btn); color: #fff; border-color: var(--btn); }
+    .chips-flex { display: flex; flex-wrap: wrap; gap: 6px; }
+    .chip { display: inline-flex; align-items: center; gap: 5px; padding: 6px 11px; border-radius: 12px; border: 1.5px solid var(--brd); background: var(--bg); color: var(--txt); font-size: 13px; font-weight: 500; margin: 0; cursor: pointer; transition: all 0.14s ease; }
+    .chip.sel { background: rgba(59, 130, 246, 0.14); color: var(--btn); border-color: var(--btn); font-weight: 700; }
+    .chip.sel::before { content: '✓'; font-size: 11.5px; font-weight: 900; }
+    .chip.exp-chip { font-size: 12.5px; padding: 5px 10px; border-radius: 10px; }
+    .chip.exp-chip.sel { background: rgba(168, 85, 247, 0.14); color: #9333ea; border-color: #a855f7; }
+    @media (prefers-color-scheme: dark) { .chip.exp-chip.sel { color: #d8b4fe; } }
+    .seg-tab { flex: 1; padding: 7px 6px; border-radius: 10px; border: 1.5px solid var(--brd); background: var(--bg); color: var(--txt); font-size: 13px; font-weight: 500; cursor: pointer; transition: all 0.14s ease; white-space: nowrap; }
+    .seg-tab.active { background: rgba(59, 130, 246, 0.14); color: var(--btn); border-color: var(--btn); font-weight: 700; }
     .av-opt { display: inline-flex; align-items: center; justify-content: center; width: 38px; height: 38px; font-size: 20px; border-radius: 10px; border: 1px solid var(--brd); background: var(--sec); margin: 0 6px 6px 0; cursor: pointer; }
     .av-opt.sel { border: 2px solid var(--btn); background: var(--bg); }
     .nav { position: fixed; bottom: 0; left: 0; right: 0; background: rgba(244,244,245,0.84); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); display: flex; border-top: 1px solid var(--brd); padding: 8px 0 calc(8px + env(safe-area-inset-bottom, 0px)); z-index: 100; }
@@ -152,9 +159,9 @@
     .dice-row.tie { border-color: var(--btn); background: rgba(59, 130, 246, 0.1); }
     .dice-box { min-width: 42px; height: 36px; display: inline-flex; align-items: center; justify-content: center; background: var(--bg); border: 1.5px solid var(--brd); border-radius: 9px; font-weight: 800; font-size: 16px; font-variant-numeric: tabular-nums; }
     .dice-row.lead .dice-box { border-color: #eab308; color: #eab308; }
-    .mode-bar { display: flex; gap: 4px; margin-bottom: 10px; background: var(--bg); padding: 3px; border-radius: 10px; border: 1px solid var(--brd); }
-    .mode-pill { flex: 1; display: flex; align-items: center; justify-content: center; padding: 6px 4px; border-radius: 7px; border: none; background: transparent; color: var(--hint); font-size: 11px; font-weight: 600; white-space: nowrap; cursor: pointer; transition: all 0.15s; }
-    .mode-pill.active { background: var(--btn); color: #fff; box-shadow: 0 1px 3px rgba(0,0,0,0.18); }
+    .mode-bar { display: flex; gap: 6px; margin-bottom: 10px; }
+    .mode-pill { flex: 1; display: flex; align-items: center; justify-content: center; padding: 7px 6px; border-radius: 10px; border: 1.5px solid var(--brd); background: var(--bg); color: var(--txt); font-size: 12px; font-weight: 500; white-space: nowrap; cursor: pointer; transition: all 0.14s ease; }
+    .mode-pill.active { background: rgba(59, 130, 246, 0.14); color: var(--btn); border-color: var(--btn); font-weight: 700; }
     .tm-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
     .tm-tile { min-width: 0; background: var(--bg); border-radius: 12px; padding: 10px; border: 1.5px solid var(--brd); display: flex; flex-direction: column; justify-content: space-between; transition: all 0.15s; }
     .tm-tile.empty { opacity: 0.58; }
@@ -429,7 +436,7 @@
           <button type="button" class="small" onclick="tableClearAll()">Сброс</button>
         </div>
       </div>
-      <div id="table-p-chips"></div>
+      <div id="table-p-chips" class="chips-flex"></div>
     </div>
 
     <div class="card">
@@ -461,8 +468,8 @@
     <div class="card">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
         <div style="display:flex;gap:6px;">
-          <button type="button" class="small" id="btn-mode-sw" onclick="setClockMode('sw')" style="background:var(--btn);color:#fff;border-color:var(--btn);">Секундомер</button>
-          <button type="button" class="small" id="btn-mode-tm" onclick="setClockMode('tm')">Таймер</button>
+          <button type="button" class="seg-tab active" id="btn-mode-sw" style="padding:5px 10px;font-size:12.5px;" onclick="setClockMode('sw')">Секундомер</button>
+          <button type="button" class="seg-tab" id="btn-mode-tm" style="padding:5px 10px;font-size:12.5px;" onclick="setClockMode('tm')">Таймер</button>
         </div>
         <button type="button" class="small" onclick="resetClock()">Сброс</button>
       </div>
@@ -482,9 +489,9 @@
       <button type="button" class="small filter-btn" id="board-filter-btn" onclick="toggleFilterDrawer('board')">&#127899;&#65039; Фильтры</button>
     </div>
     <div style="display:flex;gap:6px;margin-bottom:10px;">
-      <button type="button" class="small" id="btn-board-rating" onclick="setBoardMode('rating')" style="flex:1;padding:6px 4px;background:var(--btn);color:#fff;border-color:var(--btn);">&#127942; Рейтинг</button>
-      <button type="button" class="small" id="btn-board-teams" onclick="setBoardMode('teams')" style="flex:1;padding:6px 4px;">&#9876;&#65039; Команды</button>
-      <button type="button" class="small" id="btn-board-coop" onclick="setBoardMode('coop')" style="flex:1;padding:6px 4px;">&#129309; Кооператив</button>
+      <button type="button" class="seg-tab active" id="btn-board-rating" onclick="setBoardMode('rating')">&#127942; Рейтинг</button>
+      <button type="button" class="seg-tab" id="btn-board-teams" onclick="setBoardMode('teams')">&#9876;&#65039; Команды</button>
+      <button type="button" class="seg-tab" id="btn-board-coop" onclick="setBoardMode('coop')">&#129309; Кооператив</button>
     </div>
     <div id="board-filter-drawer" class="filter-drawer">
       <select id="filter-season" onchange="renderBoard()">
@@ -510,12 +517,12 @@
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;gap:4px;flex-wrap:wrap;">
           <span class="hint">Состав:</span>
           <div style="display:flex;gap:4px;">
-            <button type="button" class="small" id="board-comp-strict" onclick="setCompMode('board','strict')" style="padding:4px 7px;font-size:11.5px;background:var(--btn);color:#fff;border-color:var(--btn);">Только они</button>
-            <button type="button" class="small" id="board-comp-any" onclick="setCompMode('board','any')" style="padding:4px 7px;font-size:11.5px;">И другие</button>
-            <button type="button" class="small" id="board-comp-winners" onclick="setCompMode('board','winners')" style="padding:4px 7px;font-size:11.5px;">&#127942; Победили</button>
+            <button type="button" class="seg-tab active" id="board-comp-strict" onclick="setCompMode('board','strict')" style="padding:4px 7px;font-size:11.5px;">Только они</button>
+            <button type="button" class="seg-tab" id="board-comp-any" onclick="setCompMode('board','any')" style="padding:4px 7px;font-size:11.5px;">И другие</button>
+            <button type="button" class="seg-tab" id="board-comp-winners" onclick="setCompMode('board','winners')" style="padding:4px 7px;font-size:11.5px;">&#127942; Победили</button>
           </div>
         </div>
-        <div id="board-p-chips"></div>
+        <div id="board-p-chips" class="chips-flex"></div>
       </div>
       <button type="button" class="small" style="width:100%;" onclick="clearBoardFilters()">Сбросить все фильтры</button>
       <div class="drawer-handle" onclick="toggleFilterDrawer('board')" title="Свернуть фильтры"></div>
@@ -530,9 +537,9 @@
       <button type="button" class="small filter-btn" id="hist-filter-btn" onclick="toggleFilterDrawer('hist')">&#127899;&#65039; Фильтры</button>
     </div>
     <div style="display:flex;gap:6px;margin-bottom:10px;">
-      <button type="button" class="small" id="btn-hist-list" onclick="setHistMode('list')" style="flex:1;padding:6px 4px;background:var(--btn);color:#fff;border-color:var(--btn);">&#128203; Список</button>
-      <button type="button" class="small" id="btn-hist-cal" onclick="setHistMode('cal')" style="flex:1;padding:6px 4px;">&#128197; Календарь</button>
-      <button type="button" class="small" id="btn-hist-hall" onclick="setHistMode('hall')" style="flex:1;padding:6px 4px;">&#127963;&#65039; Зал побед</button>
+      <button type="button" class="seg-tab active" id="btn-hist-list" onclick="setHistMode('list')">&#128203; Список</button>
+      <button type="button" class="seg-tab" id="btn-hist-cal" onclick="setHistMode('cal')">&#128197; Календарь</button>
+      <button type="button" class="seg-tab" id="btn-hist-hall" onclick="setHistMode('hall')">&#127963;&#65039; Зал побед</button>
     </div>
     <div id="hist-filter-drawer" class="filter-drawer">
       <select id="hist-diff" onchange="onFilterDiffChange('hist')">
@@ -554,12 +561,12 @@
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;gap:4px;flex-wrap:wrap;">
           <span class="hint">Состав:</span>
           <div style="display:flex;gap:4px;">
-            <button type="button" class="small" id="hist-comp-strict" onclick="setCompMode('hist','strict')" style="padding:4px 7px;font-size:11.5px;background:var(--btn);color:#fff;border-color:var(--btn);">Только они</button>
-            <button type="button" class="small" id="hist-comp-any" onclick="setCompMode('hist','any')" style="padding:4px 7px;font-size:11.5px;">И другие</button>
-            <button type="button" class="small" id="hist-comp-winners" onclick="setCompMode('hist','winners')" style="padding:4px 7px;font-size:11.5px;">&#127942; Победили</button>
+            <button type="button" class="seg-tab active" id="hist-comp-strict" onclick="setCompMode('hist','strict')" style="padding:4px 7px;font-size:11.5px;">Только они</button>
+            <button type="button" class="seg-tab" id="hist-comp-any" onclick="setCompMode('hist','any')" style="padding:4px 7px;font-size:11.5px;">И другие</button>
+            <button type="button" class="seg-tab" id="hist-comp-winners" onclick="setCompMode('hist','winners')" style="padding:4px 7px;font-size:11.5px;">&#127942; Победили</button>
           </div>
         </div>
-        <div id="hist-p-chips"></div>
+        <div id="hist-p-chips" class="chips-flex"></div>
       </div>
       <div class="inline" style="margin-bottom:6px;">
         <div style="flex:1;min-width:0;"><div class="hint" style="margin:0 0 3px 2px;">Дата от:</div><input id="hist-from" type="date" onchange="renderHist()" style="margin-bottom:0;"></div>
@@ -586,8 +593,8 @@
       <button type="button" class="small" id="players-manage-btn" onclick="openPlayersManageModal()">&#9881;&#65039; Управление</button>
     </div>
     <div style="display:flex;gap:6px;margin-bottom:10px;">
-      <button type="button" class="small" id="btn-club-players" onclick="setClubSubtab('players')" style="flex:1;background:rgba(59,130,246,0.14);color:var(--btn);border-color:var(--btn);font-weight:700;">&#128101; Игроки</button>
-      <button type="button" class="small" id="btn-club-games" onclick="setClubSubtab('games')" style="flex:1;">&#129513; Настолки</button>
+      <button type="button" class="seg-tab active" id="btn-club-players" onclick="setClubSubtab('players')">&#128101; Игроки</button>
+      <button type="button" class="seg-tab" id="btn-club-games" onclick="setClubSubtab('games')">&#129513; Настолки</button>
     </div>
     <div id="club-sub-players">
       <div id="players-list"></div>
@@ -849,8 +856,8 @@
       <div id="cd-main-box">
         <select id="cd-game-sel" onchange="onCharDealGameChange()" style="margin-bottom:8px;"></select>
         <div style="display:flex;gap:6px;margin-bottom:8px;">
-          <button type="button" class="small" id="cd-per-1" onclick="setCharDealPerPlayer(1)" style="flex:1;padding:6px;background:var(--btn);color:#fff;border-color:var(--btn);font-weight:600;">По 1 персу</button>
-          <button type="button" class="small" id="cd-per-2" onclick="setCharDealPerPlayer(2)" style="flex:1;padding:6px;">По 2 перса</button>
+          <button type="button" class="seg-tab active" id="cd-per-1" onclick="setCharDealPerPlayer(1)">По 1 персу</button>
+          <button type="button" class="seg-tab" id="cd-per-2" onclick="setCharDealPerPlayer(2)">По 2 перса</button>
         </div>
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
           <span id="cd-pool-hint" class="hint">Нажмите на персонажа, чтобы исключить:</span>
@@ -944,7 +951,7 @@
         <div style="font-size:13px;font-weight:600;margin:10px 0 6px;padding-top:10px;border-top:1px solid var(--brd);">&#128101; Составы клуба</div>
         <div id="roster-form-box">
           <input type="text" id="new-roster-name" placeholder="Название состава..." style="margin-bottom:6px;">
-          <div id="new-roster-chips" style="margin-bottom:6px;"></div>
+          <div id="new-roster-chips" class="chips-flex" style="margin-bottom:6px;"></div>
           <div style="display:flex;gap:6px;margin-bottom:8px;">
             <button type="button" class="small" id="save-roster-btn" style="flex:1;padding:8px;font-weight:600;" onclick="saveRosterForm()">+ Создать состав</button>
             <button type="button" class="small" id="cancel-roster-btn" style="display:none;padding:8px;" onclick="cancelEditRoster()">Отмена</button>
@@ -1937,12 +1944,8 @@
     var bGm = document.getElementById('btn-club-games');
     var pBox = document.getElementById('club-sub-players');
     var gBox = document.getElementById('club-sub-games');
-    var activeStyle = 'flex:1;background:rgba(59,130,246,0.14);color:var(--btn);border-color:var(--btn);font-weight:700;';
-    var normalStyle = 'flex:1;';
-    if (bPl && bGm) {
-      bPl.style.cssText = sub === 'players' ? activeStyle : normalStyle;
-      bGm.style.cssText = sub === 'games' ? activeStyle : normalStyle;
-    }
+    if (bPl) bPl.classList.toggle('active', sub === 'players');
+    if (bGm) bGm.classList.toggle('active', sub === 'games');
     if (pBox) pBox.style.display = sub === 'players' ? 'block' : 'none';
     if (gBox) gBox.style.display = sub === 'games' ? 'block' : 'none';
     updateClubHeaderBtn();
@@ -2927,9 +2930,8 @@
   function renderCharDealModal(isAnim) {
     var pool = getTableList(), g = games.find(function(x) { return String(x.id) === String(document.getElementById('cd-game-sel').value); });
     if (!g) return;
-    var act = 'flex:1;padding:6px;background:var(--btn);color:#fff;border-color:var(--btn);font-weight:600;', norm = 'flex:1;padding:6px;';
-    document.getElementById('cd-per-1').style.cssText = cdPerPlayer === 1 ? act : norm;
-    document.getElementById('cd-per-2').style.cssText = cdPerPlayer === 2 ? act : norm;
+    document.getElementById('cd-per-1').classList.toggle('active', cdPerPlayer === 1);
+    document.getElementById('cd-per-2').classList.toggle('active', cdPerPlayer === 2);
 
     var allChars = getGameCharacters(g), availCnt = allChars.filter(function(ch) { return !cdBanned.has(ch); }).length, need = pool.length * cdPerPlayer;
     document.getElementById('cd-pool-hint').textContent = 'Доступно: ' + availCnt + ' из ' + allChars.length;
@@ -3818,18 +3820,17 @@
     if (clockTimer) { clearInterval(clockTimer); clockTimer = null; }
     document.getElementById('clock-toggle').textContent = 'Старт';
   }
+
   function setClockMode(m) {
     stopClock(); clockMode = m;
     var bSw = document.getElementById('btn-mode-sw'), bTm = document.getElementById('btn-mode-tm'), pr = document.getElementById('tm-presets');
-    if (m === 'sw') {
-      bSw.style.cssText = 'background:var(--btn);color:#fff;border-color:var(--btn);';
-      bTm.style.cssText = ''; pr.style.display = 'none'; clockSec = 0;
-    } else {
-      bTm.style.cssText = 'background:var(--btn);color:#fff;border-color:var(--btn);';
-      bSw.style.cssText = ''; pr.style.display = 'flex'; clockSec = clockInitSec;
-    }
+    if (bSw) bSw.classList.toggle('active', m === 'sw');
+    if (bTm) bTm.classList.toggle('active', m === 'tm');
+    if (m === 'sw') { pr.style.display = 'none'; clockSec = 0; }
+    else { pr.style.display = 'flex'; clockSec = clockInitSec; }
     updateClockView();
   }
+
   function setTimerSec(sec) { stopClock(); clockInitSec = sec; clockSec = sec; updateClockView(); }
   function resetClock() { stopClock(); clockSec = clockMode === 'sw' ? 0 : clockInitSec; updateClockView(); }
   function toggleClock() {
@@ -4140,9 +4141,9 @@
       return;
     }
     expBox.style.display = 'block';
-    expBox.innerHTML = '<div>' + availExps.map(function(ex) {
+    expBox.innerHTML = '<div class="chips-flex">' + availExps.map(function(ex) {
         var isSel = st.expansions.indexOf(ex) !== -1;
-        return '<span class="chip' + (isSel ? ' sel' : '') + '" onclick="toggleCheckExpansion(\'' + boxId + '\', \'' + esc(ex).replace(/'/g, "\\'") + '\')">' + esc(ex) + '</span>';
+        return '<span class="chip exp-chip' + (isSel ? ' sel' : '') + '" onclick="toggleCheckExpansion(\'' + boxId + '\', \'' + esc(ex).replace(/'/g, "\\'") + '\')">' + esc(ex) + '</span>';
       }).join('') + '</div>';
   }
 
@@ -5512,11 +5513,9 @@
     var bCoop = document.getElementById('btn-board-coop');
     var sortBar = document.getElementById('board-sort-bar');
     var modeSel = document.getElementById('filter-mode');
-    var act = 'flex:1;padding:6px 4px;background:var(--btn);color:#fff;border-color:var(--btn);';
-    var norm = 'flex:1;padding:6px 4px;';
-    if (bRat) bRat.style.cssText = mode === 'rating' ? act : norm;
-    if (bTeams) bTeams.style.cssText = mode === 'teams' ? act : norm;
-    if (bCoop) bCoop.style.cssText = mode === 'coop' ? act : norm;
+    if (bRat) bRat.classList.toggle('active', mode === 'rating');
+    if (bTeams) bTeams.classList.toggle('active', mode === 'teams');
+    if (bCoop) bCoop.classList.toggle('active', mode === 'coop');
     if (sortBar) sortBar.style.display = mode === 'rating' ? 'flex' : 'none';
     if (modeSel) modeSel.style.display = mode === 'rating' ? 'block' : 'none';
     renderBoard();
@@ -5559,11 +5558,9 @@
     var bStrict = document.getElementById(scope + '-comp-strict');
     var bAny = document.getElementById(scope + '-comp-any');
     var bWin = document.getElementById(scope + '-comp-winners');
-    var activeStyle = 'padding:4px 7px;font-size:11.5px;background:var(--btn);color:#fff;border-color:var(--btn);';
-    var normalStyle = 'padding:4px 7px;font-size:11.5px;';
-    if (bStrict) bStrict.style.cssText = mode === 'strict' ? activeStyle : normalStyle;
-    if (bAny) bAny.style.cssText = mode === 'any' ? activeStyle : normalStyle;
-    if (bWin) bWin.style.cssText = mode === 'winners' ? activeStyle : normalStyle;
+    if (bStrict) bStrict.classList.toggle('active', mode === 'strict');
+    if (bAny) bAny.classList.toggle('active', mode === 'any');
+    if (bWin) bWin.classList.toggle('active', mode === 'winners');
     if (scope === 'board') renderBoard(); else renderHist();
   }
 
@@ -6171,10 +6168,9 @@
 
   function setHistMode(mode) {
     histMode = mode;
-    var act = 'flex:1;padding:6px 4px;background:var(--btn);color:#fff;border-color:var(--btn);', norm = 'flex:1;padding:6px 4px;';
     ['list', 'cal', 'hall'].forEach(function(k) {
       var b = document.getElementById('btn-hist-' + k), w = document.getElementById('hist-' + k + '-wrap');
-      if (b) b.style.cssText = mode === k ? act : norm;
+      if (b) b.classList.toggle('active', mode === k);
       if (w) w.style.display = mode === k ? 'block' : 'none';
     });
     if (mode === 'cal') calAutoPositioned = false;
@@ -6880,7 +6876,7 @@
       var delBtn = canDelete ? '<button type="button" class="small" style="color:red;" onclick="deletePlayer(' + p.id + ')">&#128465;</button>' : '';
       var seasonStr = seasonCount > 0 ? ' &bull; &#127942; Сезонов: ' + seasonCount : '';
       var rowStyle = isMe
-        ? 'cursor:pointer;border:1.5px solid var(--btn);background:rgba(59,130,246,0.08);'
+        ? 'cursor:pointer;border:1.5px solid #eab308;background:linear-gradient(135deg, rgba(234,179,8,0.14) 0%, rgba(234,179,8,0.05) 100%);'
         : 'cursor:pointer;';
 
       return '<div class="row" style="' + rowStyle + '" onclick="openModal(' + p.id + ')">' +

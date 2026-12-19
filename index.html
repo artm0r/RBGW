@@ -6918,11 +6918,9 @@
       if (lvl > 0) openedCount++;
     });
     var seasonCnt = achs.filter(function(a) { return a.player_id === p.id && a.achievement_code.startsWith('season_'); }).length;
-    var roleTxt = p.role === 'owner' ? '💎 Владелец клуба' : (p.role === 'admin' ? '🛡️ Администратор' : '🎲 Участник клуба');
 
     var lines = [
       '<b>' + esc(p.avatar || '🎲') + ' Карточка игрока: ' + esc(p.name) + '</b>',
-      '<i>' + roleTxt + '</i>',
       '',
       '🏆 Побед: <b>' + st.wins + ' из ' + st.played + '</b> (' + st.wr + '%)',
       '⭐ Рейтинг: <b>' + pluralPts(st.pts) + '</b>',

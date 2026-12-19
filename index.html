@@ -1192,12 +1192,20 @@
       if (!u) { try { u = JSON.parse(inner.get('user')); } catch (e) {} }
       if (!room) room = inner.get('start_param');
     }
-    var openBoard = false;
-    if (room && String(room).endsWith('_table')) {
-      room = String(room).slice(0, -6);
+    var openBoard = false, openClub = false, openProfId = null;
+    var rStr = String(room || '');
+    if (rStr.endsWith('_table')) {
+      room = rStr.slice(0, -6);
       openBoard = true;
+    } else if (rStr.endsWith('_club')) {
+      room = rStr.slice(0, -5);
+      openClub = true;
+    } else if (rStr.indexOf('_prof_') !== -1) {
+      var pIdx = rStr.indexOf('_prof_');
+      openProfId = Number(rStr.slice(pIdx + 6)) || null;
+      room = rStr.slice(0, pIdx);
     }
-    return { user: u, chatId: room || 'default_room', openBoard: openBoard };
+    return { user: u, chatId: room || 'default_room', openBoard: openBoard, openClub: openClub, openProfId: openProfId };
   }
 
   var tg = getTgInfo(), chatId = tg.chatId; var userJwt = '';
@@ -1429,6 +1437,12 @@
   async function finishInit() {
     await reload();
     if (tg.openBoard) goTab('leaderboard');
+    else if (tg.openClub) goTab('players');
+    else if (tg.openProfId) {
+      goTab('players');
+      openModal(tg.openProfId);
+      switchPlayerTab('season');
+    }
     checkAchs(true);
     var tourSeen = false;
     try { tourSeen = localStorage.getItem('rbgw_tour_v1') === '1'; } catch (e) {}

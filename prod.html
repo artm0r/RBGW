@@ -5118,7 +5118,7 @@
       var m = pm.at(j), mpAll = parts.filter(function(x) { return x.match_id === m.id; });
       var nLow = String(m.notes || '').toLowerCase();
       if (nLow.indexOf('без правил') !== -1 || nLow.indexOf('не открывали правил') !== -1 || nLow.indexOf('без книги правил') !== -1) noRules = true;
-      var dayKey = new Date(new Date(m.played_at).getTime() + 3 * 3600000).toISOString().slice(0, 10);
+      var dayKey = new Date(new Date(m.played_at).getTime() - 1 * 3600000).toISOString().slice(0, 10);
       dayCounts[dayKey] = (dayCounts[dayKey] || 0) + 1;
       if (dayCounts[dayKey] >= 3) marathon = true;
       allGamePlays[m.game_id] = (allGamePlays[m.game_id] || 0) + 1;

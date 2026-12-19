@@ -1137,8 +1137,16 @@
     });
   }
 
+  var SMALL_CAPS_MAP = { 'ᴀ':'a','ʙ':'b','ᴄ':'c','ᴅ':'d','ᴇ':'e','ꜰ':'f','ɢ':'g','ʜ':'h','ɪ':'i','ᴊ':'j','ᴋ':'k','ʟ':'l','ᴍ':'m','ɴ':'n','ᴏ':'o','ᴘ':'p','ǫ':'q','ʀ':'r','ꜱ':'s','ᴛ':'t','ᴜ':'u','ᴠ':'v','ᴡ':'w','ʏ':'y','ᴢ':'z','ғ':'f' };
+  function normalizeFancyText(str) {
+    var s = String(str == null ? '' : str).replace(/./g, function(ch) { return SMALL_CAPS_MAP[ch] || ch; });
+    s = s.replace(/й/g, '\uE001').replace(/Й/g, '\uE002').replace(/ё/g, '\uE003').replace(/Ё/g, '\uE004');
+    s = s.normalize('NFKD').replace(/[\u0300-\u036f]/g, '');
+    return s.replace(/\uE001/g, 'й').replace(/\uE002/g, 'Й').replace(/\uE003/g, 'ё').replace(/\uE004/g, 'Ё');
+  }
+
   function esc(s) {
-    return String(s == null ? '' : s)
+    return normalizeFancyText(s)
       .replace(/&/g, '&amp;')
       .replace(/</g, '&lt;')
       .replace(/>/g, '&gt;')
@@ -2361,7 +2369,9 @@
     specCond: '',
     expansions: [],
     hasChars: false,
-    characters: []
+    characters: [],
+    hasCrush: false,
+    crushDiff: 20
   };
 
   function getWizSteps() {
@@ -2407,7 +2417,9 @@
         specCond: g.special_cond || '',
         expansions: getGameExpansions(g).slice(),
         hasChars: Boolean(g.has_characters),
-        characters: getGameCharacters(g).slice()
+        characters: getGameCharacters(g).slice(),
+        hasCrush: Number(g.crush_diff) > 0,
+        crushDiff: Number(g.crush_diff) > 0 ? Number(g.crush_diff) : 20
       };
       document.getElementById('gw-head-title').textContent = '✏️ Редактировать игру';
     } else {
@@ -2427,7 +2439,9 @@
         specCond: '',
         expansions: [],
         hasChars: false,
-        characters: []
+        characters: [],
+        hasCrush: false,
+        crushDiff: 20
       };
       document.getElementById('gw-head-title').textContent = '🧩 Новая игра';
     }
@@ -2610,14 +2624,31 @@
             '</div>';
           }).join('')
         : '<div class="hint" style="margin-bottom:8px;">Список пока пуст — новых персонажей можно будет добавлять прямо при записи партии.</div>';
+      var allModesChk = [gwState.primaryMode].concat(gwState.extraModes);
+      var canCrush = !(allModesChk.length === 1 && allModesChk[0] === 'coop') && gwState.winType === 'points';
+      var crushHtml = canCrush ? (
+        '<div style="margin-top:12px;padding-top:12px;border-top:1px solid var(--brd);">' +
+          '<div class="wiz-opt' + (gwState.hasCrush ? ' sel' : '') + '" style="margin-bottom:' + (gwState.hasCrush ? '8px' : '0') + ';" onclick="gwState.hasCrush=!gwState.hasCrush;renderGameWizard()">' +
+            '<div><div class="wiz-opt-title">' + (gwState.hasCrush ? '💥 Разгромная победа: Включена' : '💥 Разгромная победа') + '</div>' +
+            '<div class="wiz-opt-desc">Секретное достижение клуба за победу с крупным отрывом от 2-го места</div></div>' +
+          '</div>' +
+          (gwState.hasCrush ? (
+            '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;background:var(--sec);padding:8px 12px;border-radius:10px;">' +
+              '<span style="font-size:13px;font-weight:600;">Минимальный отрыв (очков):</span>' +
+              '<input type="text" inputmode="numeric" value="' + esc(gwState.crushDiff) + '" oninput="this.value=this.value.replace(/[^0-9]/g,\'\');gwState.crushDiff=Number(this.value)||0;" style="width:78px;margin:0;padding:6px 8px;text-align:center;font-weight:800;">' +
+            '</div>'
+          ) : '') +
+        '</div>'
+      ) : '';
       body.innerHTML = '<div style="font-weight:700;font-size:15px;margin-bottom:8px;">Асимметричные персонажи / роли</div>' +
         '<div class="wiz-opt' + (gwState.hasChars ? ' sel' : '') + '" onclick="gwState.hasChars=!gwState.hasChars;renderGameWizard()">' +
           '<div><div class="wiz-opt-title">' + (gwState.hasChars ? '🎭 Персонажи включены' : '🎭 В игре есть персонажи / роли') + '</div>' +
           '<div class="wiz-opt-desc">Учёт героев, фракций или пришельцев с отдельным рейтингом побед</div></div>' +
         '</div>' +
-        (gwState.hasChars ? ('<div style="max-height:135px;overflow-y:auto;margin-top:8px;">' + cRows + '</div>' +
-        '<button type="button" class="small" style="width:100%;padding:8px;font-weight:600;color:var(--btn);" onclick="wizAddCharacter()">+ Добавить персонажа</button>') : '');
-      tip.innerHTML = '&#128161; Не обязательно вписывать всех сразу: новых персонажей можно создавать в 1 клик прямо во время записи партии.';
+        (gwState.hasChars ? ('<div style="max-height:115px;overflow-y:auto;margin-top:8px;">' + cRows + '</div>' +
+        '<button type="button" class="small" style="width:100%;padding:8px;font-weight:600;color:var(--btn);" onclick="wizAddCharacter()">+ Добавить персонажа</button>') : '') +
+        crushHtml;
+      tip.innerHTML = '&#128161; Разгромная победа появится в профилях игроков клуба, как только хотя бы один участник выполнит её условие.';
     }
   }
 
@@ -2705,6 +2736,7 @@
         });
         cleanChars.sort(function(a, b) { return a.localeCompare(b, 'ru'); });
       }
+      var canCrushSave = !onlyCoop && finalWinType === 'points' && gwState.hasCrush && Number(gwState.crushDiff) > 0;
       var payload = {
         name: gwState.name.trim(),
         icon: gwState.icon || '🎲',
@@ -2716,7 +2748,8 @@
         special_cond: finalSpec,
         expansions: cleanExps,
         has_characters: Boolean(gwState.hasChars),
-        characters: cleanChars
+        characters: cleanChars,
+        crush_diff: canCrushSave ? Number(gwState.crushDiff) : null
       };
       if (gwState.editId) {
         var oldGameObj = games.find(function(x) { return x.id === gwState.editId; });
@@ -3996,7 +4029,7 @@
     
     if (!isMe && !isStaff()) return; 
 
-    var nm = document.getElementById('edit-p-name').value.trim();
+    var nm = normalizeFancyText(document.getElementById('edit-p-name').value).trim();
     if (!nm) return;
     
     var upd = { name: nm, avatar: editingAvatar };
@@ -5072,6 +5105,7 @@
     var duoWins = {}, maxDuoWins = 0;
     var gameWins = {}, allGamePlays = {}, compGamePlays = {}, monoGameId = null, dayCounts = {};
     var diffWins = { easy: 0, medium: 0, hard: 0 };
+    var crushGames = {};
     for (var j = 0; j < pm.length; j++) {
       var m = pm.at(j), mpAll = parts.filter(function(x) { return x.match_id === m.id; });
       var nLow = String(m.notes || '').toLowerCase();
@@ -5105,6 +5139,16 @@
         pts += (DIFF_POINTS[df] || 2);
         gameWins[m.game_id] = (gameWins[m.game_id] || 0) + 1;
         if (gameWins[m.game_id] >= 10 && !monoGameId) monoGameId = m.game_id;
+        if (mGame && mGame.win_type === 'points' && Number(mGame.crush_diff) > 0 && !me.is_special && me.score != null) {
+          var secondScores = mpAll.filter(function(x) { return !x.is_winner && x.score != null && !isNaN(Number(x.score)); }).map(function(x) { return Number(x.score); });
+          if (secondScores.length > 0) {
+            var runnerUp = Math.max.apply(null, secondScores);
+            var margin = Number(me.score) - runnerUp;
+            if (margin >= Number(mGame.crush_diff)) {
+              if (!crushGames[m.game_id] || margin > crushGames[m.game_id]) crushGames[m.game_id] = margin;
+            }
+          }
+        }
         if (gMode === 'teams') {
           teamWins++;
           var myTeam = me.team || 1;
@@ -5139,6 +5183,7 @@
     var favGame = favId ? games.find(function(g) { return g.id === favId; }) : null;
     var crownGame = crownId ? games.find(function(g) { return g.id === crownId; }) : null;
     return {
+      crushGames: crushGames,
       played: compPlayed, wins: wins, pts: pts, wr: compPlayed ? Math.round((wins / compPlayed) * 100) : 0,
       favText: favGame ? (favGame.name + ' (' + pluralGames(favCnt) + ')') : '—',
       crownText: crownGame ? (crownGame.name + ' (' + crownWr + '%)') : '—',
@@ -5201,14 +5246,33 @@
           } catch (e) {}
         }
       }
+      for (var gi = 0; gi < games.length; gi++) {
+        var cg = games[gi];
+        var cCode = 'crush_' + cg.id;
+        var myMargin = (Number(cg.crush_diff) > 0 && st.crushGames && st.crushGames[cg.id]) ? st.crushGames[cg.id] : 0;
+        var cEx = achs.find(function(x) { return x.player_id === p.id && x.achievement_code === cCode; });
+        if (myMargin <= 0) {
+          if (cEx) {
+            try { await api('player_achievements?id=eq.' + cEx.id, 'DELETE'); achs = achs.filter(function(x) { return x.id !== cEx.id; }); changed = true; } catch (e) {}
+          }
+        } else if (!cEx) {
+          try {
+            var cIns = await api('player_achievements', 'POST', [{ player_id: p.id, achievement_code: cCode, meta: String(myMargin) }]);
+            if (cIns && cIns.length) achs.push(cIns[0]);
+            changed = true;
+            if (!silent) res.push({ player: p, title: 'Разгромная победа (' + cg.name + ')', icon: '💥' });
+          } catch (e) {}
+        } else if (Number(cEx.meta || 0) !== myMargin) {
+          try { await api('player_achievements?id=eq.' + cEx.id, 'PATCH', { meta: String(myMargin) }); cEx.meta = String(myMargin); } catch (e) {}
+        }
+      }
     }
     if (changed) renderPlayersTab();
     return res;
   }
 
   function toTag(str) {
-    var map = { 'ᴀ':'a','ʙ':'b','ᴄ':'c','ᴅ':'d','ᴇ':'e','ꜰ':'f','ɢ':'g','ʜ':'h','ɪ':'i','ᴊ':'j','ᴋ':'k','ʟ':'l','ᴍ':'m','ɴ':'n','ᴏ':'o','ᴘ':'p','ǫ':'q','ʀ':'r','ꜱ':'s','ᴛ':'t','ᴜ':'u','ᴠ':'v','ᴡ':'w','ʏ':'y','ᴢ':'z' };
-    var norm = String(str || '').normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/./g, function(ch) { return map[ch] || ch; });
+    var norm = normalizeFancyText(str);
     var clean = norm.trim().replace(/[^a-zA-Zа-яА-ЯёЁ0-9]+/g, '_').replace(/^_+|_+$/g, '');
     return clean ? '#' + clean : '';
   }
@@ -6867,6 +6931,13 @@
         }
         if (lvl > 0) opened++;
       });
+      var clubCrushGames = games.filter(function(cg) {
+        return Number(cg.crush_diff) > 0 && achs.some(function(x) { return x.achievement_code === 'crush_' + cg.id; });
+      });
+      clubCrushGames.forEach(function(cg) {
+        if (st.crushGames && st.crushGames[cg.id]) opened++;
+      });
+      var totalAchsCount = ACHS.length + clubCrushGames.length;
 
       var isMe = me && me.id === p.id;
       var canEdit = isOwner() || isMe || (staff && p.role === 'user');
@@ -6883,7 +6954,7 @@
         '<div style="display:flex;align-items:center;gap:8px;">' +
           '<span style="font-size:20px;">' + (p.avatar || '🎲') + '</span>' +
           '<div><div style="font-weight:600;">' + esc(p.name) + roleBadge(p.role) + '</div>' +
-          '<div class="hint">Достижений: ' + opened + '/' + ACHS.length + seasonStr + '</div></div>' +
+          '<div class="hint">Достижений: ' + opened + '/' + totalAchsCount + seasonStr + '</div></div>' +
         '</div>' +
         '<div style="display:flex;gap:6px;" onclick="event.stopPropagation()">' + editBtn + delBtn + '</div>' +
       '</div>';
@@ -6913,6 +6984,10 @@
       if (a.code === 'sniper' && st.wins >= 10 && achs.some(function(x) { return x.player_id === p.id && x.achievement_code === 'sniper'; })) lvl = 1;
       if (lvl > 0) openedCount++;
     });
+    var shareCrushGames = games.filter(function(cg) {
+      return Number(cg.crush_diff) > 0 && achs.some(function(x) { return x.achievement_code === 'crush_' + cg.id; });
+    });
+    shareCrushGames.forEach(function(cg) { if (st.crushGames && st.crushGames[cg.id]) openedCount++; });
     var seasonCnt = achs.filter(function(a) { return a.player_id === p.id && a.achievement_code.startsWith('season_'); }).length;
 
     var lines = [
@@ -6924,7 +6999,7 @@
       '❤️ Любимая игра: <b>' + esc(st.favText) + '</b>'
     ];
     if (st.crownText && st.crownText !== '—') lines.push('👑 Коронная игра: <b>' + esc(st.crownText) + '</b>');
-    lines.push('🏅 Достижений: <b>' + openedCount + ' из ' + ACHS.length + '</b>' + (seasonCnt > 0 ? (' (особых: ' + seasonCnt + ')') : ''));
+    lines.push('🏅 Достижений: <b>' + openedCount + ' из ' + (ACHS.length + shareCrushGames.length) + '</b>' + (seasonCnt > 0 ? (' (особых: ' + seasonCnt + ')') : ''));
 
     var btn = document.getElementById('m-share-btn');
     if (btn) { btn.disabled = true; btn.textContent = 'Отправка...'; }
@@ -7018,8 +7093,24 @@
           progHtml +
         '</div></div>';
     });
+    var clubCrushList = games.filter(function(cg) {
+      return Number(cg.crush_diff) > 0 && achs.some(function(x) { return x.achievement_code === 'crush_' + cg.id; });
+    });
+    clubCrushList.forEach(function(cg) {
+      var myM = (st.crushGames && st.crushGames[cg.id]) ? st.crushGames[cg.id] : 0;
+      var isUnl = myM > 0;
+      if (isUnl) openedCount++;
+      var cTitle = 'Разгромная победа (' + esc(cg.name) + ')';
+      var cDesc = 'Победить в игре «' + esc(cg.name) + '» с отрывом от 2-го места от ' + pluralPts(cg.crush_diff) + ' (ваш рекорд: +' + pluralPts(myM) + ')';
+      html += '<div class="ach ' + (isUnl ? 'ok' : '') + '">' +
+        '<div style="font-size:24px;">' + (isUnl ? '&#128165;' : '&#128274;') + '</div>' +
+        '<div>' +
+          '<div style="font-weight:600;font-size:14px;">' + (isUnl ? cTitle : 'Секретное достижение') + '</div>' +
+          '<div style="font-size:12px;color:var(--hint);">' + (isUnl ? cDesc : 'Информация скрыта до получения') + '</div>' +
+        '</div></div>';
+    });
     document.getElementById('m-achs').innerHTML = html;
-    document.getElementById('m-stats').textContent = 'Открыто достижений: ' + openedCount + ' из ' + ACHS.length;
+    document.getElementById('m-stats').textContent = 'Открыто достижений: ' + openedCount + ' из ' + (ACHS.length + clubCrushList.length);
 
     var seasonAchs = achs.filter(function(a) { return a.player_id === pid && a.achievement_code.startsWith('season_'); });
     var sHtml = '';

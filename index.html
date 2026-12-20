@@ -6984,6 +6984,8 @@
 
   async function delMatch(id) {
     if (!isStaff() || !(await tgConfirm('Удалить эту партию?', true))) return;
+    var targetMatch = matches.find(function(m) { return m.id === id; });
+    var tgMsgId = targetMatch ? targetMatch.tg_message_id : null;
     await api('matches?id=eq.' + id, 'DELETE');
     matches = matches.filter(function(m) { return m.id !== id; });
     parts = parts.filter(function(mp) { return mp.match_id !== id; });
@@ -6992,6 +6994,13 @@
     renderPlayersTab();
     renderGamesList();
     checkAchs(true);
+    if (tgMsgId && String(chatId).indexOf('-') === 0) {
+      fetch(SUPABASE_URL.trim() + '/functions/v1/tg-proxy', {
+        method: 'POST',
+        headers: { 'apikey': SUPABASE_KEY.trim(), 'Authorization': 'Bearer ' + SUPABASE_KEY.trim(), 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'deleteMessage', chat_id: chatId, message_id: tgMsgId, initData: getInitData() })
+      }).catch(function() {});
+    }
   }
 
   function renderPlayersTab() {

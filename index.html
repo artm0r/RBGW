@@ -13,7 +13,7 @@
     })();
   </script>
   <link rel="preload" as="image" href="https://raw.githubusercontent.com/artm0r/RBGW/refs/heads/main/logomin.png">
-  <script src="https://telegram.org"></script>
+  <script>document.write('<scr' + 'ipt src="https://telegram.' + 'org/js/telegram-web-app.js"></scr' + 'ipt>');</script>
   <style>
     :root { --bg: #ffffff; --sec: #f4f4f5; --txt: #18181b; --hint: #71717a; --btn: #2563eb; --brd: rgba(128,128,128,0.2); }
     @media (prefers-color-scheme: dark) { :root { --bg: #18181b; --sec: #27272a; --txt: #f4f4f5; --hint: #a1a1aa; --btn: #3b82f6; } }
@@ -5443,13 +5443,6 @@
     var tags = [];
     if (g && toTag(g.name)) tags.push(toTag(g.name));
     winList.forEach(function(p) { var t = toTag(p.name); if (t) tags.push(t); });
-    if (tags.length) txt += '\n\n' + tags.join(' ');
-    try {
-      var res = await fetch(SUPABASE_URL.trim() + '/functions/v1/tg-proxy', {
-        method: 'POST',
-        headers: { 'apikey': SUPABASE_KEY.trim(), 'Authorization': 'Bearer ' + SUPABASE_KEY.trim(), 'Content-Type': 'application/json' },
-        body: JSON.stringify({ action: 'sendMessage', chat_id: chatId, text: txt, initData: getInitData(), with_table_btn: true })
-      });
     if (tags.length) txt += '\n\n' + tags.join(' ');
     return txt;
   }

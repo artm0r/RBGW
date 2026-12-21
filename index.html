@@ -7303,11 +7303,14 @@
           var cData = {};
           try { cData = JSON.parse(a.meta || '{}'); } catch (e) {}
           var cMap = SEASON_MAP[cData.style || 'summer'] || SEASON_MAP.summer;
+          var cDate = fmtAchDate(a);
+          var cDateHtml = cDate ? ('<div class="ach-date">Получено: ' + esc(cDate) + '</div>') : '';
           sHtml += '<div class="ach-season ' + cMap.cls + '">' +
             '<div style="font-size:28px;">' + esc(cData.icon || cMap.icon) + '</div>' +
             '<div>' +
               '<div class="title">' + esc(cData.title || 'Особая награда') + '</div>' +
               '<div class="sub">' + esc(cData.desc || '') + '</div>' +
+              cDateHtml +
             '</div>' +
           '</div>';
           return;

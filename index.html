@@ -375,11 +375,12 @@
 
   <div id="invite-result" class="card" style="display:none;border:1px solid var(--btn);">
     <b>&#9989; Готовая ссылка для вашего чата:</b>
-    <p class="hint" style="margin:4px 0 8px;">Отправьте её в групповой чат и закрепите — по ней все будут попадать в вашу общую таблицу:</p>
+    <p class="hint" style="margin:4px 0 8px;">Отправьте приглашение в групповой чат и закрепите его — по кнопке ниже все участники попадут в общую комнату:</p>
     <input type="text" id="generated-link" readonly style="font-size:13px;font-weight:600;">
+    <button type="button" class="primary" id="send-invite-chat-btn" style="padding:10px;font-size:14.5px;margin-bottom:8px;" onclick="sendInviteToGroupChat()">&#128232; Отправить ссылку в чат</button>
     <div style="display:flex;gap:8px;">
-      <button type="button" class="small" style="flex:1;" onclick="copyInviteLink()">&#128203; Скопировать</button>
-      <button type="button" class="primary" style="flex:1;padding:8px;font-size:14px;" onclick="openDetectedRoom()">Открыть &rarr;</button>
+      <button type="button" class="small" style="flex:1;padding:8px;" onclick="copyInviteLink()">&#128203; Скопировать</button>
+      <button type="button" class="small" style="flex:1;padding:8px;font-weight:600;color:var(--btn);border-color:var(--btn);" onclick="openDetectedRoom()">Открыть &rarr;</button>
     </div>
   </div>
 </div>
@@ -1393,6 +1394,55 @@
     inp.select(); inp.setSelectionRange(0, 999);
     navigator.clipboard.writeText(inp.value);
     tgAlert('Ссылка скопирована! Отправьте её в ваш групповой чат.');
+  }
+
+  async function sendInviteToGroupChat() {
+    var targetCid = document.getElementById('manual-chat-id').value.trim();
+    if (!targetCid || targetCid.indexOf('-') !== 0) return tgAlert('Укажите корректный ID группового чата!');
+    var btn = document.getElementById('send-invite-chat-btn');
+    if (btn) { btn.disabled = true; btn.textContent = 'Отправка в чат...'; }
+    var welcomeMsg =
+      '<b>🎲🏆 Добро пожаловать в трекер настольных игр RBGW!</b>\n\n' +
+      'Этот чат теперь привязан к общей игровой комнате нашего клуба. Здесь мы будем:\n' +
+      '• Записывать сыгранные партии и вести статистику\n' +
+      '• Следить за турнирной таблицей и винрейтом\n' +
+      '• Открывать секретные достижения и собирать трофеи\n\n' +
+      '👇 <b>Нажмите на кнопку ниже, чтобы открыть комнату клуба</b> (и закрепите это сообщение в чате, чтобы оно всегда было под рукой):';
+    try {
+      var res = await fetch(SUPABASE_URL.trim() + '/functions/v1/tg-proxy', {
+        method: 'POST',
+        headers: { 'apikey': SUPABASE_KEY.trim(), 'Authorization': 'Bearer ' + SUPABASE_KEY.trim(), 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'sendMessage',
+          chat_id: targetCid,
+          text: welcomeMsg,
+          initData: getInitData(),
+          with_table_btn: true,
+          btn_text: '🎲 Открыть RBGW'
+        })
+      });
+      var data = await res.json();
+      if (!data.ok) throw new Error(data.description || 'Не удалось отправить сообщение');
+      var sdk = window.Telegram && window.Telegram.WebApp;
+      if (sdk && sdk.HapticFeedback) sdk.HapticFeedback.notificationOccurred('success');
+      if (btn) {
+        btn.style.background = '#22c55e';
+        btn.textContent = '✅ Отправлено в чат';
+      }
+      setTimeout(function() {
+        if (btn) {
+          btn.disabled = false;
+          btn.style.background = '';
+          btn.innerHTML = '&#128232; Отправить ссылку в чат';
+        }
+      }, 10000);
+    } catch (e) {
+      if (btn) {
+        btn.disabled = false;
+        btn.innerHTML = '&#128232; Отправить ссылку в чат';
+      }
+      tgAlert('Ошибка отправки в чат: ' + e.message);
+    }
   }
 
   function openDetectedRoom() {

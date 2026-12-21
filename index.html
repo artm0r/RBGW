@@ -1429,18 +1429,6 @@
       });
       var data = await res.json();
       if (!data.ok) throw new Error(data.description || 'Не удалось отправить сообщение');
-      if (data.result && data.result.message_id) {
-        fetch(SUPABASE_URL.trim() + '/functions/v1/tg-proxy', {
-          method: 'POST',
-          headers: { 'apikey': SUPABASE_KEY.trim(), 'Authorization': 'Bearer ' + SUPABASE_KEY.trim(), 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            action: 'pinMessage',
-            chat_id: targetCid,
-            message_id: data.result.message_id,
-            initData: getInitData()
-          })
-        }).catch(function() {});
-      }
       var sdk = window.Telegram && window.Telegram.WebApp;
       if (sdk && sdk.HapticFeedback) sdk.HapticFeedback.notificationOccurred('success');
       if (btn) {

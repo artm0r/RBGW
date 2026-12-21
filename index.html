@@ -5065,16 +5065,7 @@
           else break;
         }
       }
-      var hasLoseStreak = coopLoseStreak >= 5;
-      var bypassKey = g ? ('rbgw_coop_bypass_' + chatId + '_' + g.id) : '';
-      if (!hasLoseStreak && bypassKey) {
-        try { localStorage.removeItem(bypassKey); } catch (e) {}
-      }
-      var isBypassed = Boolean(st.coopCurseBypass);
-      if (!isBypassed && bypassKey) {
-        try { isBypassed = localStorage.getItem(bypassKey) === '1'; } catch (e) {}
-      }
-      var hideWinBtn = hasLoseStreak && !isBypassed;
+      var hideWinBtn = coopLoseStreak >= 5 && !st.coopCurseBypass;
       if (hideWinBtn) st.coopWin = false;
 
       var coopHost = teamsCard || box;
@@ -5104,22 +5095,17 @@
       coopRow.appendChild(btnLose);
       coopHost.appendChild(coopRow);
 
-      if (hasLoseStreak) {
+      if (hideWinBtn) {
         var curseHint = document.createElement('div');
         curseHint.className = 'hint';
-        curseHint.style.cssText = 'margin-top:8px;text-align:center;color:#ef4444;line-height:1.35;' + (hideWinBtn ? 'cursor:pointer;' : '');
-        curseHint.innerHTML = hideWinBtn
-          ? 'Вы всё равно не способны её победить... <u style="font-weight:600;">Нажмите, если чудо всё-таки случилось</u>'
-          : ('Серия поражений в этой игре: <b>' + coopLoseStreak + ' подряд</b> — пора прервать проклятие!');
-        if (hideWinBtn) {
-          curseHint.onclick = function() {
-            st.coopCurseBypass = true;
-            st.coopWin = true;
-            if (bypassKey) { try { localStorage.setItem(bypassKey, '1'); } catch (e) {} }
-            var snap = snapshotCheckBox(boxId);
-            renderCheck(boxId, snap, true);
-          };
-        }
+        curseHint.style.cssText = 'margin-top:8px;text-align:center;color:#ef4444;cursor:pointer;line-height:1.35;';
+        curseHint.innerHTML = 'Вы всё равно не способны её победить... <u style="font-weight:600;">Нажмите, если чудо всё-таки случилось</u>';
+        curseHint.onclick = function() {
+          st.coopCurseBypass = true;
+          st.coopWin = true;
+          var snap = snapshotCheckBox(boxId);
+          renderCheck(boxId, snap, true);
+        };
         coopHost.appendChild(curseHint);
       }
 

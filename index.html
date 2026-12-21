@@ -340,6 +340,12 @@
     .gpick-card { height: 146px; position: relative; transform-style: preserve-3d; transition: transform 0.65s cubic-bezier(0.2, 0.85, 0.3, 1); cursor: pointer; user-select: none; }
     .gpick-card.flipped { transform: rotateY(180deg); cursor: default; }
     .gpick-card.dimmed { opacity: 0.45; }
+    .gpick-grid.shuffling .gpick-card:nth-child(1) { animation: gpShufL 0.46s ease; }
+    .gpick-grid.shuffling .gpick-card:nth-child(2) { animation: gpShufC 0.46s ease; }
+    .gpick-grid.shuffling .gpick-card:nth-child(3) { animation: gpShufR 0.46s ease; }
+    @keyframes gpShufL { 0%, 100% { transform: translateX(0) rotate(0deg); } 45% { transform: translateX(104%) rotate(-8deg) scale(0.95); } }
+    @keyframes gpShufC { 0%, 100% { transform: translateY(0) scale(1); } 45% { transform: translateY(-6px) scale(0.92); } }
+    @keyframes gpShufR { 0%, 100% { transform: translateX(0) rotate(0deg); } 45% { transform: translateX(-104%) rotate(8deg) scale(0.95); } }
     .gpick-face { position: absolute; inset: 0; border-radius: 14px; backface-visibility: hidden; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 8px 6px; text-align: center; }
     .gpick-back { background: radial-gradient(circle at 50% 35%, #1e3a8a 0%, #0f172a 100%); border: 2px solid #eab308; color: #fef08a; box-shadow: 0 6px 16px rgba(0,0,0,0.22); }
     .gpick-back:active { transform: scale(0.96); }
@@ -490,7 +496,7 @@
         <button type="button" class="small" onclick="openCharDealModal()">&#127917; Персонажи</button>
         <button type="button" class="small" onclick="openCoinModal()">&#129689; Монетка</button>
       </div>
-      <button type="button" class="small" style="width:100%;margin-top:6px;font-weight:600;" onclick="openGamePickModal()">&#129513; Во что сыграем?</button>
+      <button type="button" class="small" style="width:100%;margin-top:6px;" onclick="openGamePickModal()">&#129513; Во что сыграем?</button>
     </div>
 
     <div class="card">
@@ -969,7 +975,6 @@
       </div>
       <div id="gp-hint" class="hint" style="margin-bottom:4px;">Выберите одну из тайных коробок на столе:</div>
       <div id="gp-cards-grid" class="gpick-grid"></div>
-      <div id="gp-result-box" style="display:none;margin-top:6px;"></div>
       <div style="display:flex;gap:8px;margin-top:10px;">
         <button type="button" class="small" style="flex:1;padding:10px;font-weight:600;" onclick="shuffleGamePickCards()">&#128260; Перетасовать</button>
         <button type="button" class="primary" id="gp-to-match-btn" style="display:none;flex:1.5;padding:10px;font-size:14.5px;" onclick="transferPickedGameToMatch()">&#9997;&#65039; В партию</button>
@@ -8284,7 +8289,7 @@
       var t = arr[i]; arr[i] = arr[j]; arr[j] = t;
     }
     gpPoolCards = arr.slice(0, 3);
-    renderGamePickCards();
+    renderGamePickCards(true);
   }
 
   function flipGamePickCard(idx) {
@@ -8292,12 +8297,11 @@
     gpPickedIdx = idx;
     var sdk = window.Telegram && window.Telegram.WebApp;
     if (sdk && sdk.HapticFeedback) { try { sdk.HapticFeedback.impactOccurred('medium'); } catch (e) {} }
-    renderGamePickCards();
+    renderGamePickCards(false);
   }
 
-  function renderGamePickCards() {
+  function renderGamePickCards(animateShuffle) {
     var grid = document.getElementById('gp-cards-grid');
-    var resBox = document.getElementById('gp-result-box');
     var toBtn = document.getElementById('gp-to-match-btn');
     var hintEl = document.getElementById('gp-hint');
 
@@ -8305,7 +8309,6 @@
       grid.innerHTML = '';
       grid.style.display = 'none';
       hintEl.textContent = 'Под выбранный фильтр игр не нашлось — попробуйте ослабить условия.';
-      resBox.style.display = 'none';
       toBtn.style.display = 'none';
       return;
     }
@@ -8331,19 +8334,14 @@
       '</div>';
     }).join('');
 
-    if (gpPickedIdx !== -1 && gpPoolCards[gpPickedIdx]) {
-      var chosen = gpPoolCards[gpPickedIdx];
-      var modesStr = getGameModes(chosen).map(function(m) { return MODE_NAMES[m] || m; }).join(' • ');
-      resBox.style.display = 'block';
-      resBox.innerHTML = '<div class="card" style="margin-bottom:0;border:1px solid #eab308;">' +
-        '<div style="font-weight:800;font-size:15px;">' + esc(gameLabel(chosen)) + '</div>' +
-        '<div class="hint" style="margin-top:3px;">' + (DIFF_LABELS[chosen.difficulty || 'medium'] || DIFF_LABELS.medium) + ' &bull; ' + modesStr + '</div>' +
-      '</div>';
-      toBtn.style.display = 'block';
-    } else {
-      resBox.style.display = 'none';
-      toBtn.style.display = 'none';
+    if (animateShuffle && gpPoolCards.length > 1) {
+      grid.classList.remove('shuffling');
+      void grid.offsetWidth;
+      grid.classList.add('shuffling');
+      hapticTick();
     }
+
+    toBtn.style.display = (gpPickedIdx !== -1 && gpPoolCards[gpPickedIdx]) ? 'block' : 'none';
   }
 
   function transferPickedGameToMatch() {

@@ -316,6 +316,18 @@
     @keyframes eeFlashGold { 0%, 100% { box-shadow: none; } 25% { box-shadow: 0 0 0 2px #eab308, 0 0 18px rgba(234, 179, 8, 0.55); background: rgba(234, 179, 8, 0.16); } }
     @keyframes eeFlashFire { 0%, 100% { box-shadow: none; } 25% { box-shadow: 0 0 0 2px #ef4444, 0 0 20px rgba(239, 68, 68, 0.6); background: rgba(239, 68, 68, 0.18); } }
     .timer-disp.magic42 { background: linear-gradient(90deg, #3b82f6, #a855f7, #ec4899, #eab308); -webkit-background-clip: text; -webkit-text-fill-color: transparent; transform: scale(1.06); transition: transform 0.2s; }
+    body.ee-table-flip { animation: eeTableFlip 1.45s cubic-bezier(0.25, 0.9, 0.3, 1); }
+    @keyframes eeTableFlip { 0% { transform: rotate(0deg); } 18% { transform: rotate(184deg); } 30% { transform: rotate(177deg); } 75% { transform: rotate(180deg); } 100% { transform: rotate(0deg); } }
+    .ee-vignette-666 { position: fixed; inset: 0; pointer-events: none; z-index: 9300; box-shadow: inset 0 0 90px 28px rgba(220, 38, 38, 0.65); animation: eeVigFade 1.6s ease forwards; }
+    @keyframes eeVigFade { 0% { opacity: 0; } 20% { opacity: 1; } 100% { opacity: 0; } }
+    .ee-zzz-float { position: absolute; right: 18%; top: 6px; font-size: 15px; font-weight: 800; color: var(--btn); pointer-events: none; animation: eeZzzUp 1.9s ease-out forwards; }
+    @keyframes eeZzzUp { 0% { opacity: 0; transform: translateY(6px) scale(0.8); } 25% { opacity: 0.95; } 100% { opacity: 0; transform: translateY(-28px) translateX(10px) scale(1.15); } }
+    .elim-card.misfire { border-color: #eab308; background: rgba(234, 179, 8, 0.2); transform: scale(1.03); }
+    .splash-svg.spin360 { animation: eeLogoSpin 0.75s cubic-bezier(0.2, 0.85, 0.3, 1); }
+    @keyframes eeLogoSpin { 0% { transform: rotate(0deg) scale(1); } 50% { transform: rotate(195deg) scale(1.12); } 100% { transform: rotate(360deg) scale(1); } }
+    .ee-candle-btn { position: fixed; right: 14px; bottom: calc(74px + env(safe-area-inset-bottom, 0px)); z-index: 95; width: 34px; height: 34px; border-radius: 50%; border: 1px solid rgba(251, 191, 36, 0.45); background: rgba(251, 191, 36, 0.14); font-size: 16px; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; box-shadow: 0 0 12px rgba(251, 191, 36, 0.3); }
+    .ee-candle-glow { position: fixed; inset: 0; pointer-events: none; z-index: 9200; background: radial-gradient(circle at var(--cx, 85%) var(--cy, 80%), rgba(251, 191, 36, 0.28) 0%, rgba(245, 158, 11, 0.1) 35%, rgba(0, 0, 0, 0.45) 85%); animation: eeCandleFade 2.6s ease forwards; }
+    @keyframes eeCandleFade { 0% { opacity: 0; } 15% { opacity: 1; } 75% { opacity: 1; } 100% { opacity: 0; } }
     .coin-shadow { width: 96px; height: 14px; border-radius: 50%; background: rgba(0,0,0,0.24); filter: blur(4px); margin-top: 14px; transition: all 0.3s; }
     .coin-shadow.air { animation: coinShadowArc 1.15s cubic-bezier(0.22, 1, 0.36, 1); }
     @keyframes coinShadowArc { 0%, 100% { transform: scale(1); opacity: 0.24; } 42% { transform: scale(0.45); opacity: 0.08; } }
@@ -3403,7 +3415,7 @@
     }).join('');
   }
 
-  var elimSpinning = false, elimLastOut = null, elimScanPid = null, elimHitPid = null, elimAutoMode = false;
+  var elimSpinning = false, elimLastOut = null, elimScanPid = null, elimHitPid = null, elimMisfirePid = null, elimAutoMode = false;
 
   function openElimModal() {
     var pool = getTableList();
@@ -3478,6 +3490,15 @@
           var slowTail = fastCrowd ? 2 : 4;
           var delay = stepIdx > totalSteps - slowTail ? (baseD + (stepIdx - (totalSteps - slowTail)) * 35) : baseD;
           setTimeout(nextTick, delay);
+        } else if (curAlive.length > 1 && Math.random() < 0.05) {
+          elimScanPid = null;
+          elimMisfirePid = target.id;
+          renderElimModal();
+          setTimeout(function() {
+            elimMisfirePid = null;
+            cursor++;
+            nextTick();
+          }, 520);
         } else {
           if (tableElim.indexOf(target.id) === -1) tableElim.push(target.id);
           elimLastOut = target.id;
@@ -3540,14 +3561,15 @@
     var listBox = document.getElementById('elim-players-list');
     listBox.innerHTML = pool.map(function(p) {
       var outIdx = tableElim.indexOf(p.id);
-      var isOut = outIdx !== -1, isScan = elimScanPid === p.id, isHit = elimHitPid === p.id;
+      var isOut = outIdx !== -1, isScan = elimScanPid === p.id, isHit = elimHitPid === p.id, isMisfire = elimMisfirePid === p.id;
       var isWin = !isOut && isFinished && !elimSpinning;
-      var cls = 'elim-card' + (isScan ? ' scan' : (isHit ? ' hit' : (isWin ? ' win' : (isOut ? ' out' : ''))));
+      var cls = 'elim-card' + (isScan ? ' scan' : (isMisfire ? ' misfire' : (isHit ? ' hit' : (isWin ? ' win' : (isOut ? ' out' : '')))));
       var badge = isScan
         ? '<span class="badge" style="color:#f97316;">&#127919; Прицел</span>'
+        : (isMisfire ? '<span class="badge" style="color:#eab308;font-weight:700;">&#128517; Ой, осечка...</span>'
         : (isHit ? '<span class="badge" style="color:#ef4444;font-weight:800;">&#10005; Выбыл!</span>'
         : (isWin ? '<span class="badge" style="color:#eab308;">&#128081; Победитель</span>'
-        : (isOut ? '<span class="badge">#' + (outIdx + 1) + ' выбыл</span>' : '<span class="badge" style="color:var(--btn);">В игре</span>')));
+        : (isOut ? '<span class="badge">#' + (outIdx + 1) + ' выбыл</span>' : '<span class="badge" style="color:var(--btn);">В игре</span>'))));
       return '<div class="' + cls + '" onclick="toggleElimPlayerManual(' + p.id + ')">' +
         '<div style="display:flex;align-items:flex-start;gap:6px;min-width:0;">' +
           '<span style="font-size:18px;flex-shrink:0;line-height:1.2;">' + (p.avatar || '🎲') + '</span>' +
@@ -3874,6 +3896,12 @@
     if (!hit) return;
     showEeToast(hit.txt);
     spawnEeRain(hit.ic, 16);
+    if (num === 666) {
+      var vig = document.createElement('div');
+      vig.className = 'ee-vignette-666';
+      document.body.appendChild(vig);
+      setTimeout(function() { if (vig.parentNode) vig.parentNode.removeChild(vig); }, 1650);
+    }
     if (rowEl) {
       rowEl.classList.remove('ee-flash-gold', 'ee-flash-fire');
       void rowEl.offsetWidth;
@@ -4036,8 +4064,11 @@
     if (clockMode === 'tm' && clockSec <= 0) clockSec = clockInitSec;
     document.getElementById('clock-toggle').textContent = 'Пауза';
     clockTimer = setInterval(function() {
-      if (clockMode === 'sw') { clockSec++; updateClockView(); }
-      else {
+      if (clockMode === 'sw') {
+        clockSec++;
+        updateClockView();
+        if (clockSec >= 900 && clockSec % 2 === 0) spawnTimerZzz();
+      } else {
         if (clockSec > 0) { clockSec--; updateClockView(); }
         if (clockSec <= 0) {
           stopClock(); updateClockView();
@@ -5141,6 +5172,7 @@
     }
     isSavingMatch = true;
     var notesVal = document.getElementById('match-notes').value.trim();
+    if (hasTableFlipWord(notesVal)) triggerTableFlip();
     var rawExpsVal = checkState['p-check'].expansions || [];
     var availGameExps = getGameExpansions(g);
     var expsVal = availGameExps.filter(function(ex) { return rawExpsVal.indexOf(ex) !== -1; });
@@ -5568,7 +5600,10 @@
     var dtObj = playedAtIso ? new Date(playedAtIso) : new Date();
     var dateFmt = dtObj.toLocaleString('ru-RU', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
     txt += '\n';
-    if (notesVal) txt += '\n📝 <b>Заметка:</b> <i>' + esc(notesVal) + '</i>';
+    if (notesVal) {
+      var flipSuffix = hasTableFlipWord(notesVal) ? ' (╯°□°）╯︵ ┻━┻' : '';
+      txt += '\n📝 <b>Заметка:</b> <i>' + esc(notesVal) + flipSuffix + '</i>';
+    }
     txt += '\n📅 <b>Дата:</b> ' + esc(dateFmt);
 
     if (unlocked.length) {
@@ -8058,8 +8093,71 @@
     }
   }
 
+  function hasTableFlipWord(txt) {
+    var low = String(txt || '').toLowerCase();
+    return /(бомбан|бомбил|бомбит|бомбл|бомбёж|бомбеж|сгорел|сгора|подгорел|полыха|психан|психу|псих\b)/.test(low);
+  }
+
+  function triggerTableFlip() {
+    document.body.classList.remove('ee-table-flip');
+    void document.body.offsetWidth;
+    document.body.classList.add('ee-table-flip');
+    spawnEeRain(['🪑', '🎲', '🔥', '💥'], 20);
+    var sdk = window.Telegram && window.Telegram.WebApp;
+    if (sdk && sdk.HapticFeedback) { try { sdk.HapticFeedback.notificationOccurred('error'); } catch (e) {} }
+    setTimeout(function() { document.body.classList.remove('ee-table-flip'); }, 1500);
+  }
+
+  function spawnTimerZzz() {
+    var disp = document.getElementById('clock-disp');
+    if (!disp || !disp.parentNode) return;
+    disp.parentNode.style.position = 'relative';
+    var z = document.createElement('span');
+    z.className = 'ee-zzz-float';
+    z.textContent = 'Zzz... 💤';
+    disp.parentNode.appendChild(z);
+    setTimeout(function() { if (z.parentNode) z.parentNode.removeChild(z); }, 1950);
+  }
+
+  function initVisualEasterEggs() {
+    var logoImg = document.querySelector('.splash-svg');
+    if (logoImg) {
+      var lastTap = 0;
+      logoImg.style.cursor = 'pointer';
+      logoImg.addEventListener('click', function() {
+        var now = Date.now();
+        if (now - lastTap < 420) {
+          logoImg.classList.remove('spin360');
+          void logoImg.offsetWidth;
+          logoImg.classList.add('spin360');
+          spawnEeRain(['✨', '👑', '🎲'], 18);
+        }
+        lastTap = now;
+      });
+    }
+
+    var hr = new Date().getHours();
+    if (hr >= 1 && hr < 4) {
+      var cBtn = document.createElement('button');
+      cBtn.type = 'button';
+      cBtn.className = 'ee-candle-btn';
+      cBtn.innerHTML = '&#128367;&#65039;';
+      cBtn.title = 'Ночной режим при свечах';
+      cBtn.onclick = function(e) {
+        var glow = document.createElement('div');
+        glow.className = 'ee-candle-glow';
+        glow.style.setProperty('--cx', (e.clientX || (window.innerWidth - 30)) + 'px');
+        glow.style.setProperty('--cy', (e.clientY || (window.innerHeight - 90)) + 'px');
+        document.body.appendChild(glow);
+        setTimeout(function() { if (glow.parentNode) glow.parentNode.removeChild(glow); }, 2650);
+      };
+      document.body.appendChild(cBtn);
+    }
+  }
+
   enhancePrettyDatesAndModalHeaders();
   bindEasterEggTaps();
+  initVisualEasterEggs();
   init();
 </script>
 </body>

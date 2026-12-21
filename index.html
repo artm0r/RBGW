@@ -305,6 +305,17 @@
     .coin-face { position: absolute; inset: 0; border-radius: 50%; backface-visibility: hidden; display: flex; flex-direction: column; align-items: center; justify-content: center; box-shadow: inset 0 0 0 5px rgba(255,255,255,0.32), inset 0 4px 12px rgba(255,255,255,0.45), 0 8px 20px rgba(0,0,0,0.28); }
     .coin-face.heads { background: radial-gradient(circle at 32% 28%, #fef08a 0%, #eab308 55%, #a16207 100%); border: 3px solid #ca8a04; color: #422006; }
     .coin-face.tails { background: radial-gradient(circle at 32% 28%, #93c5fd 0%, #2563eb 55%, #1e3a8a 100%); border: 3px solid #3b82f6; color: #eff6ff; transform: rotateY(180deg); }
+    .coin-edge-bar { position: absolute; top: 4px; bottom: 4px; left: 50%; width: 14px; margin-left: -7px; border-radius: 7px; background: linear-gradient(90deg, #b45309, #fde047, #b45309); border: 1.5px solid #ca8a04; transform: rotateY(90deg); opacity: 0; transition: opacity 0.2s; pointer-events: none; box-shadow: 0 0 18px rgba(234, 179, 8, 0.7); }
+    .coin-3d.edge .coin-edge-bar { opacity: 1; }
+    .ee-toast { position: fixed; top: 14px; left: 50%; transform: translateX(-50%) translateY(-120%); z-index: 9500; background: var(--bg); color: var(--txt); border: 1.5px solid var(--btn); border-radius: 14px; padding: 10px 14px; max-width: calc(100vw - 28px); width: max-content; box-shadow: 0 10px 28px rgba(0,0,0,0.28); font-size: 13px; font-weight: 600; line-height: 1.35; text-align: center; transition: transform 0.28s cubic-bezier(0.2, 0.9, 0.3, 1); pointer-events: none; }
+    .ee-toast.show { transform: translateX(-50%) translateY(0); }
+    .ee-particle { position: fixed; top: -32px; z-index: 9400; pointer-events: none; user-select: none; animation: eeFall linear forwards; }
+    @keyframes eeFall { 0% { transform: translateY(0) rotate(0deg) scale(1); opacity: 1; } 85% { opacity: 1; } 100% { transform: translateY(105vh) rotate(540deg) scale(0.85); opacity: 0; } }
+    .ee-flash-gold { animation: eeFlashGold 1.4s ease; }
+    .ee-flash-fire { animation: eeFlashFire 1.4s ease; }
+    @keyframes eeFlashGold { 0%, 100% { box-shadow: none; } 25% { box-shadow: 0 0 0 2px #eab308, 0 0 18px rgba(234, 179, 8, 0.55); background: rgba(234, 179, 8, 0.16); } }
+    @keyframes eeFlashFire { 0%, 100% { box-shadow: none; } 25% { box-shadow: 0 0 0 2px #ef4444, 0 0 20px rgba(239, 68, 68, 0.6); background: rgba(239, 68, 68, 0.18); } }
+    .timer-disp.magic42 { background: linear-gradient(90deg, #3b82f6, #a855f7, #ec4899, #eab308); -webkit-background-clip: text; -webkit-text-fill-color: transparent; transform: scale(1.06); transition: transform 0.2s; }
     .coin-shadow { width: 96px; height: 14px; border-radius: 50%; background: rgba(0,0,0,0.24); filter: blur(4px); margin-top: 14px; transition: all 0.3s; }
     .coin-shadow.air { animation: coinShadowArc 1.15s cubic-bezier(0.22, 1, 0.36, 1); }
     @keyframes coinShadowArc { 0%, 100% { transform: scale(1); opacity: 0.24; } 42% { transform: scale(0.45); opacity: 0.08; } }
@@ -890,6 +901,7 @@
       <div class="coin-stage" onclick="flipCoin()">
         <div id="coin-jump" class="coin-jump">
           <div id="coin-3d" class="coin-3d">
+            <div class="coin-edge-bar"></div>
             <div class="coin-face heads">
               <svg viewBox="0 0 64 44" width="54" height="38" fill="none">
                 <path d="M8 34 L14 14 L25 25 L32 10 L39 25 L50 14 L56 34 Z" fill="#422006"/>
@@ -3173,6 +3185,16 @@
         var sdk = window.Telegram && window.Telegram.WebApp;
         if (sdk && sdk.HapticFeedback) sdk.HapticFeedback.impactOccurred('medium');
         renderFirstModal(false);
+        var valFreq = {};
+        pool.forEach(function(p) { var v = firstRolls[p.id] || 0; valFreq[v] = (valFreq[v] || 0) + 1; });
+        var hasTripleTie = Object.keys(valFreq).some(function(k) { return valFreq[k] >= 3; });
+        if (maxVal === 20) {
+          spawnEeRain(['🎉', '✨', '👑', '🎲', '⚡'], 24);
+          showEeToast('⚡ КРИТ 20! Абсолютная удача на кубике!');
+        } else if (hasTripleTie) {
+          spawnEeRain(['⚡', '🎲', '✨'], 18);
+          showEeToast('⚡ Невероятное совпадение! 3+ игроков выбросили одно число!');
+        }
       }
     }, 75);
   }
@@ -3220,7 +3242,8 @@
       var cls = 'dice-row' + (isLead ? ' lead' : '') + (isTie ? ' tie' : '');
       var subTag = '';
       if (hasRolls && !isAnimating) {
-        if (isLead) subTag = '<span style="font-size:12px;color:#eab308;font-weight:700;margin-left:6px;">&#128081; 1-й ход</span>';
+        if (val === 20) subTag = '<span style="font-size:12px;color:#eab308;font-weight:800;margin-left:6px;">&#9889; КРИТ 20!</span>';
+        else if (isLead) subTag = '<span style="font-size:12px;color:#eab308;font-weight:700;margin-left:6px;">&#128081; 1-й ход</span>';
         else if (isTie) subTag = '<span style="font-size:12px;color:var(--btn);font-weight:600;margin-left:6px;">&#9876;&#65039; Ничья</span>';
         else subTag = '<span class="hint" style="margin-left:6px;">#' + (idx + 1) + '</span>';
       }
@@ -3837,14 +3860,39 @@
   }
   function calcBack() { var inp = document.getElementById('calc-expr'); inp.value = inp.value.slice(0, -1); }
   function calcClear() { document.getElementById('calc-expr').value = ''; }
+  function checkScoreEasterEgg(val, rowEl, allow21) {
+    var num = Number(val);
+    if (isNaN(num)) return;
+    var map = {
+      21: allow21 ? { txt: '🃏 21 — Очко! Идеальное попадание!', cls: 'ee-flash-gold', ic: ['🃏', '✨'] } : null,
+      100: { txt: '💯 Ровно сотка! Красивый рубеж!', cls: 'ee-flash-gold', ic: ['💯', '✨'] },
+      666: { txt: '😈 666 — Адский счёт! Кто призвал демона за стол?', cls: 'ee-flash-fire', ic: ['😈', '🔥'] },
+      777: { txt: '🎰 777 — Джекпот настольщика!', cls: 'ee-flash-gold', ic: ['🎰', '💰', '✨'] }
+    };
+    var hit = map[num];
+    if (!hit) return;
+    showEeToast(hit.txt);
+    spawnEeRain(hit.ic, 16);
+    if (rowEl) {
+      rowEl.classList.remove('ee-flash-gold', 'ee-flash-fire');
+      void rowEl.offsetWidth;
+      rowEl.classList.add(hit.cls);
+    }
+  }
+
   function calcApply() {
     var raw = document.getElementById('calc-expr').value.replace(/[^0-9+-]/g, '');
     if (!raw) { document.getElementById('calc-modal').classList.remove('open'); return; }
     var tokens = raw.match(/[+-]?\d+/g) || [];
     var delta = tokens.reduce(function(sum, n) { return sum + Number(n); }, 0);
-    tableScores[calcTargetPid] = (tableScores[calcTargetPid] || 0) + delta;
+    var pid = calcTargetPid;
+    var nextSc = (tableScores[pid] || 0) + delta;
+    tableScores[pid] = nextSc;
     document.getElementById('calc-modal').classList.remove('open');
     renderTableScores();
+    var idx = getTableList().findIndex(function(p) { return p.id === pid; });
+    var rowEl = idx !== -1 ? document.querySelectorAll('#table-scores-list .p-row')[idx] : null;
+    checkScoreEasterEgg(nextSc, rowEl, true);
   }
 
   var coinRot = 0, coinFlipping = false, coinHistory = [];
@@ -3865,7 +3913,7 @@
     coinHistory = [];
     coinRot = 0;
     var c3d = document.getElementById('coin-3d');
-    if (c3d) { c3d.style.transition = 'none'; c3d.style.transform = 'rotateY(0deg)'; void c3d.offsetWidth; c3d.style.transition = ''; }
+    if (c3d) { c3d.classList.remove('edge'); c3d.style.transition = 'none'; c3d.style.transform = 'rotateY(0deg)'; void c3d.offsetWidth; c3d.style.transition = ''; }
     document.getElementById('coin-res-lbl').textContent = '';
     renderCoinHist();
   }
@@ -3873,6 +3921,7 @@
   function flipCoin() {
     if (coinFlipping) return;
     coinFlipping = true;
+    var isEdge = true;
     var isHeads = Math.random() < 0.5;
     var btn = document.getElementById('coin-flip-btn');
     var lbl = document.getElementById('coin-res-lbl');
@@ -3880,6 +3929,7 @@
     var jump = document.getElementById('coin-jump');
     var shd = document.getElementById('coin-shadow');
 
+    c3d.classList.remove('edge');
     btn.disabled = true;
     lbl.textContent = 'Летит...';
     var sdk = window.Telegram && window.Telegram.WebApp;
@@ -3892,7 +3942,7 @@
     shd.classList.add('air');
 
     var curMod = ((coinRot % 360) + 360) % 360;
-    var targetMod = isHeads ? 0 : 180;
+    var targetMod = isEdge ? 90 : (isHeads ? 0 : 180);
     var delta = (targetMod - curMod + 360) % 360;
     coinRot += 1800 + delta;
     c3d.style.transform = 'rotateY(' + coinRot + 'deg)';
@@ -3900,6 +3950,14 @@
     setTimeout(function() {
       coinFlipping = false;
       btn.disabled = false;
+      if (isEdge) {
+        c3d.classList.add('edge');
+        lbl.innerHTML = '<span style="color:#eab308;">&#129327; НА РЕБРО!</span>';
+        spawnEeRain(['🪙', '✨', '🤯', '👑'], 22);
+        showEeToast('🤯 Монетка встала на ребро! Судьба в ваших руках!');
+        if (sdk && sdk.HapticFeedback) sdk.HapticFeedback.notificationOccurred('warning');
+        return;
+      }
       coinHistory.push(isHeads ? 'H' : 'T');
       lbl.innerHTML = isHeads
         ? '<span style="color:#eab308;">&#128081; ОРЁЛ</span>'
@@ -3954,7 +4012,20 @@
   function setTimerSec(sec) { stopClock(); clockInitSec = sec; clockSec = sec; updateClockView(); }
   function resetClock() { stopClock(); clockSec = clockMode === 'sw' ? 0 : clockInitSec; updateClockView(); }
   function toggleClock() {
-    if (clockTimer) { stopClock(); return; }
+    if (clockTimer) {
+      stopClock();
+      var dispEl = document.getElementById('clock-disp');
+      if (clockMode === 'sw' && clockSec === 42) {
+        if (dispEl) dispEl.classList.add('magic42');
+        spawnEeRain(['🌌', '🎲', '✨', '4️⃣', '2️⃣'], 20);
+        showEeToast('🌌 00:42 — Ответ на главный вопрос жизни, вселенной и настолок!');
+      } else if (dispEl) {
+        dispEl.classList.remove('magic42');
+      }
+      return;
+    }
+    var dClean = document.getElementById('clock-disp');
+    if (dClean) dClean.classList.remove('magic42');
     if (clockMode === 'tm' && clockSec <= 0) clockSec = clockInitSec;
     document.getElementById('clock-toggle').textContent = 'Пауза';
     clockTimer = setInterval(function() {
@@ -4854,8 +4925,7 @@
           if (isPoints) {
             var tInp = document.createElement('input');
             tInp.type = 'text'; tInp.id = boxId + '-tscore-' + t; tInp.className = 'score-inp'; tInp.placeholder = 'Очки';
-            tInp.value = st.teamScores[t] || '';
-            tInp.oninput = function() { this.value = this.value.replace(/[^0-9-]/g, '').replace(/(?!^)-/g, ''); st.teamScores[t] = this.value; recalcPlacesPreview(boxId); };
+            tInp.value = st.teamScores[t] || '';            tInp.oninput = function() { this.value = this.value.replace(/[^0-9-]/g, '').replace(/(?!^)-/g, ''); st.teamScores[t] = this.value; recalcPlacesPreview(boxId); checkScoreEasterEgg(this.value, tile, false); };
             ctrlRow.appendChild(tInp);
             if (hasSpec) {
               var spBtnP = document.createElement('button');
@@ -4998,7 +5068,7 @@
       } else if (isPoints) {
         var inp = document.createElement('input'); inp.type = 'text'; inp.className = 'score-inp'; inp.placeholder = 'Очки';
         inp.value = (prev && prev.score != null) ? String(prev.score) : '';
-        inp.oninput = function() { this.value = this.value.replace(/[^0-9-]/g, '').replace(/(?!^)-/g, ''); if (this.value !== '') row.classList.add('play'); recalcPlacesPreview(boxId); };
+        inp.oninput = function() { this.value = this.value.replace(/[^0-9-]/g, '').replace(/(?!^)-/g, ''); if (this.value !== '') row.classList.add('play'); recalcPlacesPreview(boxId); checkScoreEasterEgg(this.value, row, false); };
         var pTag = document.createElement('span'); pTag.className = 'place-tag';
         row.onclick = function() { hapticTick(); row.classList.toggle('play'); if (!row.classList.contains('play')) { inp.value = ''; if (bSpec) bSpec.classList.remove('spec'); } recalcPlacesPreview(boxId); };
         if (bSpec) { bSpec.onclick = function() { hapticTick(); bSpec.classList.toggle('spec'); if (bSpec.classList.contains('spec')) row.classList.add('play'); recalcPlacesPreview(boxId); }; }
@@ -7894,7 +7964,95 @@
     });
   }
 
+  var _eeToastTimer = null;
+  function showEeToast(msg) {
+    var el = document.getElementById('ee-toast-box');
+    if (!el) {
+      el = document.createElement('div');
+      el.id = 'ee-toast-box';
+      el.className = 'ee-toast';
+      document.body.appendChild(el);
+    }
+    el.textContent = msg;
+    el.classList.add('show');
+    if (_eeToastTimer) clearTimeout(_eeToastTimer);
+    _eeToastTimer = setTimeout(function() { el.classList.remove('show'); }, 3400);
+  }
+
+  function spawnEeRain(icons, count) {
+    var list = Array.isArray(icons) && icons.length ? icons : ['🎉', '✨'];
+    var total = count || 18;
+    for (var i = 0; i < total; i++) {
+      (function(idx) {
+        setTimeout(function() {
+          var p = document.createElement('div');
+          p.className = 'ee-particle';
+          p.textContent = list[idx % list.length];
+          p.style.left = (4 + Math.random() * 90) + 'vw';
+          p.style.fontSize = (18 + Math.floor(Math.random() * 14)) + 'px';
+          p.style.animationDuration = (1.6 + Math.random() * 1.1) + 's';
+          document.body.appendChild(p);
+          setTimeout(function() { if (p.parentNode) p.parentNode.removeChild(p); }, 2900);
+        }, idx * 45);
+      })(i);
+    }
+  }
+
+  var BOARD_PROPHECIES = [
+    '🔮 Сегодня победит тот, кто первым принесёт вкусняшки к столу',
+    '🔮 Осторожно: кто лидирует в середине партии — соберёт все шишки в конце',
+    '🔮 Кубики сегодня благоволят тем, кто не читал правила до конца',
+    '🔮 Самый тихий игрок за столом готовит коварный камбэк',
+    '🔮 Сегодняшняя партия затянется дольше, чем вы обещали дома',
+    '🔮 Тот, кто говорит «я просто по фану играю», сейчас всех вынесет',
+    '🔮 Судьба партии решится на последнем ходу с разницей в 1 очко',
+    '🔮 Сегодняшний вечер запомнится фразой: «А разве так можно было?!»',
+    '🔮 Победа улыбнётся тому, кто выберет самый непопулярный цвет фишек',
+    '🔮 Звёзды говорят: пора раскладывать самую тяжёлую коробку с полки',
+    '🔮 Кто первым начнёт торговаться — у того уже есть хитрый план',
+    '🔮 Сегодня выиграет тот, кого все недооценили на первом раунде',
+    '🔮 Осторожнее с альянсами: они развалятся за два хода до финала',
+    '🔮 Сегодняшний реванш будет жарче самой первой партии'
+  ];
+
+  function bindEasterEggTaps() {
+    var tapCnt = 0, tapTimer = null;
+    document.querySelectorAll('.head-badge').forEach(function(badge) {
+      badge.style.cursor = 'pointer';
+      badge.addEventListener('click', function() {
+        tapCnt++;
+        if (tapTimer) clearTimeout(tapTimer);
+        tapTimer = setTimeout(function() { tapCnt = 0; }, 1400);
+        if (tapCnt >= 5) {
+          tapCnt = 0;
+          var prop = BOARD_PROPHECIES[Math.floor(Math.random() * BOARD_PROPHECIES.length)];
+          spawnEeRain(['🔮', '✨', '🎲'], 16);
+          showEeToast(prop);
+        }
+      });
+    });
+
+    var pModalBadge = document.querySelector('#p-modal .m-head-badge');
+    if (pModalBadge) {
+      var avTap = 0, avTimer = null;
+      pModalBadge.style.cursor = 'pointer';
+      pModalBadge.addEventListener('click', function() {
+        avTap++;
+        if (avTimer) clearTimeout(avTimer);
+        avTimer = setTimeout(function() { avTap = 0; }, 1400);
+        if (avTap >= 5) {
+          avTap = 0;
+          var avIc = pModalBadge.textContent.trim() || '👑';
+          var plName = document.getElementById('m-name').textContent.trim() || 'Чемпион';
+          spawnEeRain([avIc, '👑', '✨'], 24);
+          showEeToast('👑 Уважение королю! Слава игроку ' + plName + '!');
+        }
+      });
+    }
+  }
+
   enhancePrettyDatesAndModalHeaders();
+  bindEasterEggTaps();
   init();
 </script>
 </body>

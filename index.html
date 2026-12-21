@@ -336,6 +336,14 @@
     .coin-dot.h { background: #eab308; color: #422006; }
     .coin-dot.t { background: #2563eb; color: #ffffff; }
     .coin-dot.e { background: #f97316; color: #ffffff; }
+    .gpick-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 12px 0; perspective: 900px; }
+    .gpick-card { height: 146px; position: relative; transform-style: preserve-3d; transition: transform 0.65s cubic-bezier(0.2, 0.85, 0.3, 1); cursor: pointer; user-select: none; }
+    .gpick-card.flipped { transform: rotateY(180deg); cursor: default; }
+    .gpick-card.dimmed { opacity: 0.45; }
+    .gpick-face { position: absolute; inset: 0; border-radius: 14px; backface-visibility: hidden; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 8px 6px; text-align: center; }
+    .gpick-back { background: radial-gradient(circle at 50% 35%, #1e3a8a 0%, #0f172a 100%); border: 2px solid #eab308; color: #fef08a; box-shadow: 0 6px 16px rgba(0,0,0,0.22); }
+    .gpick-back:active { transform: scale(0.96); }
+    .gpick-front { background: var(--sec); border: 2px solid #eab308; color: var(--txt); transform: rotateY(180deg); box-shadow: 0 6px 18px rgba(234, 179, 8, 0.25); }
     .csel-opt { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 11px 12px; border-radius: 11px; background: var(--sec); margin-bottom: 6px; cursor: pointer; border: 1.5px solid transparent; font-size: 14px; text-align: left; }
     .csel-opt:last-child { margin-bottom: 0; }
     .csel-opt.sel { border-color: var(--btn); background: rgba(59, 130, 246, 0.12); font-weight: 700; }
@@ -482,6 +490,7 @@
         <button type="button" class="small" onclick="openCharDealModal()">&#127917; Персонажи</button>
         <button type="button" class="small" onclick="openCoinModal()">&#129689; Монетка</button>
       </div>
+      <button type="button" class="small" style="width:100%;margin-top:6px;font-weight:600;" onclick="openGamePickModal()">&#129513; Во что сыграем?</button>
     </div>
 
     <div class="card">
@@ -939,6 +948,31 @@
       <div style="display:flex;gap:8px;">
         <button type="button" class="primary" id="coin-flip-btn" style="flex:2;padding:11px;font-size:15px;" onclick="flipCoin()">&#129689; Подбросить</button>
         <button type="button" class="small" id="coin-reset-btn" style="display:none;flex:1;" onclick="resetCoinHist()">Сброс</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="gamepick-modal" class="modal" onclick="if(event.target===this)closeGamePickModal()">
+    <div class="modal-box" style="text-align:center;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+        <h3 style="margin:0;">&#129513; Во что сыграем?</h3>
+        <button type="button" class="small" onclick="closeGamePickModal()">X</button>
+      </div>
+      <div style="display:flex;gap:4px;margin-bottom:8px;">
+        <button type="button" class="seg-tab active" id="gp-diff-all" style="padding:6px 4px;font-size:12px;" onclick="setGamePickFilter('all')">Любая</button>
+        <button type="button" class="seg-tab" id="gp-diff-easy" style="padding:6px 4px;font-size:12px;" onclick="setGamePickFilter('easy')">&#128994; Лёгкая</button>
+        <button type="button" class="seg-tab" id="gp-diff-medium" style="padding:6px 4px;font-size:12px;" onclick="setGamePickFilter('medium')">&#128993; Средняя</button>
+        <button type="button" class="seg-tab" id="gp-diff-hard" style="padding:6px 4px;font-size:12px;" onclick="setGamePickFilter('hard')">&#128308; Тяжёлая</button>
+      </div>
+      <div id="gp-unplayed-wrap" style="margin-bottom:8px;">
+        <span class="chip" id="gp-unplayed-chip" onclick="toggleGamePickUnplayed()">&#127381; Ждут первой партии</span>
+      </div>
+      <div id="gp-hint" class="hint" style="margin-bottom:4px;">Выберите одну из тайных коробок на столе:</div>
+      <div id="gp-cards-grid" class="gpick-grid"></div>
+      <div id="gp-result-box" style="display:none;margin-top:6px;"></div>
+      <div style="display:flex;gap:8px;margin-top:10px;">
+        <button type="button" class="small" style="flex:1;padding:10px;font-weight:600;" onclick="shuffleGamePickCards()">&#128260; Перетасовать</button>
+        <button type="button" class="primary" id="gp-to-match-btn" style="display:none;flex:1.5;padding:10px;font-size:14.5px;" onclick="transferPickedGameToMatch()">&#9997;&#65039; В партию</button>
       </div>
     </div>
   </div>
@@ -2085,8 +2119,15 @@
       box.innerHTML = '<div class="card empty-state"><div class="empty-state-ic">&#129513;</div><div class="empty-state-title">Каталог настолок пуст</div><div class="hint" style="margin-bottom:10px;">Добавьте первую игру вашего клуба, чтобы начать вести статистику</div><button type="button" class="primary" style="padding:10px;font-size:14px;" onclick="openGameWizard(null)">+ Добавить игру</button></div>';
       return;
     }
+    var weekAgoTs = Date.now() - 7 * 86400000;
     box.innerHTML = games.map(function(g) {
-      var cnt = matches.filter(function(m) { return m.game_id === g.id; }).length;
+      var gMatches = matches.filter(function(m) { return m.game_id === g.id; });
+      var cnt = gMatches.length;
+      var weekCnt = gMatches.filter(function(m) { return new Date(m.played_at).getTime() >= weekAgoTs; }).length;
+      var statusLabel = cnt === 0
+        ? '(ждёт первой партии)'
+        : ('(' + pluralGames(cnt) + (weekCnt >= 7 ? ' • хит недели 🔥' : '') + ')');
+      var dl = DIFF_TEXT_ONLY[g.difficulty || 'medium'] || DIFF_TEXT_ONLY.medium;
       var dl = DIFF_TEXT_ONLY[g.difficulty || 'medium'] || DIFF_TEXT_ONLY.medium;
       var gModes = getGameModes(g);
       var onlyCoop = gModes.length === 1 && gModes[0] === 'coop';
@@ -2106,7 +2147,7 @@
       return '<div class="game-card">' +
         '<div class="game-card-top" onclick="openViewGame(' + g.id + ')">' +
           '<div style="min-width:0;padding-right:8px;">' +
-            '<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;"><b>' + esc(gameIcon(g)) + ' ' + esc(g.name) + '</b><span class="hint">(' + pluralGames(cnt) + ')</span></div>' +
+            '<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;"><b>' + esc(gameIcon(g)) + ' ' + esc(g.name) + '</b><span class="hint">' + statusLabel + '</span></div>' +
             '<div class="hint" style="margin-top:2px;">' + dl + typeTxt + ' &bull; ' + modesTxt + specTxt + charTxt + expTxt + '</div>' +
           '</div>' +
           btns +
@@ -7921,6 +7962,7 @@
     if (topM.id === 'elim-modal') { closeElimModal(); return true; }
     if (topM.id === 'chardeal-modal') { closeCharDealModal(); return true; }
     if (topM.id === 'coin-modal') { closeCoinModal(); return true; }
+    if (topM.id === 'gamepick-modal') { closeGamePickModal(); return true; }
     if (topM.id === 'game-wizard-modal') { closeGameWizard(); return true; }
     if (topM.id === 'players-manage-modal') { closePlayersManageModal(); return true; }
     topM.classList.remove('open');
@@ -8189,6 +8231,128 @@
       };
       document.body.appendChild(cBtn);
     }
+  }
+
+  var gpDiffFilter = 'all', gpOnlyUnplayed = false, gpPoolCards = [], gpPickedIdx = -1;
+
+  function openGamePickModal() {
+    if (!games.length) return tgAlert('В каталоге клуба пока нет игр! Добавьте первую игру через «+» во вкладке «Запись».');
+    gpDiffFilter = 'all';
+    gpOnlyUnplayed = false;
+    shuffleGamePickCards();
+    document.getElementById('gamepick-modal').classList.add('open');
+  }
+
+  function closeGamePickModal() {
+    document.getElementById('gamepick-modal').classList.remove('open');
+  }
+
+  function setGamePickFilter(df) {
+    gpDiffFilter = df;
+    shuffleGamePickCards();
+  }
+
+  function toggleGamePickUnplayed() {
+    gpOnlyUnplayed = !gpOnlyUnplayed;
+    shuffleGamePickCards();
+  }
+
+  function shuffleGamePickCards() {
+    gpPickedIdx = -1;
+    var playedGameIds = new Set(matches.map(function(m) { return m.game_id; }));
+    var hasAnyUnplayed = games.some(function(g) { return !playedGameIds.has(g.id); });
+    var unpWrap = document.getElementById('gp-unplayed-wrap');
+    if (unpWrap) unpWrap.style.display = hasAnyUnplayed ? 'block' : 'none';
+    if (!hasAnyUnplayed) gpOnlyUnplayed = false;
+
+    ['all', 'easy', 'medium', 'hard'].forEach(function(k) {
+      var b = document.getElementById('gp-diff-' + k);
+      if (b) b.classList.toggle('active', gpDiffFilter === k);
+    });
+    var uChip = document.getElementById('gp-unplayed-chip');
+    if (uChip) uChip.classList.toggle('sel', gpOnlyUnplayed);
+
+    var filtered = games.filter(function(g) {
+      if (gpDiffFilter !== 'all' && (g.difficulty || 'medium') !== gpDiffFilter) return false;
+      if (gpOnlyUnplayed && playedGameIds.has(g.id)) return false;
+      return true;
+    });
+
+    var arr = filtered.slice();
+    for (var i = arr.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1));
+      var t = arr[i]; arr[i] = arr[j]; arr[j] = t;
+    }
+    gpPoolCards = arr.slice(0, 3);
+    renderGamePickCards();
+  }
+
+  function flipGamePickCard(idx) {
+    if (gpPickedIdx !== -1 || !gpPoolCards[idx]) return;
+    gpPickedIdx = idx;
+    var sdk = window.Telegram && window.Telegram.WebApp;
+    if (sdk && sdk.HapticFeedback) { try { sdk.HapticFeedback.impactOccurred('medium'); } catch (e) {} }
+    renderGamePickCards();
+  }
+
+  function renderGamePickCards() {
+    var grid = document.getElementById('gp-cards-grid');
+    var resBox = document.getElementById('gp-result-box');
+    var toBtn = document.getElementById('gp-to-match-btn');
+    var hintEl = document.getElementById('gp-hint');
+
+    if (!gpPoolCards.length) {
+      grid.innerHTML = '';
+      grid.style.display = 'none';
+      hintEl.textContent = 'Под выбранный фильтр игр не нашлось — попробуйте ослабить условия.';
+      resBox.style.display = 'none';
+      toBtn.style.display = 'none';
+      return;
+    }
+
+    grid.style.display = 'grid';
+    grid.style.gridTemplateColumns = 'repeat(' + gpPoolCards.length + ', minmax(0, 1fr))';
+    hintEl.textContent = gpPickedIdx === -1 ? 'Нажмите на любую из закрытых карт:' : 'Выбор сделан! Сегодня играем в:';
+
+    grid.innerHTML = gpPoolCards.map(function(g, idx) {
+      var isFlip = gpPickedIdx === idx;
+      var isDim = gpPickedIdx !== -1 && gpPickedIdx !== idx;
+      var cls = 'gpick-card' + (isFlip ? ' flipped' : '') + (isDim ? ' dimmed' : '');
+      return '<div class="' + cls + '" onclick="flipGamePickCard(' + idx + ')">' +
+        '<div class="gpick-face gpick-back">' +
+          '<div style="font-size:32px;margin-bottom:4px;">&#10067;</div>' +
+          '<div style="font-size:11px;font-weight:800;letter-spacing:0.6px;text-transform:uppercase;">Коробка #' + (idx + 1) + '</div>' +
+        '</div>' +
+        '<div class="gpick-face gpick-front">' +
+          '<div style="font-size:32px;margin-bottom:4px;">' + esc(gameIcon(g)) + '</div>' +
+          '<div style="font-size:12.5px;font-weight:800;line-height:1.2;word-break:break-word;">' + esc(g.name) + '</div>' +
+          '<div class="hint" style="font-size:11px;margin-top:4px;">' + (DIFF_LABELS[g.difficulty || 'medium'] || DIFF_LABELS.medium) + '</div>' +
+        '</div>' +
+      '</div>';
+    }).join('');
+
+    if (gpPickedIdx !== -1 && gpPoolCards[gpPickedIdx]) {
+      var chosen = gpPoolCards[gpPickedIdx];
+      var modesStr = getGameModes(chosen).map(function(m) { return MODE_NAMES[m] || m; }).join(' • ');
+      resBox.style.display = 'block';
+      resBox.innerHTML = '<div class="card" style="margin-bottom:0;border:1px solid #eab308;">' +
+        '<div style="font-weight:800;font-size:15px;">' + esc(gameLabel(chosen)) + '</div>' +
+        '<div class="hint" style="margin-top:3px;">' + (DIFF_LABELS[chosen.difficulty || 'medium'] || DIFF_LABELS.medium) + ' &bull; ' + modesStr + '</div>' +
+      '</div>';
+      toBtn.style.display = 'block';
+    } else {
+      resBox.style.display = 'none';
+      toBtn.style.display = 'none';
+    }
+  }
+
+  function transferPickedGameToMatch() {
+    var chosen = gpPoolCards[gpPickedIdx];
+    if (!chosen) return;
+    document.getElementById('match-game').value = String(chosen.id);
+    onMatchGameChange();
+    closeGamePickModal();
+    goTab('add');
   }
 
   enhancePrettyDatesAndModalHeaders();

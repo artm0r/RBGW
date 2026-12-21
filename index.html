@@ -338,8 +338,7 @@
     .coin-dot.e { background: #f97316; color: #ffffff; }
     .gpick-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 12px 0; perspective: 900px; }
     .gpick-card { height: 146px; position: relative; transform-style: preserve-3d; transition: transform 0.65s cubic-bezier(0.2, 0.85, 0.3, 1); cursor: pointer; user-select: none; }
-    .gpick-card.flipped { transform: rotateY(180deg); cursor: default; }
-    .gpick-card.dimmed { opacity: 0.45; }
+    .gpick-card.flipped { transform: rotateY(180deg) scale(1.03); cursor: default; }
     .gpick-grid.shuffling .gpick-card:nth-child(1) { animation: gpShufL 0.46s ease; }
     .gpick-grid.shuffling .gpick-card:nth-child(2) { animation: gpShufC 0.46s ease; }
     .gpick-grid.shuffling .gpick-card:nth-child(3) { animation: gpShufR 0.46s ease; }
@@ -8292,12 +8291,20 @@
     renderGamePickCards(true);
   }
 
+  var _gpShufTimer = null;
   function flipGamePickCard(idx) {
     if (gpPickedIdx !== -1 || !gpPoolCards[idx]) return;
     gpPickedIdx = idx;
+    var grid = document.getElementById('gp-cards-grid');
+    if (grid) grid.classList.remove('shuffling');
+    var cards = grid ? grid.querySelectorAll('.gpick-card') : [];
+    if (cards[idx]) cards[idx].classList.add('flipped');
+    var hintEl = document.getElementById('gp-hint');
+    if (hintEl) hintEl.textContent = 'Выбор сделан! Сегодня играем в:';
+    var toBtn = document.getElementById('gp-to-match-btn');
+    if (toBtn) toBtn.style.display = 'block';
     var sdk = window.Telegram && window.Telegram.WebApp;
     if (sdk && sdk.HapticFeedback) { try { sdk.HapticFeedback.impactOccurred('medium'); } catch (e) {} }
-    renderGamePickCards(false);
   }
 
   function renderGamePickCards(animateShuffle) {
@@ -8313,14 +8320,14 @@
       return;
     }
 
+    grid.classList.remove('shuffling');
     grid.style.display = 'grid';
     grid.style.gridTemplateColumns = 'repeat(' + gpPoolCards.length + ', minmax(0, 1fr))';
     hintEl.textContent = gpPickedIdx === -1 ? 'Нажмите на любую из закрытых карт:' : 'Выбор сделан! Сегодня играем в:';
 
     grid.innerHTML = gpPoolCards.map(function(g, idx) {
       var isFlip = gpPickedIdx === idx;
-      var isDim = gpPickedIdx !== -1 && gpPickedIdx !== idx;
-      var cls = 'gpick-card' + (isFlip ? ' flipped' : '') + (isDim ? ' dimmed' : '');
+      var cls = 'gpick-card' + (isFlip ? ' flipped' : '');
       return '<div class="' + cls + '" onclick="flipGamePickCard(' + idx + ')">' +
         '<div class="gpick-face gpick-back">' +
           '<div style="font-size:32px;margin-bottom:4px;">&#10067;</div>' +
@@ -8335,10 +8342,11 @@
     }).join('');
 
     if (animateShuffle && gpPoolCards.length > 1) {
-      grid.classList.remove('shuffling');
+      if (_gpShufTimer) clearTimeout(_gpShufTimer);
       void grid.offsetWidth;
       grid.classList.add('shuffling');
       hapticTick();
+      _gpShufTimer = setTimeout(function() { grid.classList.remove('shuffling'); }, 480);
     }
 
     toBtn.style.display = (gpPickedIdx !== -1 && gpPoolCards[gpPickedIdx]) ? 'block' : 'none';

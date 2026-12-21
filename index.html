@@ -400,13 +400,19 @@
 
   <div id="tab-add" class="tab active">
     <div class="tab-head"><div class="head-title-wrap"><span class="head-badge">&#9997;&#65039;</span><h2>Записать партию</h2></div></div>
+    <div id="add-skeleton-wrap">
+      <div class="card"><div class="skel-row" style="height:44px;"></div></div>
+      <div class="card"><div class="skel-row"></div><div class="skel-row"></div><div class="skel-row"></div><div class="skel-row"></div></div>
+      <div class="card"><div class="skel-row" style="height:42px;"></div><div class="skel-row" style="height:42px;"></div></div>
+      <div class="skel-row" style="height:46px;border-radius:12px;"></div>
+    </div>
     <div id="add-empty-card" class="card empty-state" style="display:none;">
       <div class="empty-state-ic">&#129513;</div>
       <div class="empty-state-title">В клубе пока нет настолок</div>
       <div class="hint" style="margin-bottom:12px;">Добавьте первую игру, чтобы записать партию и открыть рейтинг</div>
       <button type="button" class="primary" style="padding:11px;font-size:15px;" onclick="openGameWizard(null)">+ Добавить настольную игру</button>
     </div>
-    <div id="add-form-wrap">
+    <div id="add-form-wrap" style="display:none;">
       <div class="card">
         <div id="match-top-hint" class="hint" style="margin-bottom:8px;">Выберите настольную игру</div>
         <div class="inline" style="margin-bottom:0;">
@@ -418,7 +424,7 @@
       </div>
       <div id="p-check-teams-card" class="card" style="display:none;"></div>
       <div class="card">
-        <div id="p-check"><div class="skel-row"></div><div class="skel-row"></div><div class="skel-row"></div></div>
+        <div id="p-check"></div>
       </div>
       <div class="card">
         <div class="hint" style="margin-bottom:8px;">Дата игры и заметка</div>
@@ -1445,10 +1451,20 @@
     }
   }
 
+  function showAddSkeletonState() {
+    var skelAdd = document.getElementById('add-skeleton-wrap');
+    var emptyAdd = document.getElementById('add-empty-card');
+    var formAdd = document.getElementById('add-form-wrap');
+    if (skelAdd) skelAdd.style.display = 'block';
+    if (emptyAdd) emptyAdd.style.display = 'none';
+    if (formAdd) formAdd.style.display = 'none';
+  }
+
   function openDetectedRoom() {
     var cid = document.getElementById('manual-chat-id').value.trim();
     if (!cid) return;
     chatId = cid;
+    showAddSkeletonState();
     document.getElementById('welcome-screen').style.display = 'none';
     document.querySelector('.nav').style.display = 'flex';
     goTab('add');
@@ -1474,6 +1490,7 @@
       var data = await joinRoom(pass);
       if (data.joined) {
         if (data.jwt) userJwt = data.jwt;
+        showAddSkeletonState();
         document.getElementById('guest-gate').style.display = 'none';
         document.querySelector('.nav').style.display = 'flex';
         goTab('add');
@@ -4658,8 +4675,10 @@
   function renderCheck(targetId, presetParts, keepState) {
     var boxId = targetId || 'p-check';
     if (boxId === 'p-check') {
+      var skelAdd = document.getElementById('add-skeleton-wrap');
       var emptyAdd = document.getElementById('add-empty-card');
       var formAdd = document.getElementById('add-form-wrap');
+      if (skelAdd) skelAdd.style.display = 'none';
       if (emptyAdd && formAdd) {
         var hasGames = games.length > 0;
         emptyAdd.style.display = hasGames ? 'none' : 'block';

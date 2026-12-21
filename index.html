@@ -307,8 +307,8 @@
     .coin-face.tails { background: radial-gradient(circle at 32% 28%, #93c5fd 0%, #2563eb 55%, #1e3a8a 100%); border: 3px solid #3b82f6; color: #eff6ff; transform: rotateY(180deg); }
     .coin-edge-bar { position: absolute; top: 4px; bottom: 4px; left: 50%; width: 14px; margin-left: -7px; border-radius: 7px; background: linear-gradient(90deg, #b45309, #fde047, #b45309); border: 1.5px solid #ca8a04; transform: rotateY(90deg); opacity: 0; transition: opacity 0.2s; pointer-events: none; box-shadow: 0 0 18px rgba(234, 179, 8, 0.7); }
     .coin-3d.edge .coin-edge-bar { opacity: 1; }
-    .ee-toast { position: fixed; top: 14px; left: 50%; transform: translateX(-50%) translateY(-120%); z-index: 9500; background: var(--bg); color: var(--txt); border: 1.5px solid var(--btn); border-radius: 14px; padding: 10px 14px; max-width: calc(100vw - 28px); width: max-content; box-shadow: 0 10px 28px rgba(0,0,0,0.28); font-size: 13px; font-weight: 600; line-height: 1.35; text-align: center; transition: transform 0.28s cubic-bezier(0.2, 0.9, 0.3, 1); pointer-events: none; }
-    .ee-toast.show { transform: translateX(-50%) translateY(0); }
+    .ee-toast { position: fixed; top: 0; left: 50%; transform: translateX(-50%) translateY(calc(-100% - 16px)); opacity: 0; visibility: hidden; z-index: 9500; background: var(--bg); color: var(--txt); border: 1.5px solid var(--btn); border-radius: 14px; padding: 10px 14px; max-width: calc(100vw - 28px); width: max-content; box-shadow: 0 10px 28px rgba(0,0,0,0.28); font-size: 13px; font-weight: 600; line-height: 1.35; text-align: center; transition: transform 0.28s cubic-bezier(0.2, 0.9, 0.3, 1), opacity 0.22s ease, visibility 0.22s ease; pointer-events: none; }
+    .ee-toast.show { transform: translateX(-50%) translateY(14px); opacity: 1; visibility: visible; }
     .ee-particle { position: fixed; top: -32px; z-index: 9400; pointer-events: none; user-select: none; animation: eeFall linear forwards; }
     @keyframes eeFall { 0% { transform: translateY(0) rotate(0deg) scale(1); opacity: 1; } 85% { opacity: 1; } 100% { transform: translateY(105vh) rotate(540deg) scale(0.85); opacity: 0; } }
     .ee-flash-gold { animation: eeFlashGold 1.4s ease; }
@@ -322,6 +322,7 @@
     .coin-dot { width: 22px; height: 22px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 800; }
     .coin-dot.h { background: #eab308; color: #422006; }
     .coin-dot.t { background: #2563eb; color: #ffffff; }
+    .coin-dot.e { background: #f97316; color: #ffffff; }
     .csel-opt { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 11px 12px; border-radius: 11px; background: var(--sec); margin-bottom: 6px; cursor: pointer; border: 1.5px solid transparent; font-size: 14px; text-align: left; }
     .csel-opt:last-child { margin-bottom: 0; }
     .csel-opt.sel { border-color: var(--btn); background: rgba(59, 130, 246, 0.12); font-weight: 700; }
@@ -3242,7 +3243,7 @@
       var cls = 'dice-row' + (isLead ? ' lead' : '') + (isTie ? ' tie' : '');
       var subTag = '';
       if (hasRolls && !isAnimating) {
-        if (val === 20) subTag = '<span style="font-size:12px;color:#eab308;font-weight:800;margin-left:6px;">&#9889; КРИТ 20!</span>';
+        if (val === 20) subTag = '<span style="font-size:12px;color:#eab308;font-weight:800;margin-left:6px;white-space:nowrap;">&#9889; КРИТ 20!</span>';
         else if (isLead) subTag = '<span style="font-size:12px;color:#eab308;font-weight:700;margin-left:6px;">&#128081; 1-й ход</span>';
         else if (isTie) subTag = '<span style="font-size:12px;color:var(--btn);font-weight:600;margin-left:6px;">&#9876;&#65039; Ничья</span>';
         else subTag = '<span class="hint" style="margin-left:6px;">#' + (idx + 1) + '</span>';
@@ -3921,7 +3922,7 @@
   function flipCoin() {
     if (coinFlipping) return;
     coinFlipping = true;
-    var isEdge = true;
+    var isEdge = Math.random() < 0.01;
     var isHeads = Math.random() < 0.5;
     var btn = document.getElementById('coin-flip-btn');
     var lbl = document.getElementById('coin-res-lbl');
@@ -3952,10 +3953,12 @@
       btn.disabled = false;
       if (isEdge) {
         c3d.classList.add('edge');
-        lbl.innerHTML = '<span style="color:#eab308;">&#129327; НА РЕБРО!</span>';
+        coinHistory.push('E');
+        lbl.innerHTML = '<span style="color:#f97316;">&#129327; РЕБРО</span>';
         spawnEeRain(['🪙', '✨', '🤯', '👑'], 22);
         showEeToast('🤯 Монетка встала на ребро! Судьба в ваших руках!');
         if (sdk && sdk.HapticFeedback) sdk.HapticFeedback.notificationOccurred('warning');
+        renderCoinHist();
         return;
       }
       coinHistory.push(isHeads ? 'H' : 'T');
@@ -3977,12 +3980,16 @@
     }
     if (rBtn) rBtn.style.display = 'inline-block';
     var hCnt = coinHistory.filter(function(x) { return x === 'H'; }).length;
-    var tCnt = coinHistory.length - hCnt;
+    var tCnt = coinHistory.filter(function(x) { return x === 'T'; }).length;
+    var eCnt = coinHistory.filter(function(x) { return x === 'E'; }).length;
     var recent = coinHistory.slice(-7).map(function(x) {
-      return x === 'H' ? '<span class="coin-dot h">О</span>' : '<span class="coin-dot t">Р</span>';
+      if (x === 'H') return '<span class="coin-dot h">О</span>';
+      if (x === 'E') return '<span class="coin-dot e">Б</span>';
+      return '<span class="coin-dot t">Р</span>';
     }).join('');
+    var statTxt = 'Орёл: <b>' + hCnt + '</b> &bull; Решка: <b>' + tCnt + '</b>' + (eCnt > 0 ? (' &bull; Ребро: <b>' + eCnt + '</b>') : '');
     box.innerHTML = '<div style="display:flex;align-items:center;justify-content:center;gap:5px;margin-bottom:4px;">' + recent + '</div>' +
-      '<div class="hint">Орёл: <b>' + hCnt + '</b> &bull; Решка: <b>' + tCnt + '</b></div>';
+      '<div class="hint">' + statTxt + '</div>';
   }
 
   function fmtClock(sec) {

@@ -317,6 +317,8 @@
     @keyframes eeFlashFire { 0%, 100% { box-shadow: none; } 25% { box-shadow: 0 0 0 2px #ef4444, 0 0 20px rgba(239, 68, 68, 0.6); background: rgba(239, 68, 68, 0.18); } }
     .timer-disp.magic42 { background: linear-gradient(90deg, #3b82f6, #a855f7, #ec4899, #eab308); -webkit-background-clip: text; -webkit-text-fill-color: transparent; transform: scale(1.06); transition: transform 0.2s; }
     body.ee-table-flip { animation: eeTableFlip 1.45s cubic-bezier(0.25, 0.9, 0.3, 1); }
+    body.ee-boom-shake { animation: eeBoomShake 0.55s ease; }
+    @keyframes eeBoomShake { 0%, 100% { transform: translate(0, 0); } 15% { transform: translate(-6px, 4px); } 30% { transform: translate(6px, -4px); } 45% { transform: translate(-5px, -3px); } 60% { transform: translate(5px, 3px); } 75% { transform: translate(-3px, 2px); } }
     @keyframes eeTableFlip { 0% { transform: rotate(0deg); } 18% { transform: rotate(184deg); } 30% { transform: rotate(177deg); } 75% { transform: rotate(180deg); } 100% { transform: rotate(0deg); } }
     .ee-vignette-666 { position: fixed; inset: 0; pointer-events: none; z-index: 9300; box-shadow: inset 0 0 90px 28px rgba(220, 38, 38, 0.65); animation: eeVigFade 1.6s ease forwards; }
     .card.ee-devil-row { border: 1.5px solid #dc2626; background: linear-gradient(135deg, rgba(220, 38, 38, 0.16) 0%, rgba(127, 29, 29, 0.08) 100%); box-shadow: 0 2px 12px rgba(220, 38, 38, 0.18); }
@@ -4025,8 +4027,8 @@
   function flipCoin() {
     if (coinFlipping) return;
     coinFlipping = true;
-    var isEdge = Math.random() < 0.01;
-    var isHeads = Math.random() < 0.5;
+    var isEdge = false;
+    var isHeads = true;
     var btn = document.getElementById('coin-flip-btn');
     var lbl = document.getElementById('coin-res-lbl');
     var c3d = document.getElementById('coin-3d');
@@ -4064,11 +4066,22 @@
         renderCoinHist();
         return;
       }
-      coinHistory.push(isHeads ? 'H' : 'T');
+      var sideCode = isHeads ? 'H' : 'T';
+      coinHistory.push(sideCode);
       lbl.innerHTML = isHeads
         ? '<span style="color:#eab308;">&#128081; ОРЁЛ</span>'
         : '<span style="color:var(--btn);">&#128142; РЕШКА</span>';
       if (sdk && sdk.HapticFeedback) sdk.HapticFeedback.impactOccurred('medium');
+      var streak = 0;
+      for (var ci = coinHistory.length - 1; ci >= 0; ci--) {
+        if (coinHistory[ci] === sideCode) streak++;
+        else break;
+      }
+      if (streak >= 5) {
+        var chancePct = Math.max(1, Math.round(100 / Math.pow(2, streak)));
+        spawnEeRain(['🌀', '🪙', '✨'], 18);
+        showEeToast('🌀 Матрица сбоит: ' + streak + ' раз подряд! Шанс всего ' + chancePct + '%');
+      }
       renderCoinHist();
     }, 1160);
   }
@@ -4115,7 +4128,10 @@
     }
   }
 
+  var _tmResetTapCnt = 0, _tmResetTapTimer = null;
+
   function setClockMode(m) {
+    _tmResetTapCnt = 0;
     stopClock(); clockMode = m;
     var bSw = document.getElementById('btn-mode-sw'), bTm = document.getElementById('btn-mode-tm'), pr = document.getElementById('tm-presets');
     if (bSw) bSw.classList.toggle('active', m === 'sw');
@@ -4125,9 +4141,38 @@
     updateClockView();
   }
 
-  function setTimerSec(sec) { stopClock(); clockInitSec = sec; clockSec = sec; updateClockView(); }
-  function resetClock() { stopClock(); clockSec = clockMode === 'sw' ? 0 : clockInitSec; updateClockView(); }
+  function setTimerSec(sec) { _tmResetTapCnt = 0; stopClock(); clockInitSec = sec; clockSec = sec; updateClockView(); }
+
+  function resetClock() {
+    stopClock();
+    clockSec = clockMode === 'sw' ? 0 : clockInitSec;
+    updateClockView();
+    if (clockMode === 'tm') {
+      _tmResetTapCnt++;
+      if (_tmResetTapTimer) clearTimeout(_tmResetTapTimer);
+      _tmResetTapTimer = setTimeout(function() { _tmResetTapCnt = 0; }, 2200);
+      if (_tmResetTapCnt >= 5) {
+        _tmResetTapCnt = 0;
+        var dEl = document.getElementById('clock-disp');
+        if (dEl) {
+          dEl.textContent = 'BOOM! 💥';
+          dEl.classList.add('alarm');
+          setTimeout(function() { updateClockView(); }, 1350);
+        }
+        document.body.classList.remove('ee-boom-shake');
+        void document.body.offsetWidth;
+        document.body.classList.add('ee-boom-shake');
+        setTimeout(function() { document.body.classList.remove('ee-boom-shake'); }, 600);
+        var sdk = window.Telegram && window.Telegram.WebApp;
+        if (sdk && sdk.HapticFeedback) { try { sdk.HapticFeedback.notificationOccurred('error'); } catch (e) {} }
+      }
+    } else {
+      _tmResetTapCnt = 0;
+    }
+  }
+
   function toggleClock() {
+    _tmResetTapCnt = 0;
     if (clockTimer) {
       stopClock();
       var dispEl = document.getElementById('clock-disp');
@@ -6866,9 +6911,14 @@
 
     calBox.innerHTML = '<div class="card" style="margin-bottom:8px;">' + headHtml + '<div class="cal-grid mini">' + cellsHtml + '</div></div>';
     var selList = byDay[calSelectedDay], dParts = calSelectedDay.split('-');
+    var mdKey = dParts[1] + '-' + dParts[2];
+    var dayIcon = '&#128197;';
+    if (mdKey === '12-01' || mdKey === '12-02') dayIcon = '&#127876;';
+    else if (mdKey === '12-03') dayIcon = '&#127875;';
+    else if (mdKey === '12-04') dayIcon = '&#127183;';
     var titleDate = new Date(Date.UTC(Number(dParts[0]), Number(dParts[1]) - 1, Number(dParts[2]))).toLocaleDateString('ru-RU', { timeZone: 'UTC', day: 'numeric', month: 'long', year: 'numeric' });
     dayListBox.innerHTML = '<div style="display:flex;justify-content:space-between;align-items:center;margin:4px 2px 8px;">' +
-      '<span class="hint" style="font-weight:600;">&#128197; ' + esc(titleDate) + ' (' + selList.length + ')</span>' +
+      '<span class="hint" style="font-weight:600;">' + dayIcon + ' ' + esc(titleDate) + ' (' + selList.length + ')</span>' +
       '<button type="button" class="small" style="padding:4px 9px;font-size:12px;" onclick="selectCalDay(\'\')">&#128316; Развернуть календарь</button>' +
     '</div>' + selList.map(function(m) { return renderMatchCard(m, staff, new Date().getFullYear()); }).join('');
   }

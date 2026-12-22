@@ -330,6 +330,11 @@
     .ee-matrix-drop { position: fixed; top: -40px; z-index: 9450; color: #22c55e; font-family: monospace; font-weight: 900; text-shadow: 0 0 8px rgba(34, 197, 94, 0.85); pointer-events: none; user-select: none; animation: eeMatrixFall linear forwards; }
     @keyframes eeMatrixFall { 0% { transform: translateY(0); opacity: 0; } 12% { opacity: 1; } 85% { opacity: 0.95; } 100% { transform: translateY(106vh); opacity: 0; } }
     .ee-meta-banner { background: linear-gradient(135deg, rgba(59, 130, 246, 0.14), rgba(168, 85, 247, 0.14)); border: 1.5px solid rgba(59, 130, 246, 0.45); border-radius: 12px; padding: 9px 11px; margin-bottom: 10px; font-size: 12.5px; font-weight: 600; line-height: 1.38; color: var(--txt); }
+    .ee-captcha-box { background: var(--sec); border: 1.5px solid #eab308; border-radius: 12px; padding: 12px; margin-top: 10px; animation: modalPopIn 0.2s ease-out; }
+    .ee-cap-opt { display: block; width: 100%; text-align: left; padding: 9px 11px; border-radius: 9px; border: 1px solid var(--brd); background: var(--bg); color: var(--txt); font-size: 13px; margin-top: 6px; cursor: pointer; transition: all 0.15s; }
+    .ee-cap-opt:active { transform: scale(0.98); }
+    .ee-cap-opt.wrong { border-color: #ef4444; background: rgba(239, 68, 68, 0.15); color: #ef4444; }
+    .ee-cap-opt.ok { border-color: #22c55e; background: rgba(34, 197, 94, 0.15); color: #22c55e; font-weight: 600; }
     .elim-card.misfire { border-color: #eab308; background: rgba(234, 179, 8, 0.2); transform: scale(1.03); }
     .splash-svg.spin360 { animation: eeLogoSpin 0.75s cubic-bezier(0.2, 0.85, 0.3, 1); }
     @keyframes eeLogoSpin { 0% { transform: rotate(0deg) scale(1); } 50% { transform: rotate(195deg) scale(1.12); } 100% { transform: rotate(360deg) scale(1); } }
@@ -702,7 +707,8 @@
         <span style="font-size:14px;font-weight:600;">&#128737;&#65039; Администратор комнаты</span>
         <input type="checkbox" id="edit-p-admin" class="tg-switch">
       </label>
-      <button type="button" class="primary" onclick="savePlayerEdit()">Сохранить изменения</button>
+      <button type="button" class="primary" id="save-player-btn" onclick="savePlayerEdit()">Сохранить изменения</button>
+      <div id="robot-captcha-box" style="display:none;"></div>
 
       <div id="merge-player-box" style="display:none;margin-top:14px;padding-top:12px;border-top:1px solid var(--brd);">
         <div style="font-size:13px;font-weight:700;margin-bottom:4px;">&#128279; Привязать к реальному игроку</div>
@@ -4268,6 +4274,7 @@
     editingPlayerId = pid;
     editingAvatar = p.avatar || '🎲';
     document.getElementById('edit-p-name').value = p.name;
+    resetRobotCaptcha();
     renderAvPicker();
     
     var roleBox = document.getElementById('role-toggle-box');
@@ -4367,6 +4374,11 @@
 
     var nm = normalizeFancyText(document.getElementById('edit-p-name').value).trim();
     if (!nm) return;
+
+    if (isRobotName(nm) && !_robotCaptchaPassed) {
+      showRobotCaptcha();
+      return;
+    }
     
     var upd = { name: nm, avatar: editingAvatar };
     
@@ -8587,6 +8599,87 @@
     var sdk = window.Telegram && window.Telegram.WebApp;
     if (sdk && sdk.HapticFeedback) { try { sdk.HapticFeedback.notificationOccurred('success'); } catch (e) {} }
     document.getElementById('dev-stats-modal').classList.add('open');
+  }
+
+  var _robotCaptchaPassed = false;
+  var TURING_QUESTIONS = [
+    {
+      q: 'Друг только что разрушил твой план за один ход до победы. Твои действия?',
+      opts: [
+        { t: '01001000 01101001 00100001', ok: false },
+        { t: 'Психануть и перевернуть стол', ok: true },
+        { t: 'Оптимизировать алгоритм на 0.04%', ok: false }
+      ]
+    },
+    {
+      q: 'На часах 02:30 ночи, а вы только начали раскладывать новую игру. Твоя мысль?',
+      opts: [
+        { t: 'Уровень заряда батареи: 14%. Переход в спящий режим.', ok: false },
+        { t: 'Надо бы сначала прочитать все 32 страницы правил...', ok: true },
+        { t: 'Синтаксическая ошибка в протоколе сна.', ok: false }
+      ]
+    },
+    {
+      q: 'Тебе три раза подряд выпала единица на кубике d20. Что сделаешь?',
+      opts: [
+        { t: 'Обвиню кубик в проклятии и уберу его в угол стола', ok: true },
+        { t: 'Вероятность этого события составляет 0.0125%. Приемлемо.', ok: false },
+        { t: 'Перезагружу модуль генерации случайных чисел.', ok: false }
+      ]
+    }
+  ];
+
+  function isRobotName(str) {
+    var low = String(str || '').toLowerCase();
+    return /(робот|киборг|андроид|терминатор|бот\b|bot\b|robot|cyborg|android|\bии\b|\bai\b)/.test(low);
+  }
+
+  function resetRobotCaptcha() {
+    _robotCaptchaPassed = false;
+    var box = document.getElementById('robot-captcha-box');
+    var btn = document.getElementById('save-player-btn');
+    if (box) { box.style.display = 'none'; box.innerHTML = ''; }
+    if (btn) btn.disabled = false;
+  }
+
+  function showRobotCaptcha() {
+    var box = document.getElementById('robot-captcha-box');
+    var btn = document.getElementById('save-player-btn');
+    if (!box) return;
+    if (btn) btn.disabled = true;
+
+    var item = TURING_QUESTIONS[Math.floor(Math.random() * TURING_QUESTIONS.length)];
+    var optsHtml = item.opts.map(function(o, idx) {
+      return '<button type="button" class="ee-cap-opt" onclick="checkTuringAnswer(this, ' + o.ok + ')">' + esc(o.t) + '</button>';
+    }).join('');
+
+    box.style.display = 'block';
+    box.innerHTML = '<div class="ee-captcha-box">' +
+      '<div style="font-weight:700;font-size:13.5px;margin-bottom:4px;">&#129302; Подозрительный ник! Докажите, что вы человек:</div>' +
+      '<div class="hint" style="margin-bottom:6px;line-height:1.35;">' + esc(item.q) + '</div>' +
+      '<div>' + optsHtml + '</div>' +
+    '</div>';
+    hapticTick();
+  }
+
+  function checkTuringAnswer(btnEl, isCorrect) {
+    var sdk = window.Telegram && window.Telegram.WebApp;
+    if (!isCorrect) {
+      btnEl.classList.add('wrong');
+      if (sdk && sdk.HapticFeedback) { try { sdk.HapticFeedback.notificationOccurred('error'); } catch (e) {} }
+      return;
+    }
+    _robotCaptchaPassed = true;
+    var box = document.getElementById('robot-captcha-box');
+    var saveBtn = document.getElementById('save-player-btn');
+    if (sdk && sdk.HapticFeedback) { try { sdk.HapticFeedback.notificationOccurred('success'); } catch (e) {} }
+    if (box) {
+      box.innerHTML = '<div class="ee-captcha-box" style="border-color:#22c55e;text-align:center;">' +
+        '<div style="font-weight:700;font-size:13.5px;color:#22c55e;">&#9989; Проверка пройдена, кожаный мешок!</div>' +
+        '<div class="hint" style="margin-top:2px;">Теперь можно нажать «Сохранить изменения»</div>' +
+      '</div>';
+    }
+    if (saveBtn) saveBtn.disabled = false;
   }
 
   enhancePrettyDatesAndModalHeaders();

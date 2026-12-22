@@ -8483,22 +8483,39 @@
       if (mp.score != null && !isNaN(Number(mp.score))) totalScoreSum += Number(mp.score);
     });
 
-    var bestStreak = 0, bestStreakHolder = '—';
-    activePlayers().forEach(function(pl) {
-      var st = calcStats(pl.id);
-      if (st.invincible > bestStreak) {
-        bestStreak = st.invincible;
-        bestStreakHolder = (pl.avatar || '🎲') + ' ' + pl.name;
+    var notesCharsTotal = 0, notesWithTextCnt = 0;
+    var wdayNames = ['Воскресенье', 'Понедельник', 'Вторник', 'Среда', 'Четверг', 'Пятница', 'Суббота'];
+    var wdayCnt =;
+    matches.forEach(function(m) {
+      var nStr = String(m.notes || '').trim();
+      if (nStr) {
+        notesCharsTotal += nStr.length;
+        notesWithTextCnt++;
       }
+      var gameDayDt = new Date(new Date(m.played_at).getTime() - 1 * 3600000);
+      wdayCnt[gameDayDt.getUTCDay()]++;
     });
+
+    var bestWdayIdx = -1, bestWdayVal = 0;
+    for (var wi = 0; wi < 7; wi++) {
+      if (wdayCnt[wi] > bestWdayVal) {
+        bestWdayVal = wdayCnt[wi];
+        bestWdayIdx = wi;
+      }
+    }
+    var favWdayStr = bestWdayIdx !== -1 ? (wdayNames[bestWdayIdx] + ' (' + pluralGames(bestWdayVal) + ')') : '—';
+
+    var c10 = notesCharsTotal % 10, c100 = notesCharsTotal % 100;
+    var charWord = (c10 === 1 && c100 !== 11) ? 'символ' : ((c10 >= 2 && c10 <= 4 && (c100 < 10 || c100 >= 20)) ? 'символа' : 'символов');
+    var chronicleStr = notesCharsTotal > 0 ? (notesCharsTotal.toLocaleString('ru-RU') + ' ' + charWord) : 'Пока пусто';
 
     var totalUnlockedAchs = achs.length;
 
     var rows = [
       { k: '📅 Возраст клуба', v: ageDays > 0 ? (ageDays + ' ' + dayWord + ' (с ' + firstDateStr + ')') : 'Только открылся' },
-      { k: '🎲 Всего сыграно', v: pluralGames(matches.length) + ' • ' + parts.length + ' записей' },
+      { k: '🗓️ Любимый день сборов', v: favWdayStr },
+      { k: '✍️ Объём летописи', v: chronicleStr },
       { k: '🔢 Сумма всех очков', v: totalScoreSum.toLocaleString('ru-RU') },
-      { k: '🔥 Рекорд серии побед', v: bestStreak > 0 ? (bestStreak + ' подряд (' + esc(bestStreakHolder) + ')') : '—' },
       { k: '🏅 Выдано трофеев', v: String(totalUnlockedAchs) },
       { k: '⚙️ Сборка', v: 'test249' }
     ];

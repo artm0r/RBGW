@@ -8632,7 +8632,7 @@
 
   function isRobotName(str) {
     var low = String(str || '').toLowerCase();
-    return /(робот|киборг|андроид|терминатор|бот\b|bot\b|robot|cyborg|android|\bии\b|\bai\b)/.test(low);
+    return /(робот|киборг|андроид|терминатор|bot|robot|cyborg|android|(?:^|[^а-яё])(?:бот|ии)(?:$|[^а-яё])|\bai\b)/.test(low);
   }
 
   function resetRobotCaptcha() {

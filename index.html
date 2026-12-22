@@ -1053,8 +1053,19 @@
       </div>
 
       <div class="hint" style="text-align:center;margin-top:12px;padding-top:10px;border-top:1px solid var(--brd);line-height:1.5;">
-        Версия: <b>test249</b> &bull; Связь: <span style="color:var(--btn);font-weight:600;cursor:pointer;" onclick="openAuthorTg()">@kfeige</span>
+        <span style="cursor:pointer;" onclick="onVersionTap()">Версия: <b>test249</b></span> &bull; Связь: <span style="color:var(--btn);font-weight:600;cursor:pointer;" onclick="openAuthorTg()">@kfeige</span>
       </div>
+    </div>
+  </div>
+
+  <div id="dev-stats-modal" class="modal" style="z-index:260;" onclick="if(event.target===this)this.classList.remove('open')">
+    <div class="modal-box" style="max-width:380px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+        <h3 style="margin:0;">&#128736;&#65039; Под капотом RBGW</h3>
+        <button type="button" class="small" onclick="document.getElementById('dev-stats-modal').classList.remove('open')">X</button>
+      </div>
+      <div class="hint" style="margin-bottom:10px;">Секретная техническая летопись вашего клуба:</div>
+      <div id="dev-stats-body"></div>
     </div>
   </div>
 
@@ -4143,7 +4154,7 @@
         clockSec++;
         clockRunStreak++;
         updateClockView();
-        if (clockRunStreak >= 30) {
+        if (clockRunStreak >= 900) {
           var pBtn = document.getElementById('clock-toggle');
           if (pBtn && !pBtn.classList.contains('ee-pause-wobble')) pBtn.classList.add('ee-pause-wobble');
           if (clockRunStreak % 2 === 0) spawnTimerZzz();
@@ -8434,6 +8445,81 @@
       try { sdk.openTelegramLink(url); return; } catch (e) {}
     }
     window.open(url, '_blank');
+  }
+
+  var _verTapCnt = 0, _verTapTimer = null;
+  function onVersionTap() {
+    _verTapCnt++;
+    if (_verTapTimer) clearTimeout(_verTapTimer);
+    _verTapTimer = setTimeout(function() { _verTapCnt = 0; }, 1400);
+    if (_verTapCnt >= 5) {
+      _verTapCnt = 0;
+      openDevStatsModal();
+    }
+  }
+
+  function copyRoomChatId() {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(String(chatId));
+    }
+    hapticTick();
+    tgAlert('✅ ID комнаты скопирован:\n' + chatId);
+  }
+
+  function openDevStatsModal() {
+    var sortedM = matches.slice().sort(function(a, b) { return new Date(a.played_at) - new Date(b.played_at); });
+    var ageDays = 0;
+    var firstDateStr = '—';
+    if (sortedM.length > 0) {
+      var firstDt = new Date(sortedM[0].played_at);
+      ageDays = Math.max(1, Math.floor((Date.now() - firstDt.getTime()) / 86400000));
+      firstDateStr = firstDt.toLocaleDateString('ru-RU', { day: 'numeric', month: 'short', year: 'numeric' });
+    }
+    var d10 = ageDays % 10, d100 = ageDays % 100;
+    var dayWord = (d10 === 1 && d100 !== 11) ? 'день' : ((d10 >= 2 && d10 <= 4 && (d100 < 10 || d100 >= 20)) ? 'дня' : 'дней');
+
+    var totalScoreSum = 0;
+    parts.forEach(function(mp) {
+      if (mp.score != null && !isNaN(Number(mp.score))) totalScoreSum += Number(mp.score);
+    });
+
+    var bestStreak = 0, bestStreakHolder = '—';
+    activePlayers().forEach(function(pl) {
+      var st = calcStats(pl.id);
+      if (st.invincible > bestStreak) {
+        bestStreak = st.invincible;
+        bestStreakHolder = (pl.avatar || '🎲') + ' ' + pl.name;
+      }
+    });
+
+    var totalUnlockedAchs = achs.length;
+
+    var rows = [
+      { k: '📅 Возраст клуба', v: ageDays > 0 ? (ageDays + ' ' + dayWord + ' (с ' + firstDateStr + ')') : 'Только открылся' },
+      { k: '🎲 Всего сыграно', v: pluralGames(matches.length) + ' • ' + parts.length + ' записей' },
+      { k: '🔢 Сумма всех очков', v: totalScoreSum.toLocaleString('ru-RU') },
+      { k: '🔥 Рекорд серии побед', v: bestStreak > 0 ? (bestStreak + ' подряд (' + esc(bestStreakHolder) + ')') : '—' },
+      { k: '🏅 Выдано трофеев', v: String(totalUnlockedAchs) },
+      { k: '⚙️ Сборка', v: 'test249' }
+    ];
+
+    var listHtml = rows.map(function(r) {
+      return '<div class="hall-fact" style="padding:7px 0;">' +
+        '<span class="hint">' + r.k + '</span>' +
+        '<b style="font-size:12.5px;text-align:right;">' + r.v + '</b>' +
+      '</div>';
+    }).join('');
+
+    document.getElementById('dev-stats-body').innerHTML =
+      '<div class="card" style="margin-bottom:10px;">' + listHtml + '</div>' +
+      '<div class="card" style="margin-bottom:0;display:flex;align-items:center;justify-content:space-between;gap:8px;">' +
+        '<div style="min-width:0;"><div class="hint">ID комнаты:</div><b style="font-size:12.5px;word-break:break-all;">' + esc(chatId) + '</b></div>' +
+        '<button type="button" class="small" onclick="copyRoomChatId()">&#128203; Копия</button>' +
+      '</div>';
+
+    var sdk = window.Telegram && window.Telegram.WebApp;
+    if (sdk && sdk.HapticFeedback) { try { sdk.HapticFeedback.notificationOccurred('success'); } catch (e) {} }
+    document.getElementById('dev-stats-modal').classList.add('open');
   }
 
   enhancePrettyDatesAndModalHeaders();

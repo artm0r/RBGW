@@ -4027,8 +4027,8 @@
   function flipCoin() {
     if (coinFlipping) return;
     coinFlipping = true;
-    var isEdge = false;
-    var isHeads = true;
+    var isEdge = Math.random() < 0.01;
+    var isHeads = Math.random() < 0.5;
     var btn = document.getElementById('coin-flip-btn');
     var lbl = document.getElementById('coin-res-lbl');
     var c3d = document.getElementById('coin-3d');
@@ -6913,9 +6913,9 @@
     var selList = byDay[calSelectedDay], dParts = calSelectedDay.split('-');
     var mdKey = dParts[1] + '-' + dParts[2];
     var dayIcon = '&#128197;';
-    if (mdKey === '12-01' || mdKey === '12-02') dayIcon = '&#127876;';
-    else if (mdKey === '12-03') dayIcon = '&#127875;';
-    else if (mdKey === '12-04') dayIcon = '&#127183;';
+    if (mdKey === '12-31' || mdKey === '01-01') dayIcon = '&#127876;';
+    else if (mdKey === '10-31') dayIcon = '&#127875;';
+    else if (mdKey === '04-01') dayIcon = '&#127183;';
     var titleDate = new Date(Date.UTC(Number(dParts[0]), Number(dParts[1]) - 1, Number(dParts[2]))).toLocaleDateString('ru-RU', { timeZone: 'UTC', day: 'numeric', month: 'long', year: 'numeric' });
     dayListBox.innerHTML = '<div style="display:flex;justify-content:space-between;align-items:center;margin:4px 2px 8px;">' +
       '<span class="hint" style="font-weight:600;">' + dayIcon + ' ' + esc(titleDate) + ' (' + selList.length + ')</span>' +

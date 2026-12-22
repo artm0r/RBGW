@@ -8485,7 +8485,7 @@
 
     var notesCharsTotal = 0, notesWithTextCnt = 0;
     var wdayNames = ['Воскресенье', 'Понедельник', 'Вторник', 'Среда', 'Четверг', 'Пятница', 'Суббота'];
-    var wdayCnt =;
+    var wdayCnt = new Array(0, 0, 0, 0, 0, 0, 0);
     matches.forEach(function(m) {
       var nStr = String(m.notes || '').trim();
       if (nStr) {

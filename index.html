@@ -1241,13 +1241,25 @@
     </div>
   </div>
 
+  <div id="mode-pick-modal" class="modal" style="z-index:220;" onclick="if(event.target===this)closeModePicker()">
+    <div class="modal-box" style="max-width:380px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+        <h3 style="margin:0;">&#9876;&#65039; Режим игры</h3>
+        <button type="button" class="small" onclick="closeModePicker()">X</button>
+      </div>
+      <div id="mp-list"></div>
+    </div>
+  </div>
+
   <div id="exp-pick-modal" class="modal" style="z-index:220;" onclick="if(event.target===this)closeExpPicker()">
     <div class="modal-box" style="max-width:400px;">
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
         <h3 style="margin:0;">&#128230; Дополнения</h3>
         <button type="button" class="small" onclick="closeExpPicker()">X</button>
       </div>
-      <div id="ep-list" style="max-height:52vh;overflow-y:auto;margin-bottom:10px;"></div>
+      <input type="text" id="ep-search" placeholder="Поиск или новое дополнение..." oninput="renderExpPickerList()" onkeydown="if(event.key==='Enter'){event.preventDefault();createAndPickExp();}" style="margin-bottom:8px;">
+      <button type="button" class="primary" id="ep-create-btn" style="display:none;margin-bottom:8px;padding:10px;font-size:14px;" onclick="createAndPickExp()"></button>
+      <div id="ep-list" style="max-height:46vh;overflow-y:auto;margin-bottom:10px;"></div>
       <div style="display:flex;gap:8px;">
         <button type="button" class="small" id="ep-clear-btn" style="flex:1;padding:10px;font-weight:600;" onclick="clearPickedExps()">Без допов</button>
         <button type="button" class="primary" style="flex:1.6;padding:10px;font-size:14.5px;" onclick="closeExpPicker()">Готово</button>
@@ -3469,12 +3481,12 @@
               '<button type="button" class="small" style="width:38px;padding:0;color:#ef4444;flex-shrink:0;" onclick="wizRemoveExpansion(' + idx + ')" title="Удалить">&#10005;</button>' +
             '</div>';
           }).join('')
-        : '<div class="hint" style="margin-bottom:8px;">Дополнений пока нет (необязательно).</div>';
+        : '<div class="hint" style="margin-bottom:8px;">Список пока пуст — дополнения можно будет добавлять прямо при записи партии.</div>';
 
       body.innerHTML = '<div style="font-weight:700;font-size:15px;margin-bottom:8px;">Дополнения (необязательно)</div>' +
         '<div style="max-height:175px;overflow-y:auto;">' + rowsHtml + '</div>' +
         '<button type="button" class="small" style="width:100%;padding:8px;font-weight:600;color:var(--btn);" onclick="wizAddExpansion()">+ Добавить дополнение</button>';
-      tip.innerHTML = '&#128161; Вы можете вписать названия дополнений или отредактировать существующие. При записи партии их можно будет отмечать в один тап.';
+      tip.innerHTML = '&#128161; Не обязательно вписывать все дополнения сразу: новые легко создавать в 1 клик прямо во время записи партии.';
     } else if (curKey === 'characters') {
       var cRows = gwState.characters.length
         ? gwState.characters.map(function(ch, idx) {
@@ -5348,8 +5360,10 @@
 
   function openExpPicker(boxId) {
     var g = getCheckGame(boxId);
-    if (!getGameExpansions(g).length) return;
+    if (!g) return;
     epTargetBoxId = boxId;
+    var inp = document.getElementById('ep-search');
+    if (inp) inp.value = '';
     renderExpPickerList();
     document.getElementById('exp-pick-modal').classList.add('open');
   }
@@ -5368,10 +5382,30 @@
     var g = getCheckGame(epTargetBoxId);
     var avail = getGameExpansions(g);
     var sel = checkState[epTargetBoxId].expansions || [];
+    var q = String((document.getElementById('ep-search') && document.getElementById('ep-search').value) || '').trim();
+    var qLow = q.toLowerCase();
+
+    var cBtn = document.getElementById('ep-create-btn');
+    var exactExists = avail.some(function(x) { return x.toLowerCase() === qLow; });
+    if (cBtn) {
+      if (q && !exactExists) {
+        cBtn.style.display = 'block';
+        cBtn.textContent = '+ Добавить и выбрать «' + q + '»';
+      } else {
+        cBtn.style.display = 'none';
+      }
+    }
+
     var clrBtn = document.getElementById('ep-clear-btn');
     if (clrBtn) clrBtn.style.display = sel.length > 0 ? 'block' : 'none';
+
+    var filtered = avail.filter(function(ex) { return !qLow || ex.toLowerCase().indexOf(qLow) !== -1; });
     var box = document.getElementById('ep-list');
-    box.innerHTML = avail.map(function(ex) {
+    if (!filtered.length) {
+      box.innerHTML = '<div class="hint" style="text-align:center;padding:12px 0;">' + (avail.length ? 'Не найдено — нажмите кнопку выше, чтобы добавить' : 'Введите название нового дополнения сверху') + '</div>';
+      return;
+    }
+    box.innerHTML = filtered.map(function(ex) {
       var isSel = sel.indexOf(ex) !== -1;
       return '<div class="csel-opt' + (isSel ? ' sel' : '') + '" onclick="toggleCheckExpansion(\'' + epTargetBoxId + '\', \'' + esc(ex).replace(/'/g, "\\'") + '\');renderExpPickerList();">' +
         '<span>📦 ' + esc(ex) + '</span>' +
@@ -5380,20 +5414,43 @@
     }).join('');
   }
 
+  async function createAndPickExp() {
+    var inp = document.getElementById('ep-search');
+    var q = inp ? inp.value.trim() : '';
+    var g = getCheckGame(epTargetBoxId);
+    if (!q || !g) return;
+    var list = getGameExpansions(g);
+    var found = list.find(function(x) { return x.toLowerCase() === q.toLowerCase(); });
+    var targetName = found || q;
+    if (!found) {
+      var nextExps = list.concat([q]);
+      g.expansions = nextExps;
+      try { await api('games?id=eq.' + g.id, 'PATCH', { expansions: nextExps }); } catch (e) {}
+      renderGamesList();
+    }
+    if (!checkState[epTargetBoxId].expansions) checkState[epTargetBoxId].expansions = [];
+    if (checkState[epTargetBoxId].expansions.indexOf(targetName) === -1) {
+      checkState[epTargetBoxId].expansions.push(targetName);
+    }
+    if (inp) inp.value = '';
+    renderExpPickerList();
+    renderCheckExpansions(epTargetBoxId);
+  }
+
   function renderCheckExpansions(boxId) {
     var expBox = document.getElementById(boxId + '-exps');
     if (!expBox) return;
     var g = getCheckGame(boxId);
+    if (!g) {
+      expBox.innerHTML = '';
+      expBox.style.display = 'none';
+      return;
+    }
     var availExps = getGameExpansions(g);
     var st = checkState[boxId];
     if (!st.expansions) st.expansions = [];
     st.expansions = st.expansions.filter(function(x) { return availExps.indexOf(x) !== -1; });
 
-    if (!availExps.length) {
-      expBox.innerHTML = '';
-      expBox.style.display = 'none';
-      return;
-    }
     var cnt = st.expansions.length;
     var valTxt = cnt === 0 ? 'Без дополнений' : (cnt === 1 ? st.expansions[0] : ('Выбрано: ' + pluralExps(cnt)));
     expBox.style.display = 'block';
@@ -5448,6 +5505,33 @@
       });
     });
     return rows;
+  }
+
+  var mpTargetBoxId = 'p-check';
+
+  function openModePicker(boxId) {
+    var g = getCheckGame(boxId);
+    var modes = getGameModes(g);
+    if (modes.length <= 1) return;
+    mpTargetBoxId = boxId;
+    var cur = checkState[boxId].mode;
+    document.getElementById('mp-list').innerHTML = modes.map(function(mKey) {
+      var isSel = mKey === cur;
+      return '<div class="csel-opt' + (isSel ? ' sel' : '') + '" onclick="pickModeValue(\'' + mKey + '\')">' +
+        '<span>' + esc(MODE_NAMES[mKey] || mKey) + '</span>' +
+        (isSel ? '<span class="csel-check">✓</span>' : '') +
+      '</div>';
+    }).join('');
+    document.getElementById('mode-pick-modal').classList.add('open');
+  }
+
+  function closeModePicker() {
+    document.getElementById('mode-pick-modal').classList.remove('open');
+  }
+
+  function pickModeValue(mKey) {
+    closeModePicker();
+    setCheckMode(mpTargetBoxId, mKey);
   }
 
   function setCheckMode(boxId, newMode) {
@@ -5901,19 +5985,17 @@
     }
 
     if (availModes.length > 1) {
-      var mBar = document.createElement('div');
-      mBar.className = 'mode-bar';
-      mBar.style.marginTop = '10px';
-      mBar.style.marginBottom = '0';
-      availModes.forEach(function(mKey) {
-        var pill = document.createElement('div');
-        pill.className = 'mode-pill' + (st.mode === mKey ? ' active' : '');
-        pill.textContent = MODE_NAMES[mKey] || mKey;
-        pill.onclick = function() { setCheckMode(boxId, mKey); };
-        mBar.appendChild(pill);
-      });
-      if (modesBox) modesBox.appendChild(mBar);
-      else box.appendChild(mBar);
+      var curModeTitle = MODE_TEXT_SHORT[st.mode] || st.mode;
+      var curModeIc = MODE_ICONS_ONLY[st.mode] || '⚔️';
+      var mRow = document.createElement('div');
+      mRow.className = 'pretty-date-btn';
+      mRow.style.marginTop = '10px';
+      mRow.style.marginBottom = '0';
+      mRow.innerHTML = '<span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + esc(curModeIc) + ' Режим: <b>' + esc(curModeTitle) + '</b></span>' +
+        '<span style="opacity:0.65;flex-shrink:0;">&#9662;</span>';
+      mRow.onclick = function() { openModePicker(boxId); };
+      if (modesBox) modesBox.appendChild(mRow);
+      else box.appendChild(mRow);
     }
 
     renderCheckExpansions(boxId);
@@ -9121,6 +9203,7 @@
     if (topM.id === 'custom-select-modal') { closeCustomSelect(); return true; }
     if (topM.id === 'filter-modal') { closeFilterModal(); return true; }
     if (topM.id === 'char-pick-modal') { closeCharPicker(); return true; }
+    if (topM.id === 'mode-pick-modal') { closeModePicker(); return true; }
     if (topM.id === 'exp-pick-modal') { closeExpPicker(); return true; }
     if (topM.id === 'scen-pick-modal') { closeScenPicker(); return true; }
     if (topM.id === 'scen-pick-modal') { closeScenPicker(); return true; }

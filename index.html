@@ -475,7 +475,7 @@
       <div class="card">
         <div id="match-top-hint" class="hint" style="margin-bottom:8px;">Выберите настольную игру</div>
         <div class="inline" style="margin-bottom:0;">
-          <select id="match-game" onchange="onMatchGameChange()" style="margin-bottom:0;flex:1;min-width:0;"><option value="">Загрузка...</option></select>
+          <select id="match-game" onchange="onMatchGameChange()" style="margin-bottom:0;flex:1;min-width:0;font-size:14px;font-weight:500;padding:10px 30px 10px 12px;min-height:42px;"><option value="">Загрузка...</option></select>
           <button type="button" class="small" style="width:42px;padding:0;font-size:20px;font-weight:600;color:var(--btn);flex-shrink:0;" onclick="openGameWizard(null)" title="Добавить настольную игру">+</button>
         </div>
         <div id="p-check-modes"></div>
@@ -900,7 +900,7 @@
       </div>
       <div class="card">
         <div id="em-top-hint" class="hint" style="margin-bottom:8px;">Выберите настольную игру</div>
-        <select id="em-game" onchange="renderCheck('em-players')" style="margin-bottom:0;"></select>
+        <select id="em-game" onchange="renderCheck('em-players')" style="margin-bottom:0;font-size:14px;font-weight:500;padding:10px 30px 10px 12px;min-height:42px;"></select>
         <div id="em-players-modes"></div>
         <div id="em-players-exps" style="display:none;margin-top:10px;"></div>
         <div id="em-players-scen" style="display:none;margin-top:10px;"></div>
@@ -2643,8 +2643,15 @@
     });
   }
 
+  var SCEN_ICONS = { 'Сценарий': '📜', 'Босс': '👹', 'Миссия': '🎯', 'Карта': '🗺️' };
+
   function getGameScenarioLabel(g) {
     return (g && g.scenario_label && String(g.scenario_label).trim()) ? String(g.scenario_label).trim() : 'Сценарий';
+  }
+
+  function getGameScenarioIcon(g) {
+    var lbl = getGameScenarioLabel(g);
+    return SCEN_ICONS[lbl] || '📜';
   }
 
   function getGameScenarios(g) {
@@ -2748,7 +2755,7 @@
     if (g.special_cond) tagsArr.push('&#9889; Спец-условие');
     if (getGameExpansions(g).length > 0) tagsArr.push('&#128230; Допы');
     if (g.has_characters) tagsArr.push('&#127917; Персонажи');
-    if (g.has_scenarios) tagsArr.push('&#128506;&#65039; ' + esc(getGameScenarioLabel(g)));
+    if (g.has_scenarios) tagsArr.push(esc(getGameScenarioIcon(g)) + ' ' + esc(getGameScenarioLabel(g)));
     var vgTagsHtml = '<div style="margin-top:4px;margin-bottom:2px;">' +
       tagsArr.map(function(t) { return '<span class="vg-pill">' + t + '</span>'; }).join('') +
     '</div>';
@@ -2926,7 +2933,7 @@
     var scens = getGameScenarios(g);
     if (scens.length) {
       var scenPills = scens.map(function(sc) { return '<span class="vg-pill">' + esc(sc) + '</span>'; }).join('');
-      extraBoxes.push('<div class="vg-box"><div class="hint" style="margin-bottom:6px;">&#128506;&#65039; ' + esc(getGameScenarioLabel(g)) + ' (' + scens.length + ')</div><div>' + scenPills + '</div></div>');
+      extraBoxes.push('<div class="vg-box"><div class="hint" style="margin-bottom:6px;">' + esc(getGameScenarioIcon(g)) + ' ' + esc(getGameScenarioLabel(g)) + ' (' + scens.length + ')</div><div>' + scenPills + '</div></div>');
     }
 
     var chars = getGameCharacters(g);
@@ -3184,7 +3191,7 @@
             pilotsDetail +
           '</div>';
         }).join('');
-        blocks.push('<div class="vg-box"><div class="hint" style="margin-bottom:6px;">&#128506;&#65039; ' + esc(sLabel) + ' (' + sList.length + ')</div><div>' + sRowsHtml + '</div></div>');
+        blocks.push('<div class="vg-box"><div class="hint" style="margin-bottom:6px;">' + esc(getGameScenarioIcon(g)) + ' ' + esc(sLabel) + ' (' + sList.length + ')</div><div>' + sRowsHtml + '</div></div>');
       } else {
         blocks.push('<div class="vg-box"><div class="hint" style="text-align:center;">Партий с выбором («' + esc(sLabel) + '») пока не было</div></div>');
       }
@@ -3512,7 +3519,8 @@
       var lblOpts = ['Сценарий', 'Босс', 'Миссия', 'Карта'];
       var lblPills = lblOpts.map(function(lb) {
         var isAct = gwState.scenarioLabel === lb;
-        return '<button type="button" class="seg-tab' + (isAct ? ' active' : '') + '" style="padding:6px 4px;font-size:12px;" onclick="gwState.scenarioLabel=\'' + lb + '\';renderGameWizard()">' + lb + '</button>';
+        var ic = SCEN_ICONS[lb] || '📜';
+        return '<button type="button" class="seg-tab' + (isAct ? ' active' : '') + '" style="padding:6px 3px;font-size:11.5px;" onclick="gwState.scenarioLabel=\'' + lb + '\';renderGameWizard()">' + ic + ' ' + lb + '</button>';
       }).join('');
       var sRows = gwState.scenarios.length
         ? gwState.scenarios.map(function(sc, idx) {
@@ -5177,7 +5185,7 @@
     var g = getCheckGame(boxId);
     if (!g || !g.has_scenarios) return;
     spTargetBoxId = boxId;
-    document.getElementById('sp-title').textContent = '🗺️ ' + getGameScenarioLabel(g);
+    document.getElementById('sp-title').textContent = getGameScenarioIcon(g) + ' ' + getGameScenarioLabel(g);
     var inp = document.getElementById('sp-search');
     inp.value = '';
     var cur = checkState[boxId].scenario || '';
@@ -5213,10 +5221,11 @@
       box.innerHTML = '<div class="hint" style="text-align:center;padding:12px 0;">' + (list.length ? 'Не найдено — нажмите кнопку выше, чтобы добавить' : 'Введите название сверху') + '</div>';
       return;
     }
+    var scIc = getGameScenarioIcon(g);
     box.innerHTML = filtered.map(function(sc) {
       var isSel = sc === cur;
       var tag = isSel ? '<span class="csel-check">✓</span>' : '';
-      return '<div class="char-opt' + (isSel ? ' sel' : '') + '" onclick="pickScenValue(\'' + esc(sc).replace(/'/g, "\\'") + '\')"><span>🗺️ ' + esc(sc) + '</span>' + tag + '</div>';
+      return '<div class="char-opt' + (isSel ? ' sel' : '') + '" onclick="pickScenValue(\'' + esc(sc).replace(/'/g, "\\'") + '\')"><span>' + esc(scIc) + ' ' + esc(sc) + '</span>' + tag + '</div>';
     }).join('');
   }
 
@@ -5262,10 +5271,11 @@
     var st = checkState[boxId];
     var cur = st.scenario || '';
     var lbl = getGameScenarioLabel(g);
+    var scIc = getGameScenarioIcon(g);
     var emptyWord = (lbl === 'Карта' || lbl === 'Миссия') ? 'Не выбрана' : 'Не выбран';
     scBox.style.display = 'block';
     scBox.innerHTML = '<div class="pretty-date-btn' + (cur ? '' : ' empty') + '" style="margin-bottom:0;" onclick="openScenPicker(\'' + boxId + '\')">' +
-      '<span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">&#128506;&#65039; ' + esc(lbl) + ': ' + esc(cur || emptyWord) + '</span>' +
+      '<span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + esc(scIc) + ' ' + esc(lbl) + ': ' + esc(cur || emptyWord) + '</span>' +
       '<span style="opacity:0.65;flex-shrink:0;">&#9662;</span>' +
     '</div>';
   }
@@ -6710,7 +6720,7 @@
     var expsLine = orderedExps.length
       ? (orderedExps.map(function(ex) { return '└ ' + esc(ex); }).join('\n') + '\n')
       : '';
-    var scenLine = scenVal ? ('🗺️ ' + esc(getGameScenarioLabel(g)) + ': <b>' + esc(scenVal) + '</b>\n') : '';
+    var scenLine = scenVal ? (esc(getGameScenarioIcon(g)) + ' ' + esc(getGameScenarioLabel(g)) + ': <b>' + esc(scenVal) + '</b>\n') : '';
     var txt = '<b>🎲 Новая партия!</b>\n\n' + gIconStart + ' Игра: <b>' + gNameClean + '</b>\n' + expsLine + scenLine + modeIconStart + ' Режим: <b>' + modeTitleClean + '</b>\n';
 
     if (mType === 'coop') {
@@ -6955,11 +6965,12 @@
       return;
     }
     var lbl = getGameScenarioLabel(g);
+    var scIc = getGameScenarioIcon(g);
     var prevSc = scenEl.value;
     scenEl.style.display = 'block';
-    scenEl.innerHTML = '<option value="all">🗺️ Любой (' + esc(lbl.toLowerCase()) + ')</option>';
+    scenEl.innerHTML = '<option value="all">' + scIc + ' Любой (' + esc(lbl.toLowerCase()) + ')</option>';
     scens.forEach(function(sc) {
-      scenEl.add(new Option('🗺️ ' + sc, sc));
+      scenEl.add(new Option(scIc + ' ' + sc, sc));
     });
     if ([].slice.call(scenEl.options).some(function(o) { return o.value === prevSc; })) {
       scenEl.value = prevSc;
@@ -7469,10 +7480,11 @@
         });
         if (!list.length) return '';
         var lbl = getGameScenarioLabel(gObj);
+        var scIc = getGameScenarioIcon(gObj);
         var plurMap = { 'Сценарий': 'Сценарии', 'Босс': 'Боссы', 'Миссия': 'Миссии', 'Карта': 'Карты' };
         var headTxt = plurMap[lbl] || lbl;
         return '<div class="coop-acc-box">' +
-          '<div class="hint" style="font-weight:600;">&#128506;&#65039; ' + esc(headTxt) + ':</div>' +
+          '<div class="hint" style="font-weight:600;">' + esc(scIc) + ' ' + esc(headTxt) + ':</div>' +
           list.map(function(rec) {
             var sWr = rec.played ? Math.round((rec.wins / rec.played) * 100) : 0;
             var barCol = sWr >= 51 ? '#22c55e' : (sWr <= 49 ? '#ef4444' : 'var(--hint)');
@@ -8165,7 +8177,7 @@
       var topCh = Object.keys(charWins).sort(function(a, b) { return charWins[b] - charWins[a]; })[0];
       if (topCh) facts.push('<div class="hall-fact"><span class="hint">&#127917; Лучший герой</span><span style="color:#a855f7;font-weight:700;">' + esc(topCh) + ' (' + charWins[topCh] + ')</span></div>');
       var topScen = Object.keys(scenWins).sort(function(a, b) { return scenWins[b] - scenWins[a]; })[0];
-      if (topScen) facts.push('<div class="hall-fact"><span class="hint">&#128506;&#65039; Любимый (' + esc(getGameScenarioLabel(g).toLowerCase()) + ')</span><span style="color:var(--btn);font-weight:700;">' + esc(topScen) + ' (' + scenWins[topScen] + ')</span></div>');
+      if (topScen) facts.push('<div class="hall-fact"><span class="hint">' + esc(getGameScenarioIcon(g)) + ' Любимый (' + esc(getGameScenarioLabel(g).toLowerCase()) + ')</span><span style="color:var(--btn);font-weight:700;">' + esc(topScen) + ' (' + scenWins[topScen] + ')</span></div>');
       var topSide = Object.keys(sideWins).sort(function(a, b) { return sideWins[b] - sideWins[a]; })[0];
       if (topSide) {
         var sCol = sideColors[topSide] || '#3b82f6';
@@ -8190,7 +8202,7 @@
           if (isPts && mePart.score != null) badges.push('<span class="hall-tag" style="color:#eab308;">&#127942; ' + pluralPts(mePart.score) + '</span>');
           if (mePart.is_special) badges.push('<span class="hall-tag" style="color:#a855f7;">&#9889; ' + esc((g && g.special_cond) || 'Спец') + '</span>');
           if (mePart.character) badges.push('<span class="hall-tag" style="color:#a855f7;">&#127917; ' + esc(mePart.character) + '</span>');
-          if (m.scenario) badges.push('<span class="hall-tag" style="color:var(--btn);">&#128506;&#65039; ' + esc(m.scenario) + '</span>');
+          if (m.scenario) badges.push('<span class="hall-tag" style="color:var(--btn);">' + esc(getGameScenarioIcon(g)) + ' ' + esc(m.scenario) + '</span>');
           return '<div class="hall-match-row" onclick="openViewMatch(' + m.id + ')"><div style="display:flex;align-items:center;gap:4px;flex-wrap:wrap;min-width:0;">' + badges.join('') + '</div><span class="hint" style="flex-shrink:0;">' + dStr + '</span></div>';
         }).join('');
         var moreArch = gr.list.length > showLimit

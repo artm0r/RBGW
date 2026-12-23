@@ -5281,8 +5281,7 @@
       tSpec.forEach(function(x) { tPlaceMap[x.team] = 1; });
       var curP = tSpec.length > 0 ? 2 : 1;
       for (var i = 0; i < tNorm.length; i++) {
-        var worse = lowW ? (tNorm[i].score > tNorm[i - 1].score) : (tNorm[i].score < tNorm[i - 1].score);
-        if (i > 0 && worse) curP++;
+        if (i > 0 && (lowW ? (tNorm[i].score > tNorm[i - 1].score) : (tNorm[i].score < tNorm[i - 1].score))) curP++;
         tPlaceMap[tNorm[i].team] = curP;
       }
       for (var k = 1; k <= st.teamCount; k++) {
@@ -5315,8 +5314,7 @@
     specList.forEach(function(x) { x.place = 1; x.isWinner = true; });
     var curPlace = specList.length > 0 ? 2 : 1;
     for (var j = 0; j < normList.length; j++) {
-      var worse2 = lowW2 ? (normList[j].score > normList[j - 1].score) : (normList[j].score < normList[j - 1].score);
-      if (j > 0 && worse2) curPlace++;
+      if (j > 0 && (lowW2 ? (normList[j].score > normList[j - 1].score) : (normList[j].score < normList[j - 1].score))) curPlace++;
       normList[j].place = curPlace;
       normList[j].isWinner = (curPlace === 1);
     }
@@ -5372,8 +5370,7 @@
         specTeamsList.forEach(function(x) { tPlace[x.team] = 1; });
         var curP = specTeamsList.length > 0 ? 2 : 1;
         for (var i = 0; i < normTeamsList.length; i++) {
-          var worse = lowW ? (normTeamsList[i].total > normTeamsList[i - 1].total) : (normTeamsList[i].total < normTeamsList[i - 1].total);
-          if (i > 0 && worse) curP++;
+          if (i > 0 && (lowW ? (normTeamsList[i].total > normTeamsList[i - 1].total) : (normTeamsList[i].total < normTeamsList[i - 1].total))) curP++;
           tPlace[normTeamsList[i].team] = curP;
         }
         res.forEach(function(x) {
@@ -5413,8 +5410,7 @@
       specList.forEach(function(x) { x.place = 1; x.is_winner = true; });
       var curPlace = specList.length > 0 ? 2 : 1;
       for (var j = 0; j < normList.length; j++) {
-        var worse2 = lowW2 ? (normList[j].score > normList[j - 1].score) : (normList[j].score < normList[j - 1].score);
-        if (j > 0 && worse2) curPlace++;
+        if (j > 0 && (lowW2 ? (normList[j].score > normList[j - 1].score) : (normList[j].score < normList[j - 1].score))) curPlace++;
         normList[j].place = curPlace;
         normList[j].is_winner = (curPlace === 1);
       }

@@ -6912,6 +6912,7 @@
   }
 
   function fillFilterExpansions(scope) {
+    fillFilterScenarios(scope);
     var gameEl = document.getElementById(scope === 'board' ? 'filter-game' : 'hist-game');
     var expEl = document.getElementById(scope === 'board' ? 'filter-exp' : 'hist-exp');
     if (!gameEl || !expEl) return;
@@ -6932,8 +6933,8 @@
     }
     var prevExp = expEl.value;
     expEl.style.display = 'block';
-    expEl.innerHTML = '<option value="all">📦 Любые дополнения (база и допы)</option>' +
-      '<option value="base_only">🎲 Только чистая база (без допов)</option>';
+    expEl.innerHTML = '<option value="all">📦 Любые дополнения</option>' +
+      '<option value="base_only">📦 Без дополнений</option>';
     exps.forEach(function(ex) {
       expEl.add(new Option('📦 ' + ex, ex));
     });
@@ -6942,7 +6943,6 @@
     } else {
       expEl.value = 'all';
     }
-    fillFilterScenarios(scope);
   }
 
   function fillFilterScenarios(scope) {
@@ -6952,7 +6952,7 @@
     var gid = gameEl.value;
     if (gid === 'all') {
       scenEl.style.display = 'none';
-      scenEl.innerHTML = '<option value="all">🗺️ Любой сценарий</option>';
+      scenEl.innerHTML = '<option value="all">📜 Любые сценарии</option>';
       scenEl.value = 'all';
       return;
     }
@@ -6960,15 +6960,17 @@
     var scens = getGameScenarios(g);
     if (!g || !g.has_scenarios || !scens.length) {
       scenEl.style.display = 'none';
-      scenEl.innerHTML = '<option value="all">🗺️ Любой сценарий</option>';
+      scenEl.innerHTML = '<option value="all">📜 Любые сценарии</option>';
       scenEl.value = 'all';
       return;
     }
     var lbl = getGameScenarioLabel(g);
     var scIc = getGameScenarioIcon(g);
+    var anyMap = { 'Сценарий': 'Любые сценарии', 'Босс': 'Любые боссы', 'Миссия': 'Любые миссии', 'Карта': 'Любые карты' };
+    var anyTxt = anyMap[lbl] || ('Любые: ' + lbl.toLowerCase());
     var prevSc = scenEl.value;
     scenEl.style.display = 'block';
-    scenEl.innerHTML = '<option value="all">' + scIc + ' Любой (' + esc(lbl.toLowerCase()) + ')</option>';
+    scenEl.innerHTML = '<option value="all">' + scIc + ' ' + esc(anyTxt) + '</option>';
     scens.forEach(function(sc) {
       scenEl.add(new Option(scIc + ' ' + sc, sc));
     });
@@ -9247,7 +9249,6 @@
     if (topM.id === 'char-pick-modal') { closeCharPicker(); return true; }
     if (topM.id === 'mode-pick-modal') { closeModePicker(); return true; }
     if (topM.id === 'exp-pick-modal') { closeExpPicker(); return true; }
-    if (topM.id === 'scen-pick-modal') { closeScenPicker(); return true; }
     if (topM.id === 'scen-pick-modal') { closeScenPicker(); return true; }
     if (topM.id === 'first-modal') { closeFirstModal(); return true; }
     if (topM.id === 'wheel-modal') { closeWheelModal(); return true; }

@@ -519,7 +519,7 @@
     <div class="card">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
         <b>&#129518; Счётчик очков</b>
-        <button type="button" class="small" onclick="resetTableScores()">Обнулить</button>
+        <button type="button" class="small" id="table-scores-reset-btn" style="display:none;" onclick="resetTableScores()">Обнулить</button>
       </div>
       <div id="table-scores-list"><p class="hint">Выберите игроков сверху</p></div>
       <div id="table-transfer-box" style="display:none;margin-top:10px;padding-top:10px;border-top:1px solid var(--brd);">
@@ -537,7 +537,7 @@
           <button type="button" class="seg-tab active" id="btn-mode-sw" style="padding:5px 10px;font-size:12.5px;" onclick="setClockMode('sw')">Секундомер</button>
           <button type="button" class="seg-tab" id="btn-mode-tm" style="padding:5px 10px;font-size:12.5px;" onclick="setClockMode('tm')">Таймер</button>
         </div>
-        <button type="button" class="small" onclick="resetClock()">Сброс</button>
+        <button type="button" class="small" id="clock-reset-btn" style="display:none;" onclick="resetClock()">Сброс</button>
       </div>
       <div id="tm-presets" style="display:none;gap:6px;margin-top:8px;">
         <button type="button" class="small" style="flex:1;" onclick="setTimerSec(30)">30с</button>
@@ -552,7 +552,10 @@
   <div id="tab-leaderboard" class="tab">
     <div class="tab-head">
       <div class="head-title-wrap"><span class="head-badge">&#128202;</span><h2>Турнирная таблица</h2></div>
-      <button type="button" class="small filter-btn" id="board-filter-btn" onclick="toggleFilterDrawer('board')">&#127899;&#65039; Фильтры</button>
+      <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
+        <button type="button" class="small" id="board-filter-clear-btn" style="display:none;padding:6px 9px;color:var(--hint);" onclick="hapticTick();clearBoardFilters();" title="Сбросить фильтры">&#10005;</button>
+        <button type="button" class="small filter-btn" id="board-filter-btn" onclick="toggleFilterDrawer('board')">&#127899;&#65039; Фильтры</button>
+      </div>
     </div>
     <div style="display:flex;gap:6px;margin-bottom:10px;">
       <button type="button" class="seg-tab active" id="btn-board-rating" onclick="setBoardMode('rating')">&#127942; Рейтинг</button>
@@ -566,7 +569,10 @@
   <div id="tab-history" class="tab">
     <div class="tab-head">
       <div class="head-title-wrap"><span class="head-badge">&#128220;</span><h2>История партий</h2></div>
-      <button type="button" class="small filter-btn" id="hist-filter-btn" onclick="toggleFilterDrawer('hist')">&#127899;&#65039; Фильтры</button>
+      <div id="hist-filter-group" style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
+        <button type="button" class="small" id="hist-filter-clear-btn" style="display:none;padding:6px 9px;color:var(--hint);" onclick="hapticTick();clearHistFilters();" title="Сбросить фильтры">&#10005;</button>
+        <button type="button" class="small filter-btn" id="hist-filter-btn" onclick="toggleFilterDrawer('hist')">&#127899;&#65039; Фильтры</button>
+      </div>
     </div>
     <div style="display:flex;gap:6px;margin-bottom:10px;">
       <button type="button" class="seg-tab active" id="btn-hist-list" onclick="setHistMode('list')">&#128203; Список</button>
@@ -746,7 +752,7 @@
           </div>
         </div>
         <div class="hint" style="text-align:center;margin-top:10px;padding-top:8px;border-top:1px solid var(--brd);line-height:1.5;">
-          <span style="cursor:pointer;" onclick="onVersionTap()">Версия: <b>test249</b></span> &bull; Связь: <span style="color:var(--btn);font-weight:600;cursor:pointer;" onclick="openAuthorTg()">@kfeige</span>
+          <span style="cursor:pointer;" onclick="onVersionTap()">Версия: <b>test264</b></span> &bull; Связь: <span style="color:var(--btn);font-weight:600;cursor:pointer;" onclick="openAuthorTg()">@kfeige</span>
         </div>
       </div>
     </div>
@@ -4371,6 +4377,9 @@
   function renderTableScores() {
     var box = document.getElementById('table-scores-list'), pool = getTableList();
     var trBox = document.getElementById('table-transfer-box');
+    var resetBtn = document.getElementById('table-scores-reset-btn');
+    var hasAnyScore = pool.some(function(p) { return (tableScores[p.id] || 0) !== 0; });
+    if (resetBtn) resetBtn.style.display = hasAnyScore ? 'inline-block' : 'none';
     if (!pool.length) {
       box.innerHTML = '<p class="hint">Выберите игроков сверху</p>';
       if (trBox) trBox.style.display = 'none';
@@ -4601,6 +4610,11 @@
     var d = document.getElementById('clock-disp');
     d.textContent = fmtClock(clockSec);
     d.classList.toggle('alarm', clockMode === 'tm' && clockSec === 0);
+    var cReset = document.getElementById('clock-reset-btn');
+    if (cReset) {
+      var showReset = clockMode === 'tm' || clockSec > 0 || Boolean(clockTimer);
+      cReset.style.display = showReset ? 'inline-block' : 'none';
+    }
   }
   var clockRunStreak = 0;
   function stopClock() {
@@ -6466,8 +6480,14 @@
 
   function updateFilterBtn(scope, count) {
     var btn = document.getElementById(scope + '-filter-btn');
-    btn.classList.toggle('active', count > 0);
-    btn.innerHTML = '&#127899;&#65039; Фильтры' + (count > 0 ? ' (' + count + ')' : '');
+    var clearBtn = document.getElementById(scope + '-filter-clear-btn');
+    if (btn) {
+      btn.classList.toggle('active', count > 0);
+      btn.innerHTML = '&#127899;&#65039; Фильтры' + (count > 0 ? ' (' + count + ')' : '');
+    }
+    if (clearBtn) {
+      clearBtn.style.display = count > 0 ? 'inline-block' : 'none';
+    }
   }
 
   function renderChipSet(boxId, setObj, onToggle) {
@@ -7175,8 +7195,8 @@
       if (b) b.classList.toggle('active', mode === k);
       if (w) w.style.display = mode === k ? 'block' : 'none';
     });
-    var hFilterBtn = document.getElementById('hist-filter-btn');
-    if (hFilterBtn) hFilterBtn.style.display = mode === 'list' ? 'inline-block' : 'none';
+    var hFilterGrp = document.getElementById('hist-filter-group');
+    if (hFilterGrp) hFilterGrp.style.display = mode === 'list' ? 'flex' : 'none';
     if (mode === 'cal') calAutoPositioned = false;
     if (mode === 'hall') { hallSelectedPid = null; hallGameExpanded = {}; }
     renderHist();
@@ -7274,8 +7294,8 @@
   function renderHist(keepPage) {
     if (!keepPage) histPage = 1;
     var staff = isStaff();
-    var hFilterBtn = document.getElementById('hist-filter-btn');
-    if (hFilterBtn) hFilterBtn.style.display = histMode === 'list' ? 'inline-block' : 'none';
+    var hFilterGrp = document.getElementById('hist-filter-group');
+    if (hFilterGrp) hFilterGrp.style.display = histMode === 'list' ? 'flex' : 'none';
 
     if (histMode === 'cal') {
       renderHistCalendar(matches, staff);
@@ -9129,7 +9149,7 @@
       { k: '✍️ Объём летописи', v: chronicleStr },
       { k: '🔢 Сумма всех очков', v: totalScoreSum.toLocaleString('ru-RU') },
       { k: '🏅 Выдано трофеев', v: String(totalUnlockedAchs) },
-      { k: '⚙️ Сборка', v: 'test249' }
+      { k: '⚙️ Сборка', v: 'test264' }
     ];
 
     var listHtml = rows.map(function(r) {

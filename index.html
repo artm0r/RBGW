@@ -2686,8 +2686,10 @@
       tagsArr.push(g.win_type === 'points' ? (lowWinsFlag ? '&#128260; Меньше очков = победа' : '&#128290; Набор очков') : '&#127937; Победа / поражение');
     }
     gModes.forEach(function(m) { tagsArr.push(MODE_NAMES[m] || m); });
+    if (g.special_cond) tagsArr.push('&#9889; Спец-условие');
+    if (getGameExpansions(g).length > 0) tagsArr.push('&#128230; Допы');
     if (g.has_characters) tagsArr.push('&#127917; Персонажи');
-    var vgTagsHtml = '<div style="margin-top:4px;margin-bottom:10px;">' +
+    var vgTagsHtml = '<div style="margin-top:4px;margin-bottom:2px;">' +
       tagsArr.map(function(t) { return '<span class="vg-pill">' + t + '</span>'; }).join('') +
     '</div>';
 
@@ -2873,14 +2875,15 @@
       ? '<div class="ee-meta-banner">🌀 Уровень мета-игры: подождите... мы что, прямо сейчас играем в самих себя?</div>'
       : '';
 
-    document.getElementById('vg-summary').innerHTML = metaBannerHtml + vgTagsHtml + gridHtml;
+    document.getElementById('vg-summary').innerHTML = metaBannerHtml + vgTagsHtml;
 
     if (extraBoxes.length) {
       extraBoxes[extraBoxes.length - 1] = extraBoxes[extraBoxes.length - 1].replace('class="vg-box"', 'class="vg-box" style="margin-bottom:0;"');
+    } else {
+      gridHtml = gridHtml.replace('class="vg-grid"', 'class="vg-grid" style="margin-bottom:0;"');
     }
-    var overviewHtml = extraBoxes.join('');
+    var overviewHtml = gridHtml + extraBoxes.join('');
     var statsHtml = buildGameStatsHtml(g, gm);
-    var hasOverview = overviewHtml.length > 0;
     var hasStats = statsHtml.length > 0;
 
     var tabsBar = document.getElementById('vg-tabs');
@@ -2889,23 +2892,15 @@
     ovPane.innerHTML = overviewHtml;
     stPane.innerHTML = statsHtml;
 
-    if (hasOverview && hasStats) {
+    if (hasStats) {
       tabsBar.style.display = 'flex';
       ovPane.style.marginTop = '0';
       stPane.style.marginTop = '0';
       switchViewGameTab('overview');
-    } else if (hasOverview) {
+    } else {
       tabsBar.style.display = 'none';
       ovPane.style.marginTop = '10px';
       switchViewGameTab('overview');
-    } else if (hasStats) {
-      tabsBar.style.display = 'none';
-      stPane.style.marginTop = '10px';
-      switchViewGameTab('stats');
-    } else {
-      tabsBar.style.display = 'none';
-      ovPane.style.display = 'none';
-      stPane.style.display = 'none';
     }
 
     document.getElementById('view-game-modal').classList.add('open');

@@ -281,7 +281,7 @@
     .char-opt.used { opacity: 0.55; }
     .game-card { background: var(--sec); border-radius: 12px; margin-bottom: 8px; overflow: hidden; }
     .game-card-top { display: flex; align-items: center; justify-content: space-between; padding: 10px 12px; cursor: pointer; }
-    .game-card-foot { display: flex; align-items: center; justify-content: space-between; padding: 7px 12px; border-top: 1px solid var(--brd); background: rgba(128,128,128,0.04); font-size: 12px; font-weight: 600; color: var(--btn); cursor: pointer; }
+    .game-card-foot { display: flex; align-items: center; justify-content: space-between; padding: 6px 12px; border-top: 1px solid var(--brd); background: rgba(128,128,128,0.03); font-size: 11.5px; font-weight: 500; color: var(--hint); cursor: pointer; }
     .game-card-foot:active { background: rgba(59, 130, 246, 0.12); }
     .cdeal-chip { display: inline-block; padding: 5px 9px; border-radius: 12px; border: 1px solid rgba(168, 85, 247, 0.45); background: rgba(168, 85, 247, 0.12); color: #9333ea; font-size: 12px; font-weight: 600; margin: 0 5px 5px 0; cursor: pointer; transition: all 0.15s; user-select: none; }
     @media (prefers-color-scheme: dark) { .cdeal-chip { color: #d8b4fe; } }
@@ -2899,6 +2899,7 @@
     var blocks = [];
 
     if (g.win_type === 'points' && g.track_record !== false) {
+      var lowWStat = isLowWinsGame(g);
       var pScoreMap = {};
       gm.forEach(function(m) {
         if ((m.game_mode || 'ffa') === 'coop') return;
@@ -2915,8 +2916,12 @@
       var pScoreList = Object.keys(pScoreMap).map(function(k) {
         var r = pScoreMap[k];
         r.avg = r.cnt ? Math.round(r.sum / r.cnt) : 0;
+        r.best = lowWStat ? r.min : r.max;
+        r.worst = lowWStat ? r.max : r.min;
         return r;
-      }).sort(function(a, b) { return b.max - a.max || b.avg - a.avg; });
+      }).sort(function(a, b) {
+        return lowWStat ? (a.best - b.best || a.avg - b.avg) : (b.best - a.best || b.avg - a.avg);
+      });
 
       if (pScoreList.length > 0) {
         var scoreRowsHtml = pScoreList.map(function(r, idx) {
@@ -2924,7 +2929,7 @@
           var pName = pl ? esc((pl.avatar || '🎲') + ' ' + pl.name) : 'Игрок';
           return '<div class="coop-p-item" style="display:flex;justify-content:space-between;align-items:center;margin-bottom:5px;padding:7px 9px;gap:6px;">' +
             '<span style="min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"><b>' + placeMedal(idx + 1) + ' ' + pName + '</b></span>' +
-            '<div class="vg-sc-cols" style="font-size:12.5px;"><b>' + r.max + '</b><span class="hint">' + r.avg + '</span><span class="hint">' + r.min + '</span></div>' +
+            '<div class="vg-sc-cols" style="font-size:12.5px;"><b>' + r.best + '</b><span class="hint">' + r.avg + '</span><span class="hint">' + r.worst + '</span></div>' +
           '</div>';
         }).join('');
         blocks.push('<div class="vg-box"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;padding:0 9px 0 0;"><span class="hint">&#128202; Очки игроков</span><div class="vg-sc-cols hint" style="font-size:11.5px;"><span>&#127942;</span><span>&empty;</span><span>&#128128;</span></div></div><div>' + scoreRowsHtml + '</div></div>');
@@ -3300,10 +3305,10 @@
       body.innerHTML = '<div style="font-weight:700;font-size:15px;margin-bottom:8px;">Особое условие победы</div>' +
         '<div class="wiz-opt' + (gwState.hasSpec ? ' sel' : '') + '" onclick="gwState.hasSpec=!gwState.hasSpec;renderGameWizard()">' +
           '<div><div class="wiz-opt-title">' + (gwState.hasSpec ? '⚡ Включено' : '⚡ Есть спец-условие победы') + '</div>' +
-          '<div class="wiz-opt-desc">Досрочная победа при выполнении редкого условия (минуя очки)</div></div>' +
+          '<div class="wiz-opt-desc">Досрочная победа, победа при ничьей или выполнение редкого условия</div></div>' +
         '</div>' +
-        (gwState.hasSpec ? '<input type="text" id="gw-inp-spec" placeholder="Например: 4 русалки или Научная победа" value="' + esc(gwState.specCond) + '" oninput="gwState.specCond=this.value" style="margin-top:6px;margin-bottom:0;">' : '');
-      tip.innerHTML = '&#128161; При записи партии рядом с игроком или командой появится кнопка ⚡, которая сразу присуждает 1-е место по этому условию.';
+        (gwState.hasSpec ? '<input type="text" id="gw-inp-spec" placeholder="Например: 4 русалки или Ничья по животным" value="' + esc(gwState.specCond) + '" oninput="gwState.specCond=this.value" style="margin-top:6px;margin-bottom:0;">' : '');
+      tip.innerHTML = '&#128161; При записи партии рядом с игроком или командой появится кнопка ⚡ — она присуждает 1-е место по этому условию.';
     } else if (curKey === 'expansions') {
       var rowsHtml = gwState.expansions.length
         ? gwState.expansions.map(function(ex, idx) {
@@ -7100,6 +7105,8 @@
           if (byType[wType]) byType[wType].w++;
         }
       });
+      var selGameObj = gf !== 'all' ? gameObjMap[Number(gf)] : null;
+      var isSelLow = isLowWinsGame(selGameObj);
       return {
         id: p.id,
         name: p.name,
@@ -7111,8 +7118,9 @@
         byDiff: byDiff,
         byMode: byMode,
         byType: byType,
-        scStat: scCnt > 0 ? { max: scMax, avg: Math.round(scSum / scCnt), min: scMin } : null
+        scStat: scCnt > 0 ? { max: isSelLow ? scMin : scMax, avg: Math.round(scSum / scCnt), min: isSelLow ? scMax : scMin } : null
       };
+
     }).sort(function(a, b) {
       var diff = 0;
       if (boardSortBy === 'wins') diff = b.wins - a.wins;
@@ -7607,7 +7615,8 @@
       var lastStr = lastDt.toLocaleDateString('ru-RU', lOpts);
 
       var isPts = g && g.win_type === 'points' && g.track_record !== false;
-      var maxSc = -Infinity, maxScMid = null, cntSc = 0, specCnt = 0;
+      var isHallLow = isLowWinsGame(g);
+      var maxSc = isHallLow ? Infinity : -Infinity, maxScMid = null, cntSc = 0, specCnt = 0;
       var charWins = {}, sideWins = {}, sideColors = {};
       var customTNames = (getGameModes(g).indexOf('teams') !== -1 && g && g.team_cfg && Array.isArray(g.team_cfg.names)) ? g.team_cfg.names : [];
 
@@ -7615,7 +7624,7 @@
         var mp = pMap[m.id] || [], mePart = mp.find(function(x) { return x.player_id === cur.pid; }) || {};
         if (isPts && mePart.score != null && !isNaN(Number(mePart.score))) {
           var sc = Number(mePart.score);
-          if (sc > maxSc) { maxSc = sc; maxScMid = m.id; }
+          if (isHallLow ? (sc < maxSc) : (sc > maxSc)) { maxSc = sc; maxScMid = m.id; }
           cntSc++;
         }
         if (mePart.is_special) specCnt++;

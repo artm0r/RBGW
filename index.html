@@ -276,8 +276,8 @@
     .char-pill.set { border-style: solid; border-color: rgba(168, 85, 247, 0.45); background: rgba(168, 85, 247, 0.12); color: #9333ea; }
     @media (prefers-color-scheme: dark) { .char-pill.set { color: #d8b4fe; } }
     .p-row:not(.play) .char-pill { display: none; }
-    .char-opt { display: flex; align-items: center; justify-content: space-between; padding: 10px 12px; border-radius: 10px; background: var(--sec); margin-bottom: 6px; cursor: pointer; border: 1.5px solid transparent; }
-    .char-opt.sel { border-color: #a855f7; background: rgba(168, 85, 247, 0.12); font-weight: 700; }
+    .char-opt { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 11px 12px; border-radius: 11px; background: var(--sec); margin-bottom: 6px; cursor: pointer; border: 1.5px solid transparent; font-size: 14px; }
+    .char-opt.sel { border-color: var(--btn); background: rgba(59, 130, 246, 0.12); font-weight: 700; }
     .char-opt.used { opacity: 0.55; }
     .game-card { background: var(--sec); border-radius: 12px; margin-bottom: 8px; overflow: hidden; }
     .game-card-top { display: flex; align-items: center; justify-content: space-between; padding: 10px 12px; cursor: pointer; }
@@ -475,7 +475,7 @@
       <div class="card">
         <div id="match-top-hint" class="hint" style="margin-bottom:8px;">Выберите настольную игру</div>
         <div class="inline" style="margin-bottom:0;">
-          <select id="match-game" onchange="onMatchGameChange()" style="margin-bottom:0;flex:1;min-width:0;"><option value="">Загрузка...</option></select>
+          <select id="match-game" onchange="onMatchGameChange()" style="margin-bottom:0;flex:1;min-width:0;font-weight:600;"><option value="">Загрузка...</option></select>
           <button type="button" class="small" style="width:42px;padding:0;font-size:20px;font-weight:600;color:var(--btn);flex-shrink:0;" onclick="openGameWizard(null)" title="Добавить настольную игру">+</button>
         </div>
         <div id="p-check-modes"></div>
@@ -1229,15 +1229,17 @@
   </div>
 
   <div id="char-pick-modal" class="modal" style="z-index:220;" onclick="if(event.target===this)closeCharPicker()">
-    <div class="modal-box">
+    <div class="modal-box" style="max-width:400px;">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
         <h3 id="cp-title" style="margin:0;">&#127917; Персонаж</h3>
-        <button type="button" class="small" onclick="closeCharPicker()">X</button>
+        <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
+          <button type="button" class="small" id="cp-clear-btn" style="display:none;color:var(--hint);" onclick="clearPickedChar()">Сбросить</button>
+          <button type="button" class="small" onclick="closeCharPicker()">X</button>
+        </div>
       </div>
       <input type="text" id="cp-search" placeholder="Поиск или имя нового персонажа..." oninput="renderCharPickerList()" onkeydown="if(event.key==='Enter'){event.preventDefault();createAndPickChar();}" style="margin-bottom:8px;">
       <button type="button" class="primary" id="cp-create-btn" style="display:none;margin-bottom:8px;padding:10px;font-size:14px;" onclick="createAndPickChar()"></button>
-      <div id="cp-list" style="max-height:240px;overflow-y:auto;"></div>
-      <button type="button" class="small" id="cp-clear-btn" style="display:none;width:100%;margin-top:6px;padding:8px;color:#ef4444;" onclick="clearPickedChar()">&#10005; Убрать персонажа</button>
+      <div id="cp-list" style="max-height:52vh;overflow-y:auto;"></div>
     </div>
   </div>
 
@@ -1255,28 +1257,30 @@
     <div class="modal-box" style="max-width:400px;">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
         <h3 style="margin:0;">&#128230; Дополнения</h3>
-        <button type="button" class="small" onclick="closeExpPicker()">X</button>
+        <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
+          <button type="button" class="small" id="ep-clear-btn" style="display:none;color:var(--hint);" onclick="clearPickedExps()">Сбросить</button>
+          <button type="button" class="small" onclick="closeExpPicker()">X</button>
+        </div>
       </div>
       <input type="text" id="ep-search" placeholder="Поиск или новое дополнение..." oninput="renderExpPickerList()" onkeydown="if(event.key==='Enter'){event.preventDefault();createAndPickExp();}" style="margin-bottom:8px;">
       <button type="button" class="primary" id="ep-create-btn" style="display:none;margin-bottom:8px;padding:10px;font-size:14px;" onclick="createAndPickExp()"></button>
-      <div id="ep-list" style="max-height:46vh;overflow-y:auto;margin-bottom:10px;"></div>
-      <div style="display:flex;gap:8px;">
-        <button type="button" class="small" id="ep-clear-btn" style="flex:1;padding:10px;font-weight:600;" onclick="clearPickedExps()">Без допов</button>
-        <button type="button" class="primary" style="flex:1.6;padding:10px;font-size:14.5px;" onclick="closeExpPicker()">Готово</button>
-      </div>
+      <div id="ep-list" style="max-height:48vh;overflow-y:auto;margin-bottom:10px;"></div>
+      <button type="button" class="primary" style="padding:10px;font-size:14.5px;" onclick="closeExpPicker()">Готово</button>
     </div>
   </div>
 
   <div id="scen-pick-modal" class="modal" style="z-index:220;" onclick="if(event.target===this)closeScenPicker()">
-    <div class="modal-box">
+    <div class="modal-box" style="max-width:400px;">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
         <h3 id="sp-title" style="margin:0;">&#128506;&#65039; Сценарий</h3>
-        <button type="button" class="small" onclick="closeScenPicker()">X</button>
+        <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
+          <button type="button" class="small" id="sp-clear-btn" style="display:none;color:var(--hint);" onclick="clearPickedScen()">Сбросить</button>
+          <button type="button" class="small" onclick="closeScenPicker()">X</button>
+        </div>
       </div>
       <input type="text" id="sp-search" placeholder="Поиск или название нового..." oninput="renderScenPickerList()" onkeydown="if(event.key==='Enter'){event.preventDefault();createAndPickScen();}" style="margin-bottom:8px;">
       <button type="button" class="primary" id="sp-create-btn" style="display:none;margin-bottom:8px;padding:10px;font-size:14px;" onclick="createAndPickScen()"></button>
-      <div id="sp-list" style="max-height:240px;overflow-y:auto;"></div>
-      <button type="button" class="small" id="sp-clear-btn" style="display:none;width:100%;margin-top:6px;padding:8px;color:#ef4444;" onclick="clearPickedScen()">&#10005; Убрать выбор</button>
+      <div id="sp-list" style="max-height:52vh;overflow-y:auto;"></div>
     </div>
   </div>
 
@@ -5197,6 +5201,13 @@
     } else { cBtn.style.display = 'none'; }
 
     var filtered = list.filter(function(sc) { return !qLow || sc.toLowerCase().indexOf(qLow) !== -1; });
+    if (cur) {
+      filtered.sort(function(a, b) {
+        if (a === cur && b !== cur) return -1;
+        if (b === cur && a !== cur) return 1;
+        return 0;
+      });
+    }
     var box = document.getElementById('sp-list');
     if (!filtered.length) {
       box.innerHTML = '<div class="hint" style="text-align:center;padding:12px 0;">' + (list.length ? 'Не найдено — нажмите кнопку выше, чтобы добавить' : 'Введите название сверху') + '</div>';
@@ -5204,12 +5215,16 @@
     }
     box.innerHTML = filtered.map(function(sc) {
       var isSel = sc === cur;
-      var tag = isSel ? '<span class="hint" style="color:var(--btn);">✓ Выбрано</span>' : '';
+      var tag = isSel ? '<span class="csel-check">✓</span>' : '';
       return '<div class="char-opt' + (isSel ? ' sel' : '') + '" onclick="pickScenValue(\'' + esc(sc).replace(/'/g, "\\'") + '\')"><span>🗺️ ' + esc(sc) + '</span>' + tag + '</div>';
     }).join('');
   }
 
   function pickScenValue(scName) {
+    if (checkState[spTargetBoxId].scenario === scName) {
+      clearPickedScen();
+      return;
+    }
     checkState[spTargetBoxId].scenario = scName;
     closeScenPicker();
     renderCheckScenario(spTargetBoxId);
@@ -5249,7 +5264,7 @@
     var lbl = getGameScenarioLabel(g);
     scBox.style.display = 'block';
     scBox.innerHTML = '<div class="pretty-date-btn' + (cur ? '' : ' empty') + '" style="margin-bottom:0;" onclick="openScenPicker(\'' + boxId + '\')">' +
-      '<span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">&#128506;&#65039; ' + (cur ? (esc(lbl) + ': <b style="color:var(--txt);">' + esc(cur) + '</b>') : ('Выбрать: ' + esc(lbl.toLowerCase()))) + '</span>' +
+      '<span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">&#128506;&#65039; ' + (cur ? (esc(lbl) + ': ' + esc(cur)) : ('Выбрать: ' + esc(lbl.toLowerCase()))) + '</span>' +
       '<span style="opacity:0.65;flex-shrink:0;">&#9662;</span>' +
     '</div>';
   }
@@ -5296,6 +5311,13 @@
     } else { cBtn.style.display = 'none'; }
 
     var filtered = list.filter(function(ch) { return !qLow || ch.toLowerCase().indexOf(qLow) !== -1; });
+    if (cur) {
+      filtered.sort(function(a, b) {
+        if (a === cur && b !== cur) return -1;
+        if (b === cur && a !== cur) return 1;
+        return 0;
+      });
+    }
     var box = document.getElementById('cp-list');
     if (!filtered.length) {
       box.innerHTML = '<div class="hint" style="text-align:center;padding:12px 0;">' + (list.length ? 'Не найдено — нажмите кнопку выше, чтобы добавить' : 'Введите имя персонажа сверху') + '</div>';
@@ -5303,13 +5325,17 @@
     }
     box.innerHTML = filtered.map(function(ch) {
       var isSel = ch === cur, isUsed = usedSet.has(ch.toLowerCase());
-      var tag = isSel ? '<span class="hint" style="color:#a855f7;">✓ Выбран</span>' : (isUsed ? '<span class="hint">уже в игре</span>' : '');
+      var tag = isSel ? '<span class="csel-check">✓</span>' : (isUsed ? '<span class="hint">уже в игре</span>' : '');
       return '<div class="char-opt' + (isSel ? ' sel' : '') + (isUsed ? ' used' : '') + '" onclick="pickCharValue(\'' + esc(ch).replace(/'/g, "\\'") + '\')"><span>🎭 ' + esc(ch) + '</span>' + tag + '</div>';
     }).join('');
   }
 
   function pickCharValue(chName) {
     var boxId = cpTarget.boxId, pid = cpTarget.pid;
+    if (checkState[boxId].chars && checkState[boxId].chars[pid] === chName) {
+      clearPickedChar();
+      return;
+    }
     if (!checkState[boxId].chars) checkState[boxId].chars = {};
     checkState[boxId].chars[pid] = chName;
     closeCharPicker();
@@ -5455,7 +5481,7 @@
     var valTxt = cnt === 0 ? 'Без дополнений' : (cnt === 1 ? st.expansions[0] : ('Выбрано: ' + pluralExps(cnt)));
     expBox.style.display = 'block';
     expBox.innerHTML = '<div class="pretty-date-btn' + (cnt ? '' : ' empty') + '" style="margin-bottom:0;" onclick="openExpPicker(\'' + boxId + '\')">' +
-      '<span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">&#128230; Дополнения: <b style="color:' + (cnt ? 'var(--txt)' : 'var(--hint)') + ';font-weight:' + (cnt ? '600' : '400') + ';">' + esc(valTxt) + '</b></span>' +
+      '<span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">&#128230; Дополнения: ' + esc(valTxt) + '</span>' +
       '<span style="opacity:0.65;flex-shrink:0;">&#9662;</span>' +
     '</div>';
   }
@@ -5991,7 +6017,7 @@
       mRow.className = 'pretty-date-btn';
       mRow.style.marginTop = '10px';
       mRow.style.marginBottom = '0';
-      mRow.innerHTML = '<span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + esc(curModeIc) + ' Режим: <b>' + esc(curModeTitle) + '</b></span>' +
+      mRow.innerHTML = '<span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + esc(curModeIc) + ' Режим: ' + esc(curModeTitle) + '</span>' +
         '<span style="opacity:0.65;flex-shrink:0;">&#9662;</span>';
       mRow.onclick = function() { openModePicker(boxId); };
       if (modesBox) modesBox.appendChild(mRow);

@@ -57,7 +57,7 @@
     button.primary:active:not(:disabled) { transform: scale(0.98); opacity: 0.88; }
     button.primary:disabled { background: var(--hint); opacity: 0.45; cursor: not-allowed; }
     button.small { padding: 6px 12px; border-radius: 8px; border: 1px solid var(--brd); background: var(--bg); color: var(--txt); font-size: 13px; cursor: pointer; white-space: nowrap; }
-    .pill-action { padding: 5px 10px; border-radius: 9px; border: 1px solid var(--brd); background: var(--bg); color: var(--txt); font-size: 12px; font-weight: 600; cursor: pointer; white-space: nowrap; transition: all 0.14s ease; }
+    .pill-action { padding: 5px 10px; border-radius: 9px; border: 1px solid var(--brd); background: var(--bg); color: var(--hint); font-size: 12px; font-weight: 500; cursor: pointer; white-space: nowrap; transition: all 0.14s ease; }
     .pill-action.clear { color: var(--hint); }
     .pill-action:active { transform: scale(0.96); }
     .row { display: flex; align-items: center; justify-content: space-between; padding: 10px 12px; background: var(--sec); border-radius: 12px; margin-bottom: 8px; }
@@ -1100,7 +1100,7 @@
       <div class="hint" style="margin-bottom:5px;">Дата и время встречи:</div>
       <input type="datetime-local" id="gather-date" onchange="updateGatherPreview()">
       <div class="hint" style="margin-bottom:5px;">Комментарий или место (необязательно):</div>
-      <input type="text" id="gather-note" placeholder="Например: У Артёма, берём Дюну" oninput="updateGatherPreview()" style="margin-bottom:10px;">
+      <input type="text" id="gather-note" placeholder="Например: у Никитоса, берём Дюну" oninput="updateGatherPreview()" style="margin-bottom:10px;">
       <div class="card" style="padding:10px;margin-bottom:12px;">
         <div class="hint" style="margin-bottom:4px;">Предпросмотр опроса в чате:</div>
         <div id="gather-preview" style="font-size:13.5px;font-weight:700;line-height:1.35;"></div>
@@ -2586,6 +2586,10 @@
     return (g && Array.isArray(g.modes) && g.modes.length) ? g.modes : ['ffa'];
   }
 
+  function isLowWinsGame(g) {
+    return Boolean(g && g.win_type === 'points' && g.team_cfg && g.team_cfg.low_wins);
+  }
+
   function getGameExpansions(g) {
     return (g && Array.isArray(g.expansions)) ? g.expansions : [];
   }
@@ -2688,9 +2692,10 @@
 
     document.getElementById('vg-title').textContent = gameLabel(g);
 
+    var lowWinsFlag = isLowWinsGame(g);
     var tagsArr = [DIFF_LABELS[g.difficulty || 'medium'] || DIFF_LABELS.medium];
     if (!onlyCoop) {
-      tagsArr.push(g.win_type === 'points' ? '&#128290; Набор очков' : '&#127937; Победа / поражение');
+      tagsArr.push(g.win_type === 'points' ? (lowWinsFlag ? '&#128260; Меньше очков = победа' : '&#128290; Набор очков') : '&#127937; Победа / поражение');
     }
     gModes.forEach(function(m) { tagsArr.push(MODE_NAMES[m] || m); });
     if (g.has_characters) tagsArr.push('&#127917; Персонажи');
@@ -2778,22 +2783,23 @@
         var teamMatches = gm.filter(function(m) { return (m.game_mode || 'ffa') === 'teams'; });
 
         if (ffaMatches.length > 0) {
-          var maxFfa = -Infinity, recPid = null;
+          var bestFfa = lowWinsFlag ? Infinity : -Infinity, recPid = null;
           ffaMatches.forEach(function(m) {
             parts.filter(function(x) { return x.match_id === m.id && x.score != null; }).forEach(function(x) {
               var sc = Number(x.score);
-              if (sc > maxFfa) {
-                maxFfa = sc;
+              var isBetter = lowWinsFlag ? (sc < bestFfa) : (sc > bestFfa);
+              if (isBetter) {
+                bestFfa = sc;
                 recPid = x.player_id;
               }
             });
           });
-          if (maxFfa > -Infinity) {
+          if ((lowWinsFlag && bestFfa < Infinity) || (!lowWinsFlag && bestFfa > -Infinity)) {
             var rPl = players.find(function(x) { return x.id === recPid; });
             var ffaHolder = rPl ? esc((rPl.avatar || '🎲') + ' ' + rPl.name) : 'Игрок';
             tiles.push({
-              lbl: '&#127942; Рекорд очков',
-              val: pluralPts(maxFfa),
+              lbl: lowWinsFlag ? '&#127942; Лучший минимум' : '&#127942; Рекорд очков',
+              val: pluralPts(bestFfa),
               sub: ffaHolder,
               gold: true
             });
@@ -3044,6 +3050,7 @@
     teamCount: 0,
     teamNames: ['', '', '', ''],
     winType: 'win_loss',
+    lowWins: false,
     trackRecord: true,
     hasSpec: false,
     specCond: '',
@@ -3092,6 +3099,7 @@
         teamCount: Number(tc.count || 0),
         teamNames: tNames,
         winType: g.win_type || 'win_loss',
+        lowWins: Boolean(tc.low_wins),
         trackRecord: g.track_record !== false,
         hasSpec: Boolean(g.special_cond),
         specCond: g.special_cond || '',
@@ -3114,6 +3122,7 @@
         teamCount: 0,
         teamNames: ['', '', '', ''],
         winType: 'win_loss',
+        lowWins: false,
         trackRecord: true,
         hasSpec: false,
         specCond: '',
@@ -3261,9 +3270,13 @@
       ];
       var recToggleHtml = gwState.winType === 'points'
         ? ('<div style="margin-top:10px;padding-top:10px;border-top:1px solid var(--brd);">' +
+            '<div class="wiz-opt' + (gwState.lowWins ? ' sel' : '') + '" style="margin-bottom:8px;" onclick="gwState.lowWins=!gwState.lowWins;renderGameWizard()">' +
+              '<div><div class="wiz-opt-title">' + (gwState.lowWins ? '🔄 Обратный подсчёт: Включён' : '🔄 Обратный подсчёт очков') + '</div>' +
+              '<div class="wiz-opt-desc">' + (gwState.lowWins ? 'Побеждает тот, у кого МЕНЬШЕ всего очков (Корова 006 и др.)' : 'По умолчанию побеждает наибольший счёт') + '</div></div>' +
+            '</div>' +
             '<div class="wiz-opt' + (gwState.trackRecord ? ' sel' : '') + '" style="margin-bottom:8px;" onclick="gwState.trackRecord=!gwState.trackRecord;renderGameWizard()">' +
               '<div><div class="wiz-opt-title">' + (gwState.trackRecord ? '🏆 Рекорд очков: Включён' : '🏆 Рекорд очков: Отключён') + '</div>' +
-              '<div class="wiz-opt-desc">' + (gwState.trackRecord ? 'Максимальный счёт отображается в паспорте игры' : 'Для игр до лимита очков (например, до 5 или 10)') + '</div></div>' +
+              '<div class="wiz-opt-desc">' + (gwState.trackRecord ? 'Лучший счёт отображается в паспорте игры' : 'Для игр до лимита очков (например, до 5 или 10)') + '</div></div>' +
             '</div>' +
             '<div class="wiz-opt' + (gwState.hasCrush ? ' sel' : '') + '" style="margin-bottom:' + (gwState.hasCrush ? '8px' : '0') + ';" onclick="gwState.hasCrush=!gwState.hasCrush;renderGameWizard()">' +
               '<div><div class="wiz-opt-title">' + (gwState.hasCrush ? '💥 Разгромная победа: Включена' : '💥 Разгромная победа') + '</div>' +
@@ -3381,10 +3394,15 @@
     var maxSlots = gwState.teamCount > 0 ? gwState.teamCount : 4;
     var cleanTNames = gwState.teamNames.slice(0, maxSlots).map(function(s) { return String(s || '').trim(); });
     var hasAnyTName = cleanTNames.some(Boolean);
-    var teamCfg = (hasTeams && (gwState.teamCount > 0 || hasAnyTName))
-      ? { count: gwState.teamCount, names: hasAnyTName ? cleanTNames : [] }
-      : null;
     var finalWinType = onlyCoop ? 'win_loss' : gwState.winType;
+    var isLowWins = finalWinType === 'points' && Boolean(gwState.lowWins);
+    var teamCfgObj = {};
+    if (hasTeams && (gwState.teamCount > 0 || hasAnyTName)) {
+      teamCfgObj.count = gwState.teamCount;
+      teamCfgObj.names = hasAnyTName ? cleanTNames : [];
+    }
+    if (isLowWins) teamCfgObj.low_wins = true;
+    var teamCfg = Object.keys(teamCfgObj).length ? teamCfgObj : null;
     var finalSpec = (!onlyCoop && gwState.hasSpec) ? gwState.specCond.trim() : null;
 
     var activeBtn = gwState.editId ? document.getElementById('gw-save-now-btn') : document.getElementById('gw-next-btn');
@@ -5257,12 +5275,14 @@
         if (st.specTeams[t]) tSpec.push({ team: t, score: teamTotals[t] });
         else tNorm.push({ team: t, score: teamTotals[t] });
       });
-      tNorm.sort(function(a, b) { return b.score - a.score; });
+      var lowW = isLowWinsGame(g);
+      tNorm.sort(function(a, b) { return lowW ? (a.score - b.score) : (b.score - a.score); });
       var tPlaceMap = {};
       tSpec.forEach(function(x) { tPlaceMap[x.team] = 1; });
       var curP = tSpec.length > 0 ? 2 : 1;
       for (var i = 0; i < tNorm.length; i++) {
-        if (i > 0 && tNorm[i].score < tNorm[i - 1].score) curP++;
+        var worse = lowW ? (tNorm[i].score > tNorm[i - 1].score) : (tNorm[i].score < tNorm[i - 1].score);
+        if (i > 0 && worse) curP++;
         tPlaceMap[tNorm[i].team] = curP;
       }
       for (var k = 1; k <= st.teamCount; k++) {
@@ -5289,12 +5309,14 @@
       active.push({ row: r, score: isNaN(num) ? 0 : num, isSpec: isSpec });
     });
     if (!active.length) return;
+    var lowW2 = isLowWinsGame(g);
     var specList = active.filter(function(x) { return x.isSpec; });
-    var normList = active.filter(function(x) { return !x.isSpec; }).sort(function(a, b) { return b.score - a.score; });
+    var normList = active.filter(function(x) { return !x.isSpec; }).sort(function(a, b) { return lowW2 ? (a.score - b.score) : (b.score - a.score); });
     specList.forEach(function(x) { x.place = 1; x.isWinner = true; });
     var curPlace = specList.length > 0 ? 2 : 1;
     for (var j = 0; j < normList.length; j++) {
-      if (j > 0 && normList[j].score < normList[j - 1].score) curPlace++;
+      var worse2 = lowW2 ? (normList[j].score > normList[j - 1].score) : (normList[j].score < normList[j - 1].score);
+      if (j > 0 && worse2) curPlace++;
       normList[j].place = curPlace;
       normList[j].isWinner = (curPlace === 1);
     }
@@ -5344,12 +5366,14 @@
           if (st.specTeams[tNum]) specTeamsList.push({ team: tNum, total: teamTotals[k] });
           else normTeamsList.push({ team: tNum, total: teamTotals[k] });
         });
-        normTeamsList.sort(function(a, b) { return b.total - a.total; });
+        var lowW = isLowWinsGame(gameObj);
+        normTeamsList.sort(function(a, b) { return lowW ? (a.total - b.total) : (b.total - a.total); });
         var tPlace = {};
         specTeamsList.forEach(function(x) { tPlace[x.team] = 1; });
         var curP = specTeamsList.length > 0 ? 2 : 1;
         for (var i = 0; i < normTeamsList.length; i++) {
-          if (i > 0 && normTeamsList[i].total < normTeamsList[i - 1].total) curP++;
+          var worse = lowW ? (normTeamsList[i].total > normTeamsList[i - 1].total) : (normTeamsList[i].total < normTeamsList[i - 1].total);
+          if (i > 0 && worse) curP++;
           tPlace[normTeamsList[i].team] = curP;
         }
         res.forEach(function(x) {
@@ -5383,16 +5407,18 @@
       return res;
     }
     if (isPoints) {
+      var lowW2 = isLowWinsGame(gameObj);
       var specList = res.filter(function(x) { return x.is_special; });
-      var normList = res.filter(function(x) { return !x.is_special; }).sort(function(a, b) { return b.score - a.score; });
+      var normList = res.filter(function(x) { return !x.is_special; }).sort(function(a, b) { return lowW2 ? (a.score - b.score) : (b.score - a.score); });
       specList.forEach(function(x) { x.place = 1; x.is_winner = true; });
       var curPlace = specList.length > 0 ? 2 : 1;
       for (var j = 0; j < normList.length; j++) {
-        if (j > 0 && normList[j].score < normList[j - 1].score) curPlace++;
+        var worse2 = lowW2 ? (normList[j].score > normList[j - 1].score) : (normList[j].score < normList[j - 1].score);
+        if (j > 0 && worse2) curPlace++;
         normList[j].place = curPlace;
-        normList[j].is_winner = (curPlace === 1);
+        normList[j].isWinner = (curPlace === 1);
       }
-      res.sort(function(a, b) { return a.place - b.place || (b.score - a.score); });
+      res.sort(function(a, b) { return a.place - b.place || (lowW2 ? (a.score - b.score) : (b.score - a.score)); });
     }
     return res;
   }
@@ -6068,8 +6094,9 @@
         if (mGame && mGame.win_type === 'points' && Number(mGame.crush_diff) > 0 && !me.is_special && me.score != null) {
           var secondScores = mpAll.filter(function(x) { return !x.is_winner && x.score != null && !isNaN(Number(x.score)); }).map(function(x) { return Number(x.score); });
           if (secondScores.length > 0) {
-            var runnerUp = Math.max.apply(null, secondScores);
-            var margin = Number(me.score) - runnerUp;
+            var lowW3 = isLowWinsGame(mGame);
+            var runnerUp = lowW3 ? Math.min.apply(null, secondScores) : Math.max.apply(null, secondScores);
+            var margin = lowW3 ? (runnerUp - Number(me.score)) : (Number(me.score) - runnerUp);
             if (margin >= Number(mGame.crush_diff)) {
               if (!crushGames[m.game_id] || margin > crushGames[m.game_id]) crushGames[m.game_id] = margin;
             }

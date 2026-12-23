@@ -57,8 +57,8 @@
     button.primary:active:not(:disabled) { transform: scale(0.98); opacity: 0.88; }
     button.primary:disabled { background: var(--hint); opacity: 0.45; cursor: not-allowed; }
     button.small { padding: 6px 12px; border-radius: 8px; border: 1px solid var(--brd); background: var(--bg); color: var(--txt); font-size: 13px; cursor: pointer; white-space: nowrap; }
-    .pill-action { padding: 5px 10px; border-radius: 9px; border: 1px solid rgba(59, 130, 246, 0.35); background: rgba(59, 130, 246, 0.12); color: var(--btn); font-size: 12px; font-weight: 600; cursor: pointer; white-space: nowrap; transition: all 0.14s ease; }
-    .pill-action.clear { border-color: var(--brd); background: var(--bg); color: var(--hint); }
+    .pill-action { padding: 5px 10px; border-radius: 9px; border: 1px solid var(--brd); background: var(--bg); color: var(--txt); font-size: 12px; font-weight: 600; cursor: pointer; white-space: nowrap; transition: all 0.14s ease; }
+    .pill-action.clear { color: var(--hint); }
     .pill-action:active { transform: scale(0.96); }
     .row { display: flex; align-items: center; justify-content: space-between; padding: 10px 12px; background: var(--sec); border-radius: 12px; margin-bottom: 8px; }
     .p-row { display: flex; align-items: center; justify-content: space-between; padding: 10px; background: var(--bg); border-radius: 10px; margin-bottom: 6px; border: 1.5px solid transparent; transition: all 0.15s; }
@@ -513,7 +513,10 @@
         <button type="button" class="small" onclick="openCharDealModal()">&#127917; Персонажи</button>
         <button type="button" class="small" onclick="openCoinModal()">&#129689; Монетка</button>
       </div>
-      <button type="button" class="small" style="width:100%;margin-top:6px;" onclick="openGamePickModal()">&#129513; Во что сыграем?</button>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px;">
+        <button type="button" class="small" onclick="openGamePickModal()">&#129513; Во что сыграем?</button>
+        <button type="button" class="small" onclick="openGatherModal()">&#128197; Сбор на игру</button>
+      </div>
     </div>
 
     <div class="card">
@@ -1085,6 +1088,24 @@
         <button type="button" class="small" style="flex:1;padding:10px;font-weight:600;" onclick="shuffleGamePickCards()">&#128260; Перетасовать</button>
         <button type="button" class="primary" id="gp-to-match-btn" style="display:none;flex:1.5;padding:10px;font-size:14.5px;" onclick="transferPickedGameToMatch()">&#9997;&#65039; В партию</button>
       </div>
+    </div>
+  </div>
+
+  <div id="gather-modal" class="modal" style="z-index:240;" onclick="if(event.target===this)closeGatherModal()">
+    <div class="modal-box" style="max-width:400px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+        <h3 style="margin:0;">&#128197; Сбор на игру</h3>
+        <button type="button" class="small" onclick="closeGatherModal()">X</button>
+      </div>
+      <div class="hint" style="margin-bottom:5px;">Дата и время встречи:</div>
+      <input type="datetime-local" id="gather-date" onchange="updateGatherPreview()">
+      <div class="hint" style="margin-bottom:5px;">Комментарий или место (необязательно):</div>
+      <input type="text" id="gather-note" placeholder="Например: У Артёма, берём Дюну" oninput="updateGatherPreview()" style="margin-bottom:10px;">
+      <div class="card" style="padding:10px;margin-bottom:12px;">
+        <div class="hint" style="margin-bottom:4px;">Предпросмотр опроса в чате:</div>
+        <div id="gather-preview" style="font-size:13.5px;font-weight:700;line-height:1.35;"></div>
+      </div>
+      <button type="button" class="primary" id="gather-send-btn" onclick="sendGatherPollToChat()">&#128232; Отправить опрос в чат</button>
     </div>
   </div>
 
@@ -5712,6 +5733,7 @@
         box.appendChild(row);
       });
       if (isPoints) recalcPlacesPreview(boxId);
+      updateCheckToggleBtn(boxId);
       return;
     }
 
@@ -8417,7 +8439,7 @@
   }
 
   var _cdpTarget = null, _cdpState = { y: 2026, m: 0, day: '2026-01-01', h: 12, min: 0, withTime: false, minDay: '', maxDay: '', subView: 'days' };
-  var CDP_TITLES = { 'match-date': '📅 Дата и время партии', 'em-date': '📅 Дата и время партии', 'hist-from': '📅 Показать партии с даты', 'hist-to': '📅 Показать партии по дату' };
+  var CDP_TITLES = { 'match-date': '📅 Дата и время партии', 'em-date': '📅 Дата и время партии', 'gather-date': '📅 Дата и время сбора', 'hist-from': '📅 Показать партии с даты', 'hist-to': '📅 Показать партии по дату' };
   var CDP_MONTHS = ['Январь', 'Февраль', 'Март', 'Апрель', 'Май', 'Июнь', 'Июль', 'Август', 'Сентябрь', 'Октябрь', 'Ноябрь', 'Декабрь'];
   var CDP_MONTHS_SHORT = ['Янв', 'Фев', 'Мар', 'Апр', 'Май', 'Июн', 'Июл', 'Авг', 'Сен', 'Окт', 'Ноя', 'Дек'];
 
@@ -8652,6 +8674,7 @@
     if (topM.id === 'chardeal-modal') { closeCharDealModal(); return true; }
     if (topM.id === 'coin-modal') { closeCoinModal(); return true; }
     if (topM.id === 'gamepick-modal') { closeGamePickModal(); return true; }
+    if (topM.id === 'gather-modal') { closeGatherModal(); return true; }
     if (topM.id === 'game-wizard-modal') { closeGameWizard(); return true; }
     if (topM.id === 'roster-edit-modal') { closeRosterEditModal(); return true; }
     topM.classList.remove('open');
@@ -9250,6 +9273,82 @@
       '</div>';
     }
     if (saveBtn) saveBtn.disabled = false;
+  }
+
+  function openGatherModal() {
+    if (String(chatId).indexOf('-') !== 0) {
+      return tgAlert('Опросы можно отправлять только в привязанный групповой чат.');
+    }
+    var pad = function(n) { return (n < 10 ? '0' : '') + n; };
+    var d = new Date(Date.now() + 86400000);
+    var defVal = d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + 'T19:00';
+    var inp = document.getElementById('gather-date');
+    if (inp) inp.value = defVal;
+    var noteInp = document.getElementById('gather-note');
+    if (noteInp) noteInp.value = '';
+    updateGatherPreview();
+    document.getElementById('gather-modal').classList.add('open');
+  }
+
+  function closeGatherModal() {
+    var m = document.getElementById('gather-modal');
+    if (m) m.classList.remove('open');
+  }
+
+  function buildGatherQuestionText() {
+    var raw = String((document.getElementById('gather-date') && document.getElementById('gather-date').value) || '').trim();
+    var note = String((document.getElementById('gather-note') && document.getElementById('gather-note').value) || '').trim();
+    var datePart = '';
+    if (raw) {
+      var dStr = raw.slice(0, 10);
+      var tStr = raw.length >= 16 ? raw.slice(11, 16) : '';
+      var p = dStr.split('-');
+      var dt = new Date(Date.UTC(Number(p[0]), Number(p[1]) - 1, Number(p[2])));
+      var wdays = ['Воскресенье', 'Понедельник', 'Вторник', 'Среда', 'Четверг', 'Пятница', 'Суббота'];
+      var months = ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'];
+      var wd = wdays[dt.getUTCDay()];
+      var dayNum = Number(p[2]);
+      var monName = months[(Number(p[1]) || 1) - 1];
+      datePart = wd + ', ' + dayNum + ' ' + monName + (tStr ? (' в ' + tStr) : '');
+    }
+    var q = '🎲 Сбор на настолки' + (datePart ? (' — ' + datePart) : '');
+    if (note) q += ' (' + note + ')';
+    return q;
+  }
+
+  function updateGatherPreview() {
+    var prev = document.getElementById('gather-preview');
+    if (prev) prev.textContent = buildGatherQuestionText();
+  }
+
+  async function sendGatherPollToChat() {
+    if (String(chatId).indexOf('-') !== 0) return;
+    var qText = buildGatherQuestionText();
+    var btn = document.getElementById('gather-send-btn');
+    if (btn) { btn.disabled = true; btn.textContent = 'Отправка...'; }
+    try {
+      var res = await fetch(SUPABASE_URL.trim() + '/functions/v1/tg-proxy', {
+        method: 'POST',
+        headers: { 'apikey': SUPABASE_KEY.trim(), 'Authorization': 'Bearer ' + SUPABASE_KEY.trim(), 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'sendPoll',
+          chat_id: chatId,
+          question: qText,
+          options: ['✅ Буду!', '🤔 Пока не точно', '❌ Не смогу'],
+          initData: getInitData()
+        })
+      });
+      var data = await res.json();
+      if (!data.ok) throw new Error(data.description || 'Не удалось создать опрос');
+      var sdk = window.Telegram && window.Telegram.WebApp;
+      if (sdk && sdk.HapticFeedback) { try { sdk.HapticFeedback.notificationOccurred('success'); } catch (e) {} }
+      closeGatherModal();
+      tgAlert('✅ Опрос о сборе отправлен в групповой чат!');
+    } catch (e) {
+      tgAlert('Ошибка отправки опроса: ' + e.message);
+    } finally {
+      if (btn) { btn.disabled = false; btn.innerHTML = '&#128232; Отправить опрос в чат'; }
+    }
   }
 
   enhancePrettyDatesAndModalHeaders();

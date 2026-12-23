@@ -75,7 +75,6 @@
     .chips-flex { display: flex; flex-wrap: wrap; gap: 6px; }
     .chip { display: inline-flex; align-items: center; gap: 5px; padding: 6px 11px; border-radius: 12px; border: 1.5px solid var(--brd); background: var(--bg); color: var(--txt); font-size: 13px; font-weight: 500; margin: 0; cursor: pointer; transition: all 0.14s ease; }
     .chip.sel { background: rgba(59, 130, 246, 0.14); color: var(--btn); border-color: var(--btn); font-weight: 700; }
-    .chip.sel::before { content: '✓'; font-size: 11.5px; font-weight: 900; }
     .chip.exp-chip { font-size: 12.5px; padding: 5px 10px; border-radius: 10px; }
     .chip.exp-chip.sel { background: rgba(168, 85, 247, 0.14); color: #9333ea; border-color: #a855f7; }
     @media (prefers-color-scheme: dark) { .chip.exp-chip.sel { color: #d8b4fe; } }
@@ -397,8 +396,9 @@
   </div>
   <!-- Приветственный экран для привязки чата и первый таб записи партии -->
   <div id="err" class="err"></div>
-<div id="welcome-screen" style="display:none;max-width:440px;margin:0 auto;">
-  <div style="text-align:center;padding:16px 0 12px;">
+  <div id="welcome-screen" style="display:none;max-width:440px;margin:0 auto;">
+    <button type="button" class="small" id="welcome-back-btn" style="display:none;margin-bottom:8px;" onclick="closeWelcomeScreenToRoom()">&larr; Вернуться в комнату</button>
+    <div style="text-align:center;padding:16px 0 12px;">
     <div style="font-size:44px;margin-bottom:6px;">&#127922;&#127942;</div>
     <h2 style="margin-bottom:4px;">RBGW — Трекер настолок</h2>
     <p class="hint">Чтобы вести общий рейтинг и получать отчёты о партиях, привяжите приложение к вашему групповому чату.</p>
@@ -1002,6 +1002,12 @@
         <button type="button" class="small" onclick="closePlayersManageModal()">X</button>
       </div>
 
+      <div class="card" id="manage-rooms-card" style="padding:10px;margin-bottom:10px;">
+        <div style="font-size:13px;font-weight:600;margin-bottom:6px;">&#127968; Мои комнаты</div>
+        <select id="my-rooms-sel" onchange="switchMyRoom(this.value)" style="margin-bottom:6px;"></select>
+        <button type="button" class="small" style="width:100%;padding:8px;font-weight:600;color:var(--btn);" onclick="openAddNewRoomScreen()">+ Привязать новый чат</button>
+      </div>
+
       <button type="button" class="small" style="width:100%;padding:10px;font-weight:600;margin-bottom:8px;" onclick="copyRoomInviteLink()">&#128279; Скопировать актуальную ссылку для чата</button>
       <button type="button" class="small" style="width:100%;padding:10px;font-weight:600;margin-bottom:10px;" onclick="closePlayersManageModal();openTour();">&#127891; Повторить обучение</button>
 
@@ -1035,14 +1041,9 @@
         </div>
         <div id="pin-game-view-box" class="badge" style="display:none;margin-bottom:6px;padding:8px 10px;"></div>
 
-        <div style="font-size:13px;font-weight:600;margin:10px 0 6px;padding-top:10px;border-top:1px solid var(--brd);">&#128101; Составы клуба</div>
-        <div id="roster-form-box">
-          <input type="text" id="new-roster-name" placeholder="Название состава..." style="margin-bottom:6px;">
-          <div id="new-roster-chips" class="chips-flex" style="margin-bottom:6px;"></div>
-          <div style="display:flex;gap:6px;margin-bottom:8px;">
-            <button type="button" class="small" id="save-roster-btn" style="flex:1;padding:8px;font-weight:600;" onclick="saveRosterForm()">+ Создать состав</button>
-            <button type="button" class="small" id="cancel-roster-btn" style="display:none;padding:8px;" onclick="cancelEditRoster()">Отмена</button>
-          </div>
+        <div style="display:flex;justify-content:space-between;align-items:center;margin:10px 0 8px;padding-top:10px;border-top:1px solid var(--brd);">
+          <span style="font-size:13px;font-weight:600;">&#128101; Составы клуба</span>
+          <button type="button" class="small" id="open-new-roster-btn" style="padding:4px 9px;font-weight:600;color:var(--btn);" onclick="openRosterEditModal(null)">+ Новый состав</button>
         </div>
         <div id="rosters-manage-list" style="margin-bottom:6px;"></div>
         <div class="hint">&#128161; Закреплённые игра и состав открываются в таблице при входе в бота, но в фильтрах всегда можно выбрать общий зачёт или другие варианты.</div>
@@ -1064,6 +1065,19 @@
       <div class="hint" style="text-align:center;margin-top:12px;padding-top:10px;border-top:1px solid var(--brd);line-height:1.5;">
         <span style="cursor:pointer;" onclick="onVersionTap()">Версия: <b>test249</b></span> &bull; Связь: <span style="color:var(--btn);font-weight:600;cursor:pointer;" onclick="openAuthorTg()">@kfeige</span>
       </div>
+    </div>
+  </div>
+
+  <div id="roster-edit-modal" class="modal" style="z-index:255;" onclick="if(event.target===this)closeRosterEditModal()">
+    <div class="modal-box" style="max-width:400px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+        <h3 id="re-modal-title" style="margin:0;">&#128101; Новый состав</h3>
+        <button type="button" class="small" onclick="closeRosterEditModal()">X</button>
+      </div>
+      <input type="text" id="new-roster-name" placeholder="Название состава..." style="margin-bottom:8px;">
+      <div class="hint" style="margin-bottom:6px;">Выберите участников состава:</div>
+      <div id="new-roster-chips" class="chips-flex" style="margin-bottom:12px;"></div>
+      <button type="button" class="primary" id="save-roster-btn" onclick="saveRosterForm()">Сохранить состав</button>
     </div>
   </div>
 
@@ -1553,13 +1567,83 @@
     if (formAdd) formAdd.style.display = 'none';
   }
 
+  var myRoomsList = [];
+  var _prevActiveRoomId = '';
+
+  function saveLastRoomId(cid) {
+    if (!cid || String(cid).indexOf('-') !== 0) return;
+    try { localStorage.setItem('rbgw_last_room', String(cid)); } catch (e) {}
+  }
+
+  function getLastRoomId() {
+    try { return localStorage.getItem('rbgw_last_room') || ''; } catch (e) { return ''; }
+  }
+
+  async function loadUserRoomsList() {
+    var rawInit = getInitData();
+    if (!rawInit) return [];
+    try {
+      var res = await fetch(SUPABASE_URL.trim() + '/functions/v1/tg-proxy', {
+        method: 'POST',
+        headers: { 'apikey': SUPABASE_KEY.trim(), 'Authorization': 'Bearer ' + SUPABASE_KEY.trim(), 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'myRooms', initData: rawInit })
+      });
+      var data = await res.json();
+      if (data.ok && Array.isArray(data.rooms)) {
+        myRoomsList = data.rooms;
+        return myRoomsList;
+      }
+    } catch (e) {}
+    return [];
+  }
+
+  function openAddNewRoomScreen() {
+    _prevActiveRoomId = String(chatId || '').indexOf('-') === 0 ? String(chatId) : '';
+    closePlayersManageModal();
+    document.querySelectorAll('.tab').forEach(function(t) { t.classList.remove('active'); });
+    document.querySelector('.nav').style.display = 'none';
+    var backBtn = document.getElementById('welcome-back-btn');
+    if (backBtn) backBtn.style.display = _prevActiveRoomId ? 'inline-block' : 'none';
+    document.getElementById('manual-chat-id').value = '';
+    document.getElementById('detect-status').textContent = '';
+    document.getElementById('detected-chats-list').innerHTML = '';
+    document.getElementById('invite-result').style.display = 'none';
+    document.getElementById('welcome-screen').style.display = 'block';
+    window.scrollTo({ top: 0, behavior: 'auto' });
+  }
+
+  function closeWelcomeScreenToRoom() {
+    if (!_prevActiveRoomId) return;
+    chatId = _prevActiveRoomId;
+    document.getElementById('welcome-screen').style.display = 'none';
+    document.querySelector('.nav').style.display = 'flex';
+    goTab('players');
+  }
+
+  function switchMyRoom(nextCid) {
+    if (!nextCid || String(nextCid) === String(chatId)) return;
+    chatId = String(nextCid);
+    saveLastRoomId(chatId);
+    defaultsApplied = false;
+    tablePlayers.clear();
+    tableScores = {};
+    selectedBoardPlayers.clear();
+    selectedHistPlayers.clear();
+    closePlayersManageModal();
+    showAddSkeletonState();
+    goTab('add');
+    init();
+  }
+
   function openDetectedRoom() {
     var cid = document.getElementById('manual-chat-id').value.trim();
     if (!cid) return;
     chatId = cid;
-    showAddSkeletonState();
+    saveLastRoomId(chatId);
+    defaultsApplied = false;
     document.getElementById('welcome-screen').style.display = 'none';
     document.querySelector('.nav').style.display = 'flex';
+    showAddSkeletonState();
     goTab('add');
     init();
   }
@@ -1597,6 +1681,8 @@
   }
 
   async function finishInit() {
+    saveLastRoomId(chatId);
+    loadUserRoomsList().then(function() { renderRoomManageControls(); });
     await reload();
     if (tg.openBoard) goTab('leaderboard');
     else if (tg.openClub) goTab('players');
@@ -1686,9 +1772,22 @@
       }
     }
 
+    var roomsSel = document.getElementById('my-rooms-sel');
+    if (roomsSel) {
+      roomsSel.innerHTML = '';
+      var listToRender = myRoomsList.slice();
+      if (String(chatId).indexOf('-') === 0 && !listToRender.some(function(x) { return String(x.chat_id) === String(chatId); })) {
+        listToRender.unshift({ chat_id: String(chatId), title: 'Текущая комната (' + chatId + ')' });
+      }
+      listToRender.forEach(function(rm) {
+        roomsSel.add(new Option('🎲 ' + (rm.title || rm.chat_id), rm.chat_id));
+      });
+      if (String(chatId).indexOf('-') === 0) roomsSel.value = String(chatId);
+    }
+
     var pinEdit = document.getElementById('pin-game-edit-box');
     var pinView = document.getElementById('pin-game-view-box');
-    var rForm = document.getElementById('roster-form-box');
+    var newRosBtn = document.getElementById('open-new-roster-btn');
 
     if (passCard) {
       passCard.style.display = staff ? 'block' : 'none';
@@ -1698,7 +1797,7 @@
     if (addCard) addCard.style.display = staff ? 'block' : 'none';
     if (pinEdit) pinEdit.style.display = staff ? 'flex' : 'none';
     if (pinView) pinView.style.display = staff ? 'none' : 'inline-block';
-    if (rForm) rForm.style.display = staff ? 'block' : 'none';
+    if (newRosBtn) newRosBtn.style.display = staff ? 'inline-block' : 'none';
 
     var pinSel = document.getElementById('pin-game-sel');
     if (pinSel) {
@@ -1710,16 +1809,6 @@
       var pg = roomCfg.pinned_game_id ? games.find(function(g) { return String(g.id) === String(roomCfg.pinned_game_id); }) : null;
       pinView.textContent = pg ? gameLabel(pg) : 'Не закреплена';
     }
-
-    var chipsBox = document.getElementById('new-roster-chips');
-    if (chipsBox && staff) {
-      renderChipSet('new-roster-chips', newRosterPlayers, function() { renderRoomManageControls(); });
-    }
-
-    var saveBtn = document.getElementById('save-roster-btn');
-    var cancelBtn = document.getElementById('cancel-roster-btn');
-    if (saveBtn) saveBtn.textContent = editingRosterId ? '💾 Сохранить состав' : '+ Создать состав';
-    if (cancelBtn) cancelBtn.style.display = editingRosterId ? 'inline-block' : 'none';
 
     var rList = document.getElementById('rosters-manage-list');
     if (rList) {
@@ -1756,25 +1845,47 @@
     }
   }
 
-  function startEditRoster(rid) {
-    if (!isStaff()) return;
-    var r = roomCfg.rosters.find(function(x) { return String(x.id) === String(rid); });
-    if (!r) return;
-    editingRosterId = r.id;
-    document.getElementById('new-roster-name').value = r.name;
-    var validIds = new Set(activePlayers().map(function(p) { return p.id; }));
-    newRosterPlayers.clear();
-    (r.player_ids || []).forEach(function(id) { if (validIds.has(id)) newRosterPlayers.add(id); });
-    renderRoomManageControls();
+  function renderRosterModalChips() {
+    renderChipSet('new-roster-chips', newRosterPlayers, function() { renderRosterModalChips(); });
   }
 
-  function cancelEditRoster() {
+  function openRosterEditModal(rid) {
+    if (!isStaff()) return;
+    var titleEl = document.getElementById('re-modal-title');
+    var nmInp = document.getElementById('new-roster-name');
+    var saveBtn = document.getElementById('save-roster-btn');
+    var validIds = new Set(activePlayers().map(function(p) { return p.id; }));
+    newRosterPlayers.clear();
+
+    if (rid) {
+      var r = roomCfg.rosters.find(function(x) { return String(x.id) === String(rid); });
+      if (!r) return;
+      editingRosterId = r.id;
+      if (titleEl) titleEl.textContent = '✏️ Редактировать состав';
+      if (nmInp) nmInp.value = r.name;
+      if (saveBtn) saveBtn.textContent = 'Сохранить изменения';
+      (r.player_ids || []).forEach(function(id) { if (validIds.has(id)) newRosterPlayers.add(id); });
+    } else {
+      editingRosterId = null;
+      if (titleEl) titleEl.textContent = '👥 Новый состав';
+      if (nmInp) nmInp.value = '';
+      if (saveBtn) saveBtn.textContent = 'Создать состав';
+    }
+    renderRosterModalChips();
+    document.getElementById('roster-edit-modal').classList.add('open');
+  }
+
+  function closeRosterEditModal() {
     editingRosterId = null;
     var nmInp = document.getElementById('new-roster-name');
     if (nmInp) nmInp.value = '';
     newRosterPlayers.clear();
-    renderRoomManageControls();
+    var m = document.getElementById('roster-edit-modal');
+    if (m) m.classList.remove('open');
   }
+
+  function startEditRoster(rid) { openRosterEditModal(rid); }
+  function cancelEditRoster() { closeRosterEditModal(); }
 
   async function saveRatingPoints() {
     if (!isStaff()) return;
@@ -1836,7 +1947,8 @@
         renderBoardChips();
         setCompMode('board', 'strict');
       }
-      cancelEditRoster();
+      closeRosterEditModal();
+      renderRoomManageControls();
       fillFilterRosters();
     } catch (e) { tgAlert('Ошибка сохранения состава: ' + e.message); }
   }
@@ -1969,12 +2081,23 @@
 
   async function init() {
     if (!chatId || String(chatId).indexOf('-') !== 0) {
-      document.querySelectorAll('.tab').forEach(function(t) { t.classList.remove('active'); });
-      document.querySelector('.nav').style.display = 'none';
-      document.getElementById('welcome-screen').style.display = 'block';
-      hideSplash();
-      return;
+      var rooms = await loadUserRoomsList();
+      if (rooms.length > 0) {
+        var savedLast = getLastRoomId();
+        var picked = rooms.find(function(r) { return String(r.chat_id) === savedLast; }) || rooms[0];
+        chatId = String(picked.chat_id);
+        saveLastRoomId(chatId);
+      } else {
+        document.querySelectorAll('.tab').forEach(function(t) { t.classList.remove('active'); });
+        document.querySelector('.nav').style.display = 'none';
+        var bBtn = document.getElementById('welcome-back-btn');
+        if (bBtn) bBtn.style.display = 'none';
+        document.getElementById('welcome-screen').style.display = 'block';
+        hideSplash();
+        return;
+      }
     }
+
     var now = new Date();
     now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
     document.getElementById('match-date').value = now.toISOString().slice(0, 16);
@@ -5807,7 +5930,15 @@
       var res = await fetch(SUPABASE_URL.trim() + '/functions/v1/tg-proxy', {
         method: 'POST',
         headers: { 'apikey': SUPABASE_KEY.trim(), 'Authorization': 'Bearer ' + SUPABASE_KEY.trim(), 'Content-Type': 'application/json' },
-        body: JSON.stringify({ action: 'sendMessage', chat_id: chatId, text: txt, initData: getInitData(), with_table_btn: true })
+        body: JSON.stringify({
+          action: 'sendMessage',
+          chat_id: chatId,
+          text: lines.join('\n'),
+          initData: getInitData(),
+          with_table_btn: true,
+          btn_text: '👤 Открыть профиль',
+          btn_param: '_prof_' + p.id
+        })
       });
       var data = await res.json();
       if (data.migrated_to && data.migrated_to !== chatId) {
@@ -7782,6 +7913,7 @@
     'hist-exp': '📦 Дополнения',
     'hist-mode': '⚔️ Режим игры',
     'hist-roster': '👥 Состав клуба',
+    'my-rooms-sel': '🏠 Выберите комнату',
     'pin-game-sel': '📌 Настолка по умолчанию',
     'merge-target-sel': '🔗 Аккаунт игрока'
   };
@@ -8084,6 +8216,7 @@
     if (topM.id === 'coin-modal') { closeCoinModal(); return true; }
     if (topM.id === 'gamepick-modal') { closeGamePickModal(); return true; }
     if (topM.id === 'game-wizard-modal') { closeGameWizard(); return true; }
+    if (topM.id === 'roster-edit-modal') { closeRosterEditModal(); return true; }
     if (topM.id === 'players-manage-modal') { closePlayersManageModal(); return true; }
     topM.classList.remove('open');
     return true;

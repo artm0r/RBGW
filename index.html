@@ -480,6 +480,7 @@
         </div>
         <div id="p-check-modes"></div>
         <div id="p-check-exps" style="display:none;margin-top:10px;"></div>
+        <div id="p-check-scen" style="display:none;margin-top:10px;"></div>
       </div>
       <div id="p-check-teams-card" class="card" style="display:none;"></div>
       <div class="card">
@@ -902,6 +903,7 @@
         <select id="em-game" onchange="renderCheck('em-players')" style="margin-bottom:0;"></select>
         <div id="em-players-modes"></div>
         <div id="em-players-exps" style="display:none;margin-top:10px;"></div>
+        <div id="em-players-scen" style="display:none;margin-top:10px;"></div>
       </div>
       <div id="em-players-teams-card" class="card" style="display:none;"></div>
       <div class="card">
@@ -1239,6 +1241,19 @@
     </div>
   </div>
 
+  <div id="scen-pick-modal" class="modal" style="z-index:220;" onclick="if(event.target===this)closeScenPicker()">
+    <div class="modal-box">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+        <h3 id="sp-title" style="margin:0;">&#128506;&#65039; Сценарий</h3>
+        <button type="button" class="small" onclick="closeScenPicker()">X</button>
+      </div>
+      <input type="text" id="sp-search" placeholder="Поиск или название нового..." oninput="renderScenPickerList()" onkeydown="if(event.key==='Enter'){event.preventDefault();createAndPickScen();}" style="margin-bottom:8px;">
+      <button type="button" class="primary" id="sp-create-btn" style="display:none;margin-bottom:8px;padding:10px;font-size:14px;" onclick="createAndPickScen()"></button>
+      <div id="sp-list" style="max-height:240px;overflow-y:auto;"></div>
+      <button type="button" class="small" id="sp-clear-btn" style="display:none;width:100%;margin-top:6px;padding:8px;color:#ef4444;" onclick="clearPickedScen()">&#10005; Убрать выбор</button>
+    </div>
+  </div>
+
   <div id="filter-modal" class="modal" style="z-index:235;" onclick="if(event.target===this)closeFilterModal()">
     <div class="modal-box" style="max-width:410px;">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
@@ -1260,6 +1275,7 @@
         </select>
         <select id="filter-game" onchange="onFilterGameChange('board')"><option value="all">Все настольные игры</option></select>
         <select id="filter-exp" onchange="renderBoard()" style="display:none;"><option value="all">📦 Любые дополнения</option></select>
+        <select id="filter-scen" onchange="renderBoard()" style="display:none;"><option value="all">🗺️ Любой сценарий</option></select>
         <select id="filter-mode" onchange="renderBoard()">
           <option value="all">Любой режим</option>
           <option value="ffa">🗡️ Против всех</option>
@@ -1288,6 +1304,7 @@
         </select>
         <select id="hist-game" onchange="onFilterGameChange('hist')"><option value="all">Все настольные игры</option></select>
         <select id="hist-exp" onchange="renderHist()" style="display:none;"><option value="all">📦 Любые дополнения</option></select>
+        <select id="hist-scen" onchange="renderHist()" style="display:none;"><option value="all">🗺️ Любой сценарий</option></select>
         <select id="hist-mode" onchange="renderHist()">
           <option value="all">Любой режим</option>
           <option value="ffa">🗡️ Против всех</option>
@@ -2596,6 +2613,17 @@
     });
   }
 
+  function getGameScenarioLabel(g) {
+    return (g && g.scenario_label && String(g.scenario_label).trim()) ? String(g.scenario_label).trim() : 'Сценарий';
+  }
+
+  function getGameScenarios(g) {
+    if (!g || !g.has_scenarios || !Array.isArray(g.scenarios)) return [];
+    return g.scenarios.slice().sort(function(a, b) {
+      return String(a || '').localeCompare(String(b || ''), 'ru');
+    });
+  }
+
   function getGameTeamMeta(g, tNum) {
     var base = MATCH_TEAM_META[tNum] || { label: 'К' + tNum, name: 'Команда ' + tNum, color: '#3b82f6' };
     var customNames = (g && g.team_cfg && Array.isArray(g.team_cfg.names)) ? g.team_cfg.names : [];
@@ -2656,6 +2684,7 @@
       var modesTxt = gModes.map(function(m) { return MODE_TEXT_SHORT[m] || m; }).join(', ');
       var specTxt = g.special_cond ? ' &bull; Спец-условие' : '';
       var charTxt = g.has_characters ? ' &bull; Персонажи' : '';
+      var scenTxt = g.has_scenarios ? (' &bull; ' + esc(getGameScenarioLabel(g))) : '';
       var exps = getGameExpansions(g);
       var expTxt = exps.length ? (' &bull; Допов: ' + exps.length) : '';
       var btns = staff ? ('<div style="display:flex;gap:6px;flex-shrink:0;" onclick="event.stopPropagation()"><button type="button" class="small" onclick="openGameWizard(' + g.id + ')">&#9999;&#65039;</button><button type="button" class="small" style="color:red;" onclick="deleteGame(' + g.id + ')">&#128465;</button></div>') : '';
@@ -2663,7 +2692,7 @@
         '<div class="game-card-top" onclick="openViewGame(' + g.id + ')">' +
           '<div style="min-width:0;padding-right:8px;">' +
             '<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;"><b>' + esc(gameIcon(g)) + ' ' + esc(g.name) + '</b><span class="hint">' + statusLabel + '</span></div>' +
-            '<div class="hint" style="margin-top:2px;">' + dl + typeTxt + ' &bull; ' + modesTxt + specTxt + charTxt + expTxt + '</div>' +
+            '<div class="hint" style="margin-top:2px;">' + dl + typeTxt + ' &bull; ' + modesTxt + specTxt + charTxt + scenTxt + expTxt + '</div>' +
           '</div>' +
           btns +
         '</div>' +
@@ -2689,6 +2718,7 @@
     if (g.special_cond) tagsArr.push('&#9889; Спец-условие');
     if (getGameExpansions(g).length > 0) tagsArr.push('&#128230; Допы');
     if (g.has_characters) tagsArr.push('&#127917; Персонажи');
+    if (g.has_scenarios) tagsArr.push('&#128506;&#65039; ' + esc(getGameScenarioLabel(g)));
     var vgTagsHtml = '<div style="margin-top:4px;margin-bottom:2px;">' +
       tagsArr.map(function(t) { return '<span class="vg-pill">' + t + '</span>'; }).join('') +
     '</div>';
@@ -2861,6 +2891,12 @@
         '<div class="hint" style="margin-bottom:6px;">&#128230; Дополнения (' + exps.length + ')</div>' +
         '<div>' + expPills + '</div>' +
       '</div>');
+    }
+
+    var scens = getGameScenarios(g);
+    if (scens.length) {
+      var scenPills = scens.map(function(sc) { return '<span class="vg-pill">' + esc(sc) + '</span>'; }).join('');
+      extraBoxes.push('<div class="vg-box"><div class="hint" style="margin-bottom:6px;">&#128506;&#65039; ' + esc(getGameScenarioLabel(g)) + ' (' + scens.length + ')</div><div>' + scenPills + '</div></div>');
     }
 
     var chars = getGameCharacters(g);
@@ -3064,6 +3100,66 @@
       }
     }
 
+    if (g.has_scenarios) {
+      var sLabel = getGameScenarioLabel(g);
+      var sStats = {};
+      gm.forEach(function(m) {
+        if (!m.scenario) return;
+        var scName = String(m.scenario).trim();
+        if (!scName) return;
+        if (!sStats[scName]) sStats[scName] = { name: scName, p: 0, w: 0, pilots: {} };
+        var mParts = parts.filter(function(x) { return x.match_id === m.id; });
+        var isCoopM = (m.game_mode || 'ffa') === 'coop';
+        sStats[scName].p++;
+        if (isCoopM) {
+          if (mParts.some(function(x) { return x.is_winner; })) sStats[scName].w++;
+          mParts.forEach(function(x) {
+            if (!sStats[scName].pilots[x.player_id]) sStats[scName].pilots[x.player_id] = { pid: x.player_id, p: 0, w: 0 };
+            sStats[scName].pilots[x.player_id].p++;
+            if (x.is_winner) sStats[scName].pilots[x.player_id].w++;
+          });
+        } else {
+          mParts.forEach(function(x) {
+            if (!sStats[scName].pilots[x.player_id]) sStats[scName].pilots[x.player_id] = { pid: x.player_id, p: 0, w: 0 };
+            sStats[scName].pilots[x.player_id].p++;
+            if (x.is_winner) sStats[scName].pilots[x.player_id].w++;
+          });
+        }
+      });
+      var sList = Object.keys(sStats).map(function(k) {
+        var r = sStats[k];
+        r.wr = r.p ? Math.round((r.w / r.p) * 100) : 0;
+        return r;
+      }).sort(function(a, b) { return b.p - a.p || b.w - a.w; });
+
+      if (sList.length > 0) {
+        var isCoopOnlyGame = getGameModes(g).length === 1 && getGameModes(g)[0] === 'coop';
+        var sRowsHtml = sList.map(function(sc, idx) {
+          var barCol = sc.wr >= 51 ? '#22c55e' : (sc.wr <= 49 ? '#ef4444' : 'var(--hint)');
+          var pArr = Object.keys(sc.pilots).map(function(pk) { return sc.pilots[pk]; }).sort(function(a, b) { return b.w - a.w || b.p - a.p; });
+          var expKey = 'sc_' + gid + '_' + sc.name, isOpen = Boolean(gsCharExpanded[expKey]);
+          var pilotsDetail = isOpen ? ('<div class="coop-acc-box" style="margin-top:6px;padding-top:6px;">' + pArr.map(function(pr) {
+            var pl = players.find(function(x) { return x.id === pr.pid; });
+            var plNm = pl ? esc((pl.avatar || '🎲') + ' ' + pl.name) : 'Игрок';
+            var prWr = pr.p ? Math.round((pr.w / pr.p) * 100) : 0;
+            return '<div class="coop-p-top" style="font-size:12px;margin-bottom:3px;"><span>' + plNm + '</span><span><b>' + pr.w + ' из ' + pr.p + '</b> (' + prWr + '%)</span></div>';
+          }).join('') + '</div>') : '';
+          var rightStat = isCoopOnlyGame
+            ? ('<span><b>' + sc.w + ' из ' + sc.p + '</b> &bull; <b style="color:' + barCol + ';">' + sc.wr + '%</b> <span class="hint">' + (isOpen ? '&#9652;' : '&#9662;') + '</span></span>')
+            : ('<span><b>' + pluralGames(sc.p) + '</b> <span class="hint">' + (isOpen ? '&#9652;' : '&#9662;') + '</span></span>');
+          var barHtml = isCoopOnlyGame ? ('<div class="coop-bar-bg"><div class="coop-bar-fill" style="width:' + sc.wr + '%;background:' + barCol + ';"></div></div>') : '';
+          return '<div class="coop-p-item" style="margin-bottom:5px;padding:7px 9px;cursor:pointer;" onclick="gsCharExpanded[\'' + esc(expKey).replace(/'/g, "\\'") + '\']=!gsCharExpanded[\'' + esc(expKey).replace(/'/g, "\\'") + '\'];openGameStats(' + gid + ');">' +
+            '<div class="coop-p-top" style="margin-bottom:' + (isCoopOnlyGame ? '4px' : '0') + ';"><span><b>' + placeMedal(idx + 1) + ' ' + esc(sc.name) + '</b></span>' + rightStat + '</div>' +
+            barHtml +
+            pilotsDetail +
+          '</div>';
+        }).join('');
+        blocks.push('<div class="vg-box"><div class="hint" style="margin-bottom:6px;">&#128506;&#65039; ' + esc(sLabel) + ' (' + sList.length + ')</div><div>' + sRowsHtml + '</div></div>');
+      } else {
+        blocks.push('<div class="vg-box"><div class="hint" style="text-align:center;">Партий с выбором («' + esc(sLabel) + '») пока не было</div></div>');
+      }
+    }
+
     if (blocks.length) blocks[blocks.length - 1] = blocks[blocks.length - 1].replace('class="vg-box"', 'class="vg-box" style="margin-bottom:0;"');
     return blocks.join('');
   }
@@ -3094,6 +3190,9 @@
     expansions: [],
     hasChars: false,
     characters: [],
+    hasScenarios: false,
+    scenarioLabel: 'Сценарий',
+    scenarios: [],
     hasCrush: false,
     crushDiff: 20
   };
@@ -3113,6 +3212,7 @@
     }
     steps.push('expansions');
     steps.push('characters');
+    steps.push('scenarios');
     return steps;
   }
 
@@ -3143,6 +3243,9 @@
         expansions: getGameExpansions(g).slice(),
         hasChars: Boolean(g.has_characters),
         characters: getGameCharacters(g).slice(),
+        hasScenarios: Boolean(g.has_scenarios),
+        scenarioLabel: getGameScenarioLabel(g),
+        scenarios: getGameScenarios(g).slice(),
         hasCrush: Number(g.crush_diff) > 0,
         crushDiff: Number(g.crush_diff) > 0 ? Number(g.crush_diff) : 20
       };
@@ -3166,6 +3269,9 @@
         expansions: [],
         hasChars: false,
         characters: [],
+        hasScenarios: false,
+        scenarioLabel: 'Сценарий',
+        scenarios: [],
         hasCrush: false,
         crushDiff: 20
       };
@@ -3372,7 +3478,42 @@
         (gwState.hasChars ? ('<div style="max-height:135px;overflow-y:auto;margin-top:8px;">' + cRows + '</div>' +
         '<button type="button" class="small" style="width:100%;padding:8px;font-weight:600;color:var(--btn);" onclick="wizAddCharacter()">+ Добавить персонажа</button>') : '');
       tip.innerHTML = '&#128161; Не обязательно вписывать всех сразу: новых персонажей можно создавать в 1 клик прямо во время записи партии.';
+    } else if (curKey === 'scenarios') {
+      var lblOpts = ['Сценарий', 'Босс', 'Миссия', 'Карта'];
+      var lblPills = lblOpts.map(function(lb) {
+        var isAct = gwState.scenarioLabel === lb;
+        return '<button type="button" class="seg-tab' + (isAct ? ' active' : '') + '" style="padding:6px 4px;font-size:12px;" onclick="gwState.scenarioLabel=\'' + lb + '\';renderGameWizard()">' + lb + '</button>';
+      }).join('');
+      var sRows = gwState.scenarios.length
+        ? gwState.scenarios.map(function(sc, idx) {
+            return '<div class="inline" style="margin-bottom:8px;">' +
+              '<input type="text" placeholder="' + esc(gwState.scenarioLabel) + ' ' + (idx + 1) + '" value="' + esc(sc) + '" oninput="gwState.scenarios[' + idx + ']=this.value">' +
+              '<button type="button" class="small" style="width:38px;padding:0;color:#ef4444;flex-shrink:0;" onclick="gwState.scenarios.splice(' + idx + ',1);renderGameWizard()" title="Удалить">&#10005;</button>' +
+            '</div>';
+          }).join('')
+        : '<div class="hint" style="margin-bottom:8px;">Список пока пуст — новые пункты можно добавлять прямо при записи партии.</div>';
+      body.innerHTML = '<div style="font-weight:700;font-size:15px;margin-bottom:8px;">Сценарии, боссы или миссии</div>' +
+        '<div class="wiz-opt' + (gwState.hasScenarios ? ' sel' : '') + '" onclick="gwState.hasScenarios=!gwState.hasScenarios;renderGameWizard()">' +
+          '<div><div class="wiz-opt-title">' + (gwState.hasScenarios ? '🗺️ Включено' : '🗺️ В игре есть сценарии / боссы') + '</div>' +
+          '<div class="wiz-opt-desc">Учёт прохождения боссов, миссий или карт в статистике</div></div>' +
+        '</div>' +
+        (gwState.hasScenarios ? (
+          '<div class="hint" style="margin:6px 0 4px;">Как подписывать в этой игре:</div>' +
+          '<div style="display:flex;gap:5px;margin-bottom:8px;">' + lblPills + '</div>' +
+          '<div style="max-height:115px;overflow-y:auto;">' + sRows + '</div>' +
+          '<button type="button" class="small" style="width:100%;padding:8px;font-weight:600;color:var(--btn);" onclick="wizAddScenario()">+ Добавить (' + esc(gwState.scenarioLabel.toLowerCase()) + ')</button>'
+        ) : '');
+      tip.innerHTML = '&#128161; Новых боссов, миссии или карты можно легко создавать прямо во время записи партии.';
     }
+  }
+
+  function wizAddScenario() {
+    gwState.scenarios.push('');
+    renderGameWizard();
+    setTimeout(function() {
+      var inps = document.querySelectorAll('#gw-body input[type="text"]');
+      if (inps.length) inps[inps.length - 1].focus();
+    }, 30);
   }
 
   function wizAddCharacter() {
@@ -3465,6 +3606,16 @@
         cleanChars.sort(function(a, b) { return a.localeCompare(b, 'ru'); });
       }
       var canCrushSave = !onlyCoop && finalWinType === 'points' && gwState.hasCrush && Number(gwState.crushDiff) > 0;
+      var cleanScenarios = [];
+      if (gwState.hasScenarios) {
+        (gwState.scenarios || []).forEach(function(raw) {
+          var s = String(raw || '').trim();
+          if (s && !cleanScenarios.some(function(x) { return x.toLowerCase() === s.toLowerCase(); })) {
+            cleanScenarios.push(s);
+          }
+        });
+        cleanScenarios.sort(function(a, b) { return a.localeCompare(b, 'ru'); });
+      }
       var payload = {
         name: gwState.name.trim(),
         icon: gwState.icon || '🎲',
@@ -3477,8 +3628,12 @@
         expansions: cleanExps,
         has_characters: Boolean(gwState.hasChars),
         characters: cleanChars,
+        has_scenarios: Boolean(gwState.hasScenarios),
+        scenario_label: getGameScenarioLabel({ scenario_label: gwState.scenarioLabel }),
+        scenarios: cleanScenarios,
         crush_diff: canCrushSave ? Number(gwState.crushDiff) : null
       };
+
       if (gwState.editId) {
         var oldGameObj = games.find(function(x) { return x.id === gwState.editId; });
         var oldExpsList = getGameExpansions(oldGameObj);
@@ -4983,9 +5138,96 @@
   ];
 
   var checkState = {
-    'p-check': { mode: 'ffa', teamCount: 2, coopWin: true, teamScores: { 1: '', 2: '', 3: '', 4: '' }, winTeams: {}, specTeams: {}, teamMembers: {}, expansions: [], chars: {} },
-    'em-players': { mode: 'ffa', teamCount: 2, coopWin: true, teamScores: { 1: '', 2: '', 3: '', 4: '' }, winTeams: {}, specTeams: {}, teamMembers: {}, expansions: [], chars: {} }
+    'p-check': { mode: 'ffa', teamCount: 2, coopWin: true, teamScores: { 1: '', 2: '', 3: '', 4: '' }, winTeams: {}, specTeams: {}, teamMembers: {}, expansions: [], chars: {}, scenario: '' },
+    'em-players': { mode: 'ffa', teamCount: 2, coopWin: true, teamScores: { 1: '', 2: '', 3: '', 4: '' }, winTeams: {}, specTeams: {}, teamMembers: {}, expansions: [], chars: {}, scenario: '' }
   };
+  var spTargetBoxId = 'p-check';
+
+  function openScenPicker(boxId) {
+    var g = getCheckGame(boxId);
+    if (!g || !g.has_scenarios) return;
+    spTargetBoxId = boxId;
+    document.getElementById('sp-title').textContent = '🗺️ ' + getGameScenarioLabel(g);
+    var inp = document.getElementById('sp-search');
+    inp.value = '';
+    var cur = checkState[boxId].scenario || '';
+    document.getElementById('sp-clear-btn').style.display = cur ? 'block' : 'none';
+    renderScenPickerList();
+    document.getElementById('scen-pick-modal').classList.add('open');
+    setTimeout(function() { inp.focus(); }, 40);
+  }
+
+  function closeScenPicker() { document.getElementById('scen-pick-modal').classList.remove('open'); }
+
+  function renderScenPickerList() {
+    var boxId = spTargetBoxId, g = getCheckGame(boxId);
+    var list = getGameScenarios(g), q = document.getElementById('sp-search').value.trim(), qLow = q.toLowerCase();
+    var cur = checkState[boxId].scenario || '';
+    var cBtn = document.getElementById('sp-create-btn');
+    var exactExists = list.some(function(x) { return x.toLowerCase() === qLow; });
+    if (q && !exactExists) {
+      cBtn.style.display = 'block';
+      cBtn.textContent = '+ Добавить и выбрать «' + q + '»';
+    } else { cBtn.style.display = 'none'; }
+
+    var filtered = list.filter(function(sc) { return !qLow || sc.toLowerCase().indexOf(qLow) !== -1; });
+    var box = document.getElementById('sp-list');
+    if (!filtered.length) {
+      box.innerHTML = '<div class="hint" style="text-align:center;padding:12px 0;">' + (list.length ? 'Не найдено — нажмите кнопку выше, чтобы добавить' : 'Введите название сверху') + '</div>';
+      return;
+    }
+    box.innerHTML = filtered.map(function(sc) {
+      var isSel = sc === cur;
+      var tag = isSel ? '<span class="hint" style="color:var(--btn);">✓ Выбрано</span>' : '';
+      return '<div class="char-opt' + (isSel ? ' sel' : '') + '" onclick="pickScenValue(\'' + esc(sc).replace(/'/g, "\\'") + '\')"><span>🗺️ ' + esc(sc) + '</span>' + tag + '</div>';
+    }).join('');
+  }
+
+  function pickScenValue(scName) {
+    checkState[spTargetBoxId].scenario = scName;
+    closeScenPicker();
+    renderCheckScenario(spTargetBoxId);
+  }
+
+  function clearPickedScen() {
+    checkState[spTargetBoxId].scenario = '';
+    closeScenPicker();
+    renderCheckScenario(spTargetBoxId);
+  }
+
+  async function createAndPickScen() {
+    var q = document.getElementById('sp-search').value.trim(), g = getCheckGame(spTargetBoxId);
+    if (!q || !g) return;
+    var list = getGameScenarios(g);
+    var found = list.find(function(x) { return x.toLowerCase() === q.toLowerCase(); });
+    if (found) { pickScenValue(found); return; }
+    var nextScens = list.concat([q]).sort(function(a, b) {
+      return String(a || '').localeCompare(String(b || ''), 'ru');
+    });
+    g.scenarios = nextScens;
+    pickScenValue(q);
+    try { await api('games?id=eq.' + g.id, 'PATCH', { scenarios: nextScens }); } catch (e) {}
+  }
+
+  function renderCheckScenario(boxId) {
+    var scBox = document.getElementById(boxId + '-scen');
+    if (!scBox) return;
+    var g = getCheckGame(boxId);
+    if (!g || !g.has_scenarios) {
+      scBox.innerHTML = '';
+      scBox.style.display = 'none';
+      return;
+    }
+    var st = checkState[boxId];
+    var cur = st.scenario || '';
+    var lbl = getGameScenarioLabel(g);
+    scBox.style.display = 'block';
+    scBox.innerHTML = '<div class="pretty-date-btn' + (cur ? '' : ' empty') + '" style="margin-bottom:0;" onclick="openScenPicker(\'' + boxId + '\')">' +
+      '<span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">&#128506;&#65039; ' + (cur ? (esc(lbl) + ': <b style="color:var(--txt);">' + esc(cur) + '</b>') : ('Выбрать: ' + esc(lbl.toLowerCase()))) + '</span>' +
+      '<span style="opacity:0.65;flex-shrink:0;">&#9662;</span>' +
+    '</div>';
+  }
+
   var cpTarget = { boxId: 'p-check', pid: 0 };
 
   function makeCharPill(boxId, pid, curChar) {
@@ -5562,6 +5804,7 @@
       if (!presetParts || boxId === 'p-check') {
         st.mode = availModes[0];
         st.expansions = [];
+        st.scenario = '';
       } else if (availModes.indexOf(st.mode) === -1) {
         st.mode = availModes[0];
       }
@@ -5614,6 +5857,7 @@
     }
 
     renderCheckExpansions(boxId);
+    renderCheckScenario(boxId);
 
     var topHintId = boxId === 'em-players' ? 'em-top-hint' : 'match-top-hint';
     var topHint = document.getElementById(topHintId);
@@ -5956,6 +6200,7 @@
     var rawExpsVal = checkState['p-check'].expansions || [];
     var availGameExps = getGameExpansions(g);
     var expsVal = availGameExps.filter(function(ex) { return rawExpsVal.indexOf(ex) !== -1; });
+    var scenVal = (g && g.has_scenarios && checkState['p-check'].scenario) ? String(checkState['p-check'].scenario).trim() : null;
     var me = mePlayer();
     var authorName = me ? me.name : (tg.user ? ([tg.user.first_name, tg.user.last_name].filter(Boolean).join(' ') || tg.user.username) : null);
     var playedAtIso = new Date(document.getElementById('match-date').value).toISOString();
@@ -5968,11 +6213,13 @@
       game_id: Number(gid),
       game_mode: mode,
       expansions: expsVal,
+      scenario: scenVal || null,
       played_at: playedAtIso,
       notes: notesVal || null,
       created_by: authorName || null,
       created_at: nowIso
     };
+
     var tempParts = sel.map(function(s, idx) {
       return {
         id: tempId + '_' + idx,
@@ -6020,6 +6267,7 @@
           p_game_id: Number(gid),
           p_game_mode: mode,
           p_expansions: expsVal,
+          p_scenario: scenVal || null,
           p_played_at: playedAtIso,
           p_notes: notesVal || null,
           p_created_by: authorName || null,
@@ -6047,7 +6295,7 @@
 
         var unlocked = await checkAchs(false);
         enqueueTgNotify(function() {
-          return notifyTg(Number(gid), sel, unlocked, notesVal, mode, playedAtIso, expsVal, rpcRes.match);
+          return notifyTg(Number(gid), sel, unlocked, notesVal, mode, playedAtIso, expsVal, rpcRes.match, scenVal);
         });
       } catch (e) {
         if (!savedOk) {
@@ -6278,7 +6526,7 @@
     return esc(p.name);
   }
 
-  function buildMatchTgText(gid, sel, unlocked, notesVal, mode, playedAtIso, expsVal) {
+  function buildMatchTgText(gid, sel, unlocked, notesVal, mode, playedAtIso, expsVal, scenVal) {
     var g = games.find(function(x) { return x.id === gid; });
     var mType = mode || 'ffa';
     var isPoints = g && g.win_type === 'points';
@@ -6297,7 +6545,8 @@
     var expsLine = orderedExps.length
       ? (orderedExps.map(function(ex) { return '└ ' + esc(ex); }).join('\n') + '\n')
       : '';
-    var txt = '<b>🎲 Новая партия!</b>\n\nИгра: <b>' + gTitle + '</b>\n' + expsLine + 'Режим: <b>' + modeName + '</b>\n';
+    var scenLine = scenVal ? ('🗺️ ' + esc(getGameScenarioLabel(g)) + ': <b>' + esc(scenVal) + '</b>\n') : '';
+    var txt = '<b>🎲 Новая партия!</b>\n\nИгра: <b>' + gTitle + '</b>\n' + expsLine + scenLine + 'Режим: <b>' + modeName + '</b>\n';
 
     if (mType === 'coop') {
       var isCoopWin = sel.some(function(s) { return s.is_winner; });
@@ -6400,9 +6649,9 @@
     return txt;
   }
 
-  async function notifyTg(gid, sel, unlocked, notesVal, mode, playedAtIso, expsVal, matchRec) {
+  async function notifyTg(gid, sel, unlocked, notesVal, mode, playedAtIso, expsVal, matchRec, scenVal) {
     if (String(chatId).indexOf('-') !== 0) return;
-    var txt = buildMatchTgText(gid, sel, unlocked, notesVal, mode, playedAtIso, expsVal);
+    var txt = buildMatchTgText(gid, sel, unlocked, notesVal, mode, playedAtIso, expsVal, scenVal);
     try {
       var res = await fetch(SUPABASE_URL.trim() + '/functions/v1/tg-proxy', {
         method: 'POST',
@@ -6430,9 +6679,9 @@
     } catch (e) { showErr('Ошибка отправки в Telegram: ' + e.message); }
   }
 
-  async function editTgMatchReport(matchRec, gid, sel, unlocked, notesVal, mode, playedAtIso, expsVal) {
+  async function editTgMatchReport(matchRec, gid, sel, unlocked, notesVal, mode, playedAtIso, expsVal, scenVal) {
     if (!matchRec || !matchRec.tg_message_id || String(chatId).indexOf('-') !== 0) return;
-    var txt = buildMatchTgText(gid, sel, unlocked, notesVal, mode, playedAtIso, expsVal);
+    var txt = buildMatchTgText(gid, sel, unlocked, notesVal, mode, playedAtIso, expsVal, scenVal);
     try {
       await fetch(SUPABASE_URL.trim() + '/functions/v1/tg-proxy', {
         method: 'POST',
@@ -6517,6 +6766,40 @@
       expEl.value = prevExp;
     } else {
       expEl.value = 'all';
+    }
+    fillFilterScenarios(scope);
+  }
+
+  function fillFilterScenarios(scope) {
+    var gameEl = document.getElementById(scope === 'board' ? 'filter-game' : 'hist-game');
+    var scenEl = document.getElementById(scope === 'board' ? 'filter-scen' : 'hist-scen');
+    if (!gameEl || !scenEl) return;
+    var gid = gameEl.value;
+    if (gid === 'all') {
+      scenEl.style.display = 'none';
+      scenEl.innerHTML = '<option value="all">🗺️ Любой сценарий</option>';
+      scenEl.value = 'all';
+      return;
+    }
+    var g = games.find(function(x) { return String(x.id) === String(gid); });
+    var scens = getGameScenarios(g);
+    if (!g || !g.has_scenarios || !scens.length) {
+      scenEl.style.display = 'none';
+      scenEl.innerHTML = '<option value="all">🗺️ Любой сценарий</option>';
+      scenEl.value = 'all';
+      return;
+    }
+    var lbl = getGameScenarioLabel(g);
+    var prevSc = scenEl.value;
+    scenEl.style.display = 'block';
+    scenEl.innerHTML = '<option value="all">🗺️ Любой (' + esc(lbl.toLowerCase()) + ')</option>';
+    scens.forEach(function(sc) {
+      scenEl.add(new Option('🗺️ ' + sc, sc));
+    });
+    if ([].slice.call(scenEl.options).some(function(o) { return o.value === prevSc; })) {
+      scenEl.value = prevSc;
+    } else {
+      scenEl.value = 'all';
     }
   }
 
@@ -6775,15 +7058,16 @@
     var df = document.getElementById('filter-diff').value;
     var gf = document.getElementById('filter-game').value;
     var ef = document.getElementById('filter-exp') ? document.getElementById('filter-exp').value : 'all';
+    var scf = document.getElementById('filter-scen') ? document.getElementById('filter-scen').value : 'all';
     var mf = document.getElementById('filter-mode').value;
     var selArr = Array.from(selectedBoardPlayers);
     var box = document.getElementById('board-list');
 
     if (boardMode === 'teams') {
       if (!window.teamsExpanded) window.teamsExpanded = {};
-      updateFilterBtn('board', (sf !== 'all' ? 1 : 0) + (df !== 'all' ? 1 : 0) + (gf !== 'all' ? 1 : 0) + (ef !== 'all' ? 1 : 0) + (selArr.length ? 1 : 0));
+      updateFilterBtn('board', (sf !== 'all' ? 1 : 0) + (df !== 'all' ? 1 : 0) + (gf !== 'all' ? 1 : 0) + (ef !== 'all' ? 1 : 0) + (scf !== 'all' ? 1 : 0) + (selArr.length ? 1 : 0));
       var tmMatches = matches.filter(function(m) {
-        return (m.game_mode || 'ffa') === 'teams' && matchSeasonFilter(m.played_at, sf) && matchDiffFilter(m.game_id, df) && (gf === 'all' || String(m.game_id) === gf) && matchExpFilter(m, ef) && matchPlayersFilter(m.id, selArr, compMode.board);
+        return (m.game_mode || 'ffa') === 'teams' && matchSeasonFilter(m.played_at, sf) && matchDiffFilter(m.game_id, df) && (gf === 'all' || String(m.game_id) === gf) && matchExpFilter(m, ef) && (scf === 'all' || String(m.scenario || '') === scf) && matchPlayersFilter(m.id, selArr, compMode.board);
       });
       if (!tmMatches.length) {
         var hasAnyTm = matches.some(function(m) { return (m.game_mode || 'ffa') === 'teams'; });
@@ -6973,9 +7257,9 @@
     if (boardMode === 'coop') {
       if (!window.coopExpanded) window.coopExpanded = {};
       var coopComp = compMode.board === 'winners' ? 'strict' : compMode.board;
-      updateFilterBtn('board', (sf !== 'all' ? 1 : 0) + (df !== 'all' ? 1 : 0) + (gf !== 'all' ? 1 : 0) + (ef !== 'all' ? 1 : 0) + (selArr.length ? 1 : 0));
+      updateFilterBtn('board', (sf !== 'all' ? 1 : 0) + (df !== 'all' ? 1 : 0) + (gf !== 'all' ? 1 : 0) + (ef !== 'all' ? 1 : 0) + (scf !== 'all' ? 1 : 0) + (selArr.length ? 1 : 0));
       var cm = matches.filter(function(m) {
-        return (m.game_mode || 'ffa') === 'coop' && matchSeasonFilter(m.played_at, sf) && matchDiffFilter(m.game_id, df) && (gf === 'all' || String(m.game_id) === gf) && matchExpFilter(m, ef) && matchPlayersFilter(m.id, selArr, coopComp);
+        return (m.game_mode || 'ffa') === 'coop' && matchSeasonFilter(m.played_at, sf) && matchDiffFilter(m.game_id, df) && (gf === 'all' || String(m.game_id) === gf) && matchExpFilter(m, ef) && (scf === 'all' || String(m.scenario || '') === scf) && matchPlayersFilter(m.id, selArr, coopComp);
       });
       if (!cm.length) {
         var hasAnyCoop = matches.some(function(m) { return (m.game_mode || 'ffa') === 'coop'; });
@@ -6991,9 +7275,17 @@
         var mp = parts.filter(function(x) { return x.match_id === m.id; });
         var clubWon = mp.some(function(x) { return x.is_winner; });
         if (clubWon) totalClubWins++; else totalGameWins++;
-        if (!byGame[m.game_id]) byGame[m.game_id] = { gid: m.game_id, played: 0, clubWins: 0, gameWins: 0, players: {} };
+        if (!byGame[m.game_id]) byGame[m.game_id] = { gid: m.game_id, played: 0, clubWins: 0, gameWins: 0, players: {}, scenarios: {} };
         byGame[m.game_id].played++;
         if (clubWon) byGame[m.game_id].clubWins++; else byGame[m.game_id].gameWins++;
+        if (m.scenario) {
+          var scKey = String(m.scenario).trim();
+          if (scKey) {
+            if (!byGame[m.game_id].scenarios[scKey]) byGame[m.game_id].scenarios[scKey] = { name: scKey, played: 0, wins: 0 };
+            byGame[m.game_id].scenarios[scKey].played++;
+            if (clubWon) byGame[m.game_id].scenarios[scKey].wins++;
+          }
+        }
 
         mp.forEach(function(x) {
           if (!byPlayer[x.player_id]) byPlayer[x.player_id] = { pid: x.player_id, played: 0, wins: 0 };
@@ -7005,6 +7297,29 @@
           if (x.is_winner) byGame[m.game_id].players[x.player_id].wins++;
         });
       });
+
+      function buildCoopScenariosHtml(gObj, sMap) {
+        var list = Object.keys(sMap || {}).map(function(k) { return sMap[k]; }).sort(function(a, b) {
+          return b.played - a.played || b.wins - a.wins;
+        });
+        if (!list.length) return '';
+        var lbl = getGameScenarioLabel(gObj);
+        return '<div class="coop-acc-box">' +
+          '<div class="hint" style="font-weight:600;">&#128506;&#65039; По пункту «' + esc(lbl) + '»:</div>' +
+          list.map(function(rec) {
+            var sWr = rec.played ? Math.round((rec.wins / rec.played) * 100) : 0;
+            var barCol = sWr >= 51 ? '#22c55e' : (sWr <= 49 ? '#ef4444' : 'var(--hint)');
+            var losses = rec.played - rec.wins;
+            return '<div class="coop-p-item">' +
+              '<div class="coop-p-top">' +
+                '<span>' + esc(rec.name) + '</span>' +
+                '<span><b>&#127942; ' + rec.wins + ' : ' + losses + ' &#128128;</b> <span class="hint">&bull; ' + sWr + '%</span></span>' +
+              '</div>' +
+              '<div class="coop-bar-bg"><div class="coop-bar-fill" style="width:' + sWr + '%;background:' + barCol + ';"></div></div>' +
+            '</div>';
+          }).join('') +
+        '</div>';
+      }
 
       function buildCoopPlayersHtml(pMap) {
         var list = Object.keys(pMap).map(function(k) { return pMap[k]; }).sort(function(a, b) {
@@ -7070,7 +7385,7 @@
               '<span class="hint" style="width:12px;text-align:center;">' + (gOpen ? '&#9652;' : '&#9662;') + '</span>' +
             '</div>' +
           '</div>' +
-          (gOpen ? buildCoopPlayersHtml(st.players) : '') +
+          (gOpen ? (buildCoopScenariosHtml(g, st.scenarios) + buildCoopPlayersHtml(st.players)) : '') +
         '</div>';
       }).join('');
 
@@ -7078,11 +7393,11 @@
       return;
     }
 
-    updateFilterBtn('board', (sf !== 'all' ? 1 : 0) + (df !== 'all' ? 1 : 0) + (gf !== 'all' ? 1 : 0) + (ef !== 'all' ? 1 : 0) + (mf !== 'all' ? 1 : 0) + (selArr.length ? 1 : 0));
+    updateFilterBtn('board', (sf !== 'all' ? 1 : 0) + (df !== 'all' ? 1 : 0) + (gf !== 'all' ? 1 : 0) + (ef !== 'all' ? 1 : 0) + (scf !== 'all' ? 1 : 0) + (mf !== 'all' ? 1 : 0) + (selArr.length ? 1 : 0));
     var fm = matches.filter(function(m) {
       var mode = m.game_mode || 'ffa';
       if (mode === 'coop') return false;
-      return matchSeasonFilter(m.played_at, sf) && matchDiffFilter(m.game_id, df) && (gf === 'all' || String(m.game_id) === gf) && matchExpFilter(m, ef) && (mf === 'all' || mode === mf) && matchPlayersFilter(m.id, selArr, compMode.board);
+      return matchSeasonFilter(m.played_at, sf) && matchDiffFilter(m.game_id, df) && (gf === 'all' || String(m.game_id) === gf) && matchExpFilter(m, ef) && (scf === 'all' || String(m.scenario || '') === scf) && (mf === 'all' || mode === mf) && matchPlayersFilter(m.id, selArr, compMode.board);
     });
     var matchMap = {};
     fm.forEach(function(m) { matchMap[m.id] = m; });
@@ -7338,6 +7653,7 @@
     if (mp.some(function(x) { return Boolean(x.is_special); })) metaParts.push('Спец-условие');
     var mExps = Array.isArray(m.expansions) ? m.expansions : [];
     if (mExps.length > 0) metaParts.push(mExps.length + ' доп.');
+    if (m.scenario) metaParts.push('🗺️ ' + esc(m.scenario));
     var modeLine = '<div class="hint" style="margin-top:2px;">' + metaParts.join(' &bull; ') + '</div>';
     var lines = [];
     if (mType === 'coop') {
@@ -7393,14 +7709,16 @@
 
     var df = document.getElementById('hist-diff').value, gf = document.getElementById('hist-game').value;
     var ef = document.getElementById('hist-exp') ? document.getElementById('hist-exp').value : 'all';
+    var scf = document.getElementById('hist-scen') ? document.getElementById('hist-scen').value : 'all';
     var mf = document.getElementById('hist-mode').value;
     var dFrom = document.getElementById('hist-from').value, dTo = document.getElementById('hist-to').value;
     var selArr = Array.from(selectedHistPlayers);
-    updateFilterBtn('hist', (df !== 'all' ? 1 : 0) + (gf !== 'all' ? 1 : 0) + (ef !== 'all' ? 1 : 0) + (mf !== 'all' ? 1 : 0) + (selArr.length ? 1 : 0) + ((dFrom || dTo) ? 1 : 0));
+    updateFilterBtn('hist', (df !== 'all' ? 1 : 0) + (gf !== 'all' ? 1 : 0) + (ef !== 'all' ? 1 : 0) + (scf !== 'all' ? 1 : 0) + (mf !== 'all' ? 1 : 0) + (selArr.length ? 1 : 0) + ((dFrom || dTo) ? 1 : 0));
     var fm = matches.filter(function(m) {
       if (!matchDiffFilter(m.game_id, df)) return false;
       if (gf !== 'all' && String(m.game_id) !== gf) return false;
       if (!matchExpFilter(m, ef)) return false;
+      if (scf !== 'all' && String(m.scenario || '') !== scf) return false;
       if (mf !== 'all' && (m.game_mode || 'ffa') !== mf) return false;
       if (!matchPlayersFilter(m.id, selArr, compMode.hist)) return false;
       var mDay = new Date(new Date(m.played_at).getTime() + 3 * 3600000).toISOString().slice(0, 10);
@@ -7649,7 +7967,7 @@
       var isPts = g && g.win_type === 'points' && g.track_record !== false;
       var isHallLow = isLowWinsGame(g);
       var maxSc = isHallLow ? Infinity : -Infinity, maxScMid = null, cntSc = 0, specCnt = 0;
-      var charWins = {}, sideWins = {}, sideColors = {};
+      var charWins = {}, scenWins = {}, sideWins = {}, sideColors = {};
       var customTNames = (getGameModes(g).indexOf('teams') !== -1 && g && g.team_cfg && Array.isArray(g.team_cfg.names)) ? g.team_cfg.names : [];
 
       gr.list.forEach(function(m) {
@@ -7661,6 +7979,7 @@
         }
         if (mePart.is_special) specCnt++;
         if (mePart.character) charWins[mePart.character] = (charWins[mePart.character] || 0) + 1;
+        if (m.scenario) scenWins[m.scenario] = (scenWins[m.scenario] || 0) + 1;
         if ((m.game_mode || 'ffa') === 'teams' && mePart.team) {
           var tNum = Number(mePart.team || 1);
           var sNm = String(customTNames[tNum - 1] || '').trim();
@@ -7680,6 +7999,8 @@
       if (specCnt > 0) facts.push('<div class="hall-fact"><span class="hint">&#9889; По спец-условию</span><b style="color:#a855f7;">' + pluralGames(specCnt) + '</b></div>');
       var topCh = Object.keys(charWins).sort(function(a, b) { return charWins[b] - charWins[a]; })[0];
       if (topCh) facts.push('<div class="hall-fact"><span class="hint">&#127917; Лучший герой</span><span style="color:#a855f7;font-weight:700;">' + esc(topCh) + ' (' + charWins[topCh] + ')</span></div>');
+      var topScen = Object.keys(scenWins).sort(function(a, b) { return scenWins[b] - scenWins[a]; })[0];
+      if (topScen) facts.push('<div class="hall-fact"><span class="hint">&#128506;&#65039; Любимый (' + esc(getGameScenarioLabel(g).toLowerCase()) + ')</span><span style="color:var(--btn);font-weight:700;">' + esc(topScen) + ' (' + scenWins[topScen] + ')</span></div>');
       var topSide = Object.keys(sideWins).sort(function(a, b) { return sideWins[b] - sideWins[a]; })[0];
       if (topSide) {
         var sCol = sideColors[topSide] || '#3b82f6';
@@ -7704,6 +8025,7 @@
           if (isPts && mePart.score != null) badges.push('<span class="hall-tag" style="color:#eab308;">&#127942; ' + pluralPts(mePart.score) + '</span>');
           if (mePart.is_special) badges.push('<span class="hall-tag" style="color:#a855f7;">&#9889; ' + esc((g && g.special_cond) || 'Спец') + '</span>');
           if (mePart.character) badges.push('<span class="hall-tag" style="color:#a855f7;">&#127917; ' + esc(mePart.character) + '</span>');
+          if (m.scenario) badges.push('<span class="hall-tag" style="color:var(--btn);">&#128506;&#65039; ' + esc(m.scenario) + '</span>');
           return '<div class="hall-match-row" onclick="openViewMatch(' + m.id + ')"><div style="display:flex;align-items:center;gap:4px;flex-wrap:wrap;min-width:0;">' + badges.join('') + '</div><span class="hint" style="flex-shrink:0;">' + dStr + '</span></div>';
         }).join('');
         var moreArch = gr.list.length > showLimit
@@ -7771,7 +8093,8 @@
       });
     }
     var vmExpHtml = vmExps.length ? ('<div style="margin-top:3px;">&#128230; Дополнения: <b>' + vmExps.map(esc).join(', ') + '</b></div>') : '';
-    document.getElementById('vm-date').innerHTML = '<div>' + esc(dStr) + '</div><div style="margin-top:3px;">' + subParts.join(' &bull; ') + '</div>' + vmExpHtml;
+    var vmScenHtml = m.scenario ? ('<div style="margin-top:3px;">&#128506;&#65039; ' + esc(getGameScenarioLabel(g)) + ': <b>' + esc(m.scenario) + '</b></div>') : '';
+    document.getElementById('vm-date').innerHTML = '<div>' + esc(dStr) + '</div><div style="margin-top:3px;">' + subParts.join(' &bull; ') + '</div>' + vmExpHtml + vmScenHtml;
 
     var pBox = document.getElementById('vm-players');
     if (mType === 'coop') {
@@ -7895,6 +8218,7 @@
     eg.value = m.game_id;
     checkState['em-players'].mode = m.game_mode || 'ffa';
     checkState['em-players'].expansions = Array.isArray(m.expansions) ? m.expansions.slice() : [];
+    checkState['em-players'].scenario = m.scenario || '';
     var dt = new Date(m.played_at); dt.setMinutes(dt.getMinutes() - dt.getTimezoneOffset());
     document.getElementById('em-date').value = dt.toISOString().slice(0, 16);
     document.getElementById('em-notes').value = m.notes || '';
@@ -7919,10 +8243,12 @@
       var rawEdExps = checkState['em-players'].expansions || [];
       var availEdExps = getGameExpansions(g);
       var edExps = availEdExps.filter(function(ex) { return rawEdExps.indexOf(ex) !== -1; });
+      var edScen = (g && g.has_scenarios && checkState['em-players'].scenario) ? String(checkState['em-players'].scenario).trim() : null;
       await api('matches?id=eq.' + editingMatchId, 'PATCH', {
         game_id: Number(gid),
         game_mode: mode,
         expansions: edExps,
+        scenario: edScen || null,
         played_at: new Date(document.getElementById('em-date').value).toISOString(),
         notes: document.getElementById('em-notes').value.trim() || null,
         updated_at: new Date().toISOString(),
@@ -7940,6 +8266,7 @@
         mObj.game_id = Number(gid);
         mObj.game_mode = mode;
         mObj.expansions = edExps;
+        mObj.scenario = edScen || null;
         mObj.played_at = new Date(document.getElementById('em-date').value).toISOString();
         mObj.notes = document.getElementById('em-notes').value.trim() || null;
         mObj.updated_at = new Date().toISOString();
@@ -7985,7 +8312,7 @@
             }
           });
         }
-        editTgMatchReport(mObj, Number(gid), sel, combinedUnlocked, mObj.notes || '', mode, mObj.played_at, edExps);
+        editTgMatchReport(mObj, Number(gid), sel, combinedUnlocked, mObj.notes || '', mode, mObj.played_at, edExps, edScen);
       }
     } catch (e) { tgAlert('Ошибка: ' + e.message); } finally { btn.disabled = false; }
   }
@@ -8422,11 +8749,13 @@
     'filter-diff': '⚖️ Сложность',
     'filter-game': '🧩 Настольная игра',
     'filter-exp': '📦 Дополнения',
+    'filter-scen': '🗺️ Сценарий / босс',
     'filter-mode': '⚔️ Режим игры',
     'board-roster': '👥 Состав клуба',
     'hist-diff': '⚖️ Сложность',
     'hist-game': '🧩 Настольная игра',
     'hist-exp': '📦 Дополнения',
+    'hist-scen': '🗺️ Сценарий / босс',
     'hist-mode': '⚔️ Режим игры',
     'hist-roster': '👥 Состав клуба',
     'my-rooms-sel': '🏠 Выберите комнату',
@@ -8731,6 +9060,7 @@
     if (topM.id === 'custom-select-modal') { closeCustomSelect(); return true; }
     if (topM.id === 'filter-modal') { closeFilterModal(); return true; }
     if (topM.id === 'char-pick-modal') { closeCharPicker(); return true; }
+    if (topM.id === 'scen-pick-modal') { closeScenPicker(); return true; }
     if (topM.id === 'first-modal') { closeFirstModal(); return true; }
     if (topM.id === 'wheel-modal') { closeWheelModal(); return true; }
     if (topM.id === 'teams-modal') { closeTeamsModal(); return true; }

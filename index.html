@@ -57,6 +57,9 @@
     button.primary:active:not(:disabled) { transform: scale(0.98); opacity: 0.88; }
     button.primary:disabled { background: var(--hint); opacity: 0.45; cursor: not-allowed; }
     button.small { padding: 6px 12px; border-radius: 8px; border: 1px solid var(--brd); background: var(--bg); color: var(--txt); font-size: 13px; cursor: pointer; white-space: nowrap; }
+    .pill-action { padding: 5px 10px; border-radius: 9px; border: 1px solid rgba(59, 130, 246, 0.35); background: rgba(59, 130, 246, 0.12); color: var(--btn); font-size: 12px; font-weight: 600; cursor: pointer; white-space: nowrap; transition: all 0.14s ease; }
+    .pill-action.clear { border-color: var(--brd); background: var(--bg); color: var(--hint); }
+    .pill-action:active { transform: scale(0.96); }
     .row { display: flex; align-items: center; justify-content: space-between; padding: 10px 12px; background: var(--sec); border-radius: 12px; margin-bottom: 8px; }
     .p-row { display: flex; align-items: center; justify-content: space-between; padding: 10px; background: var(--bg); border-radius: 10px; margin-bottom: 6px; border: 1.5px solid transparent; transition: all 0.15s; }
     .p-row.pick { cursor: pointer; opacity: 0.65; }
@@ -498,13 +501,10 @@
 
   <div id="tab-table" class="tab">
     <div class="tab-head"><div class="head-title-wrap"><span class="head-badge">&#127922;</span><h2>Стол</h2></div></div>
-    <div class="card">
+     <div class="card">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
         <span class="hint">Игроки за столом:</span>
-        <div style="display:flex;gap:6px;">
-          <button type="button" class="small" onclick="tableSelectAll()">Все</button>
-          <button type="button" class="small" onclick="tableClearAll()">Сброс</button>
-        </div>
+        <button type="button" class="pill-action" id="table-toggle-all-btn" onclick="toggleTableAllPlayers()">Выбрать всех</button>
       </div>
       <div id="table-p-chips" class="chips-flex"></div>
     </div>
@@ -564,40 +564,6 @@
       <button type="button" class="seg-tab" id="btn-board-teams" onclick="setBoardMode('teams')">&#9876;&#65039; Команды</button>
       <button type="button" class="seg-tab" id="btn-board-coop" onclick="setBoardMode('coop')">&#129309; Кооператив</button>
     </div>
-    <div id="board-filter-drawer" class="filter-drawer">
-      <select id="filter-season" onchange="renderBoard()">
-        <option value="all">За всё время</option>
-        <option value="current">Текущий сезон</option>
-        <option value="prev">Прошлый сезон</option>
-      </select>
-      <select id="filter-diff" onchange="onFilterDiffChange('board')">
-        <option value="all">Любая сложность</option>
-        <option value="easy">&#128994; Лёгкая</option>
-        <option value="medium">&#128993; Средняя</option>
-        <option value="hard">&#128308; Тяжёлая</option>
-      </select>
-      <select id="filter-game" onchange="onFilterGameChange('board')"><option value="all">Все настольные игры</option></select>
-      <select id="filter-exp" onchange="renderBoard()" style="display:none;"><option value="all">📦 Любые дополнения</option></select>
-      <select id="filter-mode" onchange="renderBoard()">
-        <option value="all">Любой режим</option>
-        <option value="ffa">🗡️ Против всех</option>
-        <option value="teams">⚔️ Команды</option>
-      </select>
-      <select id="board-roster" onchange="onRosterSelect('board')" style="display:none;"><option value="">Составы клуба...</option></select>
-      <div class="filter-block">
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;gap:4px;flex-wrap:wrap;">
-          <span class="hint">Состав:</span>
-          <div style="display:flex;gap:4px;">
-            <button type="button" class="seg-tab active" id="board-comp-strict" onclick="setCompMode('board','strict')" style="padding:4px 7px;font-size:11.5px;">Только они</button>
-            <button type="button" class="seg-tab" id="board-comp-any" onclick="setCompMode('board','any')" style="padding:4px 7px;font-size:11.5px;">И другие</button>
-            <button type="button" class="seg-tab" id="board-comp-winners" onclick="setCompMode('board','winners')" style="padding:4px 7px;font-size:11.5px;">&#127942; Победили</button>
-          </div>
-        </div>
-        <div id="board-p-chips" class="chips-flex"></div>
-      </div>
-      <button type="button" class="small" style="width:100%;" onclick="clearBoardFilters()">Сбросить все фильтры</button>
-      <div class="drawer-handle" onclick="toggleFilterDrawer('board')" title="Свернуть фильтры"></div>
-    </div>
     <div id="board-list"></div>
     <div id="board-sort-bar" class="sort-bar"></div>
   </div>
@@ -611,40 +577,6 @@
       <button type="button" class="seg-tab active" id="btn-hist-list" onclick="setHistMode('list')">&#128203; Список</button>
       <button type="button" class="seg-tab" id="btn-hist-cal" onclick="setHistMode('cal')">&#128197; Календарь</button>
       <button type="button" class="seg-tab" id="btn-hist-hall" onclick="setHistMode('hall')">&#127963;&#65039; Зал побед</button>
-    </div>
-    <div id="hist-filter-drawer" class="filter-drawer">
-      <select id="hist-diff" onchange="onFilterDiffChange('hist')">
-        <option value="all">Любая сложность</option>
-        <option value="easy">&#128994; Лёгкая</option>
-        <option value="medium">&#128993; Средняя</option>
-        <option value="hard">&#128308; Тяжёлая</option>
-      </select>
-      <select id="hist-game" onchange="onFilterGameChange('hist')"><option value="all">Все настольные игры</option></select>
-      <select id="hist-exp" onchange="renderHist()" style="display:none;"><option value="all">📦 Любые дополнения</option></select>
-      <select id="hist-mode" onchange="renderHist()">
-        <option value="all">Любой режим</option>
-        <option value="ffa">🗡️ Против всех</option>
-        <option value="teams">⚔️ Команды</option>
-        <option value="coop">🤝 Кооператив</option>
-      </select>
-      <select id="hist-roster" onchange="onRosterSelect('hist')" style="display:none;"><option value="">Составы клуба...</option></select>
-      <div class="filter-block">
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;gap:4px;flex-wrap:wrap;">
-          <span class="hint">Состав:</span>
-          <div style="display:flex;gap:4px;">
-            <button type="button" class="seg-tab active" id="hist-comp-strict" onclick="setCompMode('hist','strict')" style="padding:4px 7px;font-size:11.5px;">Только они</button>
-            <button type="button" class="seg-tab" id="hist-comp-any" onclick="setCompMode('hist','any')" style="padding:4px 7px;font-size:11.5px;">И другие</button>
-            <button type="button" class="seg-tab" id="hist-comp-winners" onclick="setCompMode('hist','winners')" style="padding:4px 7px;font-size:11.5px;">&#127942; Победили</button>
-          </div>
-        </div>
-        <div id="hist-p-chips" class="chips-flex"></div>
-      </div>
-      <div class="inline" style="margin-bottom:6px;">
-        <div style="flex:1;min-width:0;"><div class="hint" style="margin:0 0 3px 2px;">Дата от:</div><input id="hist-from" type="date" onchange="renderHist()" style="margin-bottom:0;"></div>
-        <div style="flex:1;min-width:0;"><div class="hint" style="margin:0 0 3px 2px;">Дата до:</div><input id="hist-to" type="date" onchange="renderHist()" style="margin-bottom:0;"></div>
-      </div>
-      <button type="button" class="small" style="width:100%;" onclick="clearHistFilters()">Сбросить все фильтры</button>
-      <div class="drawer-handle" onclick="toggleFilterDrawer('hist')" title="Свернуть фильтры"></div>
     </div>
     <div id="hist-list-wrap">
       <div id="hist-count-bar" class="hint" style="margin:0 2px 8px;font-weight:600;"></div>
@@ -1197,7 +1129,7 @@
         <h3 style="margin:0;">&#128204; Настолка по умолчанию</h3>
         <button type="button" class="small" onclick="document.getElementById('pin-game-info-modal').classList.remove('open')">X</button>
       </div>
-      <div class="hint" style="margin-bottom:8px;line-height:1.4;">Закреплённая игра автоматически выбирается в фильтрах таблицы при входе в бота. Изменять её могут администраторы и владелец клуба.</div>
+      <div class="hint" style="margin-bottom:10px;line-height:1.4;">Закреплённая игра автоматически подставляется при записи партии и в фильтрах таблицы при входе в бота. Изменять её могут администраторы и владелец клуба.</div>
       <div id="pin-game-info-val" class="card" style="margin-bottom:0;font-weight:700;font-size:14px;"></div>
     </div>
   </div>
@@ -1290,12 +1222,95 @@
     </div>
   </div>
 
+  <div id="filter-modal" class="modal" style="z-index:235;" onclick="if(event.target===this)closeFilterModal()">
+    <div class="modal-box" style="max-width:410px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+        <h3 id="fmodal-title" style="margin:0;">&#127899;&#65039; Фильтры</h3>
+        <button type="button" class="small" onclick="closeFilterModal()">X</button>
+      </div>
+
+      <div id="fm-board-fields">
+        <select id="filter-season" onchange="renderBoard()">
+          <option value="all">За всё время</option>
+          <option value="current">Текущий сезон</option>
+          <option value="prev">Прошлый сезон</option>
+        </select>
+        <select id="filter-diff" onchange="onFilterDiffChange('board')">
+          <option value="all">Любая сложность</option>
+          <option value="easy">&#128994; Лёгкая</option>
+          <option value="medium">&#128993; Средняя</option>
+          <option value="hard">&#128308; Тяжёлая</option>
+        </select>
+        <select id="filter-game" onchange="onFilterGameChange('board')"><option value="all">Все настольные игры</option></select>
+        <select id="filter-exp" onchange="renderBoard()" style="display:none;"><option value="all">📦 Любые дополнения</option></select>
+        <select id="filter-mode" onchange="renderBoard()">
+          <option value="all">Любой режим</option>
+          <option value="ffa">🗡️ Против всех</option>
+          <option value="teams">⚔️ Команды</option>
+        </select>
+        <select id="board-roster" onchange="onRosterSelect('board')" style="display:none;"><option value="">Состав не выбран</option></select>
+        <div class="card" style="padding:10px;margin-bottom:10px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;gap:4px;flex-wrap:wrap;">
+            <span class="hint" style="font-weight:600;">Состав:</span>
+            <div style="display:flex;gap:4px;">
+              <button type="button" class="seg-tab active" id="board-comp-strict" onclick="setCompMode('board','strict')" style="padding:4px 7px;font-size:11.5px;">Только они</button>
+              <button type="button" class="seg-tab" id="board-comp-any" onclick="setCompMode('board','any')" style="padding:4px 7px;font-size:11.5px;">И другие</button>
+              <button type="button" class="seg-tab" id="board-comp-winners" onclick="setCompMode('board','winners')" style="padding:4px 7px;font-size:11.5px;">&#127942; Победили</button>
+            </div>
+          </div>
+          <div id="board-p-chips" class="chips-flex"></div>
+        </div>
+      </div>
+
+      <div id="fm-hist-fields" style="display:none;">
+        <select id="hist-diff" onchange="onFilterDiffChange('hist')">
+          <option value="all">Любая сложность</option>
+          <option value="easy">&#128994; Лёгкая</option>
+          <option value="medium">&#128993; Средняя</option>
+          <option value="hard">&#128308; Тяжёлая</option>
+        </select>
+        <select id="hist-game" onchange="onFilterGameChange('hist')"><option value="all">Все настольные игры</option></select>
+        <select id="hist-exp" onchange="renderHist()" style="display:none;"><option value="all">📦 Любые дополнения</option></select>
+        <select id="hist-mode" onchange="renderHist()">
+          <option value="all">Любой режим</option>
+          <option value="ffa">🗡️ Против всех</option>
+          <option value="teams">⚔️ Команды</option>
+          <option value="coop">🤝 Кооператив</option>
+        </select>
+        <div id="fm-hist-comp-wrap">
+          <select id="hist-roster" onchange="onRosterSelect('hist')" style="display:none;"><option value="">Состав не выбран</option></select>
+          <div class="card" style="padding:10px;margin-bottom:10px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;gap:4px;flex-wrap:wrap;">
+              <span class="hint" style="font-weight:600;">Состав:</span>
+              <div style="display:flex;gap:4px;">
+                <button type="button" class="seg-tab active" id="hist-comp-strict" onclick="setCompMode('hist','strict')" style="padding:4px 7px;font-size:11.5px;">Только они</button>
+                <button type="button" class="seg-tab" id="hist-comp-any" onclick="setCompMode('hist','any')" style="padding:4px 7px;font-size:11.5px;">И другие</button>
+                <button type="button" class="seg-tab" id="hist-comp-winners" onclick="setCompMode('hist','winners')" style="padding:4px 7px;font-size:11.5px;">&#127942; Победили</button>
+              </div>
+            </div>
+            <div id="hist-p-chips" class="chips-flex"></div>
+          </div>
+        </div>
+        <div id="fm-hist-dates-wrap" class="inline" style="margin-bottom:10px;">
+          <div style="flex:1;min-width:0;"><div class="hint" style="margin:0 0 3px 2px;">Дата от:</div><input id="hist-from" type="date" onchange="renderHist()" style="margin-bottom:0;"></div>
+          <div style="flex:1;min-width:0;"><div class="hint" style="margin:0 0 3px 2px;">Дата до:</div><input id="hist-to" type="date" onchange="renderHist()" style="margin-bottom:0;"></div>
+        </div>
+      </div>
+
+      <div style="display:flex;gap:8px;margin-top:4px;">
+        <button type="button" class="small" style="flex:1;padding:10px;font-weight:600;" onclick="resetCurrentFilterModal()">Сбросить</button>
+        <button type="button" class="primary" style="flex:1.6;padding:10px;font-size:14.5px;" onclick="closeFilterModal()">Применить</button>
+      </div>
+    </div>
+  </div>
+
   <div id="custom-select-modal" class="modal" style="z-index:280;" onclick="if(event.target===this)closeCustomSelect()">
     <div class="modal-box" style="max-width:400px;">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
         <h3 id="csel-title" style="margin:0;font-size:17px;">Выберите вариант</h3>
         <button type="button" class="small" onclick="closeCustomSelect()">X</button>
       </div>
+      <div id="csel-sub-hint" class="hint" style="display:none;margin-bottom:10px;line-height:1.4;"></div>
       <input type="text" id="csel-search" placeholder="Быстрый поиск..." oninput="renderCustomSelectList()" style="display:none;margin-bottom:8px;">
       <div id="csel-list" style="max-height:58vh;overflow-y:auto;"></div>
     </div>
@@ -3655,10 +3670,13 @@
     closeCharDealModal();
     goTab('add');
   }
-
   function renderTableTab() {
     var box = document.getElementById('table-p-chips'); box.innerHTML = '';
-    activePlayers().forEach(function(p) {
+    var actList = activePlayers();
+    var validSet = new Set(actList.map(function(p) { return p.id; }));
+    Array.from(tablePlayers).forEach(function(id) { if (!validSet.has(id)) tablePlayers.delete(id); });
+
+    actList.forEach(function(p) {
       var sp = document.createElement('span');
       sp.className = 'chip' + (tablePlayers.has(p.id) ? ' sel' : '');
       sp.textContent = (p.avatar || '🎲') + ' ' + p.name;
@@ -3670,11 +3688,24 @@
       };
       box.appendChild(sp);
     });
+
+    var tBtn = document.getElementById('table-toggle-all-btn');
+    if (tBtn) {
+      var cnt = tablePlayers.size;
+      tBtn.classList.toggle('clear', cnt > 0);
+      tBtn.textContent = cnt > 0 ? ('Сбросить (' + cnt + ')') : 'Выбрать всех';
+    }
     renderTableScores();
   }
 
-  function tableSelectAll() { activePlayers().forEach(function(p) { tablePlayers.add(p.id); }); resetAllTableModals(); renderTableTab(); }
-  function tableClearAll() { tablePlayers.clear(); resetAllTableModals(); renderTableTab(); }
+  function toggleTableAllPlayers() {
+    hapticTick();
+    if (tablePlayers.size > 0) tablePlayers.clear();
+    else activePlayers().forEach(function(p) { tablePlayers.add(p.id); });
+    resetAllTableModals();
+    renderTableTab();
+  }
+
   function getTableList() { return activePlayers().filter(function(p) { return tablePlayers.has(p.id); }); }
 
   var firstRolls = {}, firstTieIds = [], firstRolling = false;
@@ -5243,6 +5274,7 @@
       if (tag) tag.textContent = placeMedal(x.place);
       x.row.classList.toggle('win-row', Boolean(x.isWinner));
     });
+    updateCheckToggleBtn(boxId);
   }
 
   function collectParticipants(boxId, gameObj) {
@@ -5335,6 +5367,28 @@
       res.sort(function(a, b) { return a.place - b.place || (b.score - a.score); });
     }
     return res;
+  }
+
+  function updateCheckToggleBtn(boxId) {
+    var btn = document.getElementById(boxId + '-toggle-all');
+    if (!btn) return;
+    var st = checkState[boxId];
+    var cnt = 0;
+    if (st && st.mode === 'teams') {
+      cnt = Object.keys(st.teamMembers || {}).filter(function(k) { return Boolean(st.teamMembers[Number(k)]); }).length;
+    } else {
+      var box = document.getElementById(boxId);
+      if (box) cnt = box.querySelectorAll('.p-row.play').length;
+    }
+    btn.classList.toggle('clear', cnt > 0);
+    btn.textContent = cnt > 0 ? ('Сбросить (' + cnt + ')') : 'Выбрать всех';
+  }
+
+  function toggleAllCheckPlayers(boxId) {
+    hapticTick();
+    var btn = document.getElementById(boxId + '-toggle-all');
+    var hasAny = btn && btn.classList.contains('clear');
+    setAllCheckPlayers(boxId, !hasAny);
   }
 
   function setAllCheckPlayers(boxId, selectAll) {
@@ -5490,10 +5544,7 @@
     var head = document.createElement('div');
     head.style.cssText = 'display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;';
     head.innerHTML = '<span class="hint">Кто играл?</span>' +
-      '<div style="display:flex;gap:6px;">' +
-        '<button type="button" class="small" style="padding:4px 8px;font-size:12px;" onclick="setAllCheckPlayers(\'' + boxId + '\',true)">Все</button>' +
-        '<button type="button" class="small" style="padding:4px 8px;font-size:12px;" onclick="setAllCheckPlayers(\'' + boxId + '\',false)">Сброс</button>' +
-      '</div>';
+      '<button type="button" class="pill-action" id="' + boxId + '-toggle-all" onclick="toggleAllCheckPlayers(\'' + boxId + '\')">Выбрать всех</button>';
     box.appendChild(head);
 
     if (st.mode === 'teams') {
@@ -5738,6 +5789,7 @@
           hapticTick();
           row.classList.toggle('play');
           row.classList.toggle('win-row', row.classList.contains('play') && st.coopWin);
+          updateCheckToggleBtn(boxId);
         };
       } else if (isPoints) {
         var inp = document.createElement('input'); inp.type = 'text'; inp.className = 'score-inp'; inp.placeholder = 'Очки';
@@ -5758,6 +5810,7 @@
             row.classList.remove('win-row');
             if (bSpec) bSpec.classList.remove('spec');
           }
+          updateCheckToggleBtn(boxId);
         };
         b2.onclick = function() {
           hapticTick();
@@ -5769,6 +5822,7 @@
             row.classList.remove('win-row');
             if (bSpec) bSpec.classList.remove('spec');
           }
+          updateCheckToggleBtn(boxId);
         };
         if (bSpec) {
           bSpec.onclick = function() {
@@ -5792,6 +5846,7 @@
       box.appendChild(info);
     }
     if (isPoints) recalcPlacesPreview(boxId);
+    updateCheckToggleBtn(boxId);
   }
 
   var isSavingMatch = false;
@@ -6297,44 +6352,50 @@
     } catch (e) {}
   }
 
-  function toggleFilterDrawer(scope) {
-    hapticTick();
-    var el = document.getElementById(scope + '-filter-drawer');
-    el.style.transform = '';
-    el.style.opacity = '';
-    el.classList.toggle('open');
+  var _curFilterScope = 'board';
+
+  function syncFilterModalVisibility() {
+    var bFields = document.getElementById('fm-board-fields');
+    var hFields = document.getElementById('fm-hist-fields');
+    var titleEl = document.getElementById('fmodal-title');
+    if (_curFilterScope === 'board') {
+      if (titleEl) titleEl.textContent = '🎛️ Фильтры таблицы';
+      if (bFields) bFields.style.display = 'block';
+      if (hFields) hFields.style.display = 'none';
+      var fMode = document.getElementById('filter-mode');
+      var bWinBtn = document.getElementById('board-comp-winners');
+      if (fMode) fMode.style.display = boardMode === 'rating' ? 'block' : 'none';
+      if (bWinBtn) bWinBtn.style.display = boardMode === 'coop' ? 'none' : 'inline-block';
+      if (boardMode === 'coop' && compMode.board === 'winners') setCompMode('board', 'strict');
+    } else {
+      if (titleEl) titleEl.textContent = '🎛️ Фильтры истории';
+      if (bFields) bFields.style.display = 'none';
+      if (hFields) hFields.style.display = 'block';
+      var compWrap = document.getElementById('fm-hist-comp-wrap');
+      var datesWrap = document.getElementById('fm-hist-dates-wrap');
+      if (compWrap) compWrap.style.display = histMode === 'hall' ? 'none' : 'block';
+      if (datesWrap) datesWrap.style.display = histMode === 'cal' ? 'none' : 'flex';
+    }
   }
 
-  ['board', 'hist'].forEach(function(scope) {
-    var drawer = document.getElementById(scope + '-filter-drawer');
-    var handle = drawer ? drawer.querySelector('.drawer-handle') : null;
-    if (!drawer || !handle) return;
-    var startY = 0, dy = 0, dragging = false;
-    handle.addEventListener('touchstart', function(e) {
-      if (!e.touches || !e.touches.length) return;
-      startY = e.touches[0].clientY; dy = 0; dragging = true;
-      drawer.style.transition = 'none';
-    }, { passive: true });
-    handle.addEventListener('touchmove', function(e) {
-      if (!dragging || !e.touches || !e.touches.length) return;
-      dy = e.touches[0].clientY - startY;
-      if (dy < 0) {
-        var shift = Math.max(dy, -90);
-        drawer.style.transform = 'translateY(' + (shift * 0.35) + 'px)';
-        drawer.style.opacity = String(Math.max(0.4, 1 + shift / 140));
-      }
-    }, { passive: true });
-    handle.addEventListener('touchend', function() {
-      if (!dragging) return;
-      dragging = false;
-      drawer.style.transition = 'transform 0.18s ease, opacity 0.18s ease';
-      if (dy < -32) {
-        drawer.classList.remove('open');
-      }
-      drawer.style.transform = '';
-      drawer.style.opacity = '';
-    });
-  });
+  function toggleFilterDrawer(scope) {
+    hapticTick();
+    _curFilterScope = scope;
+    syncFilterModalVisibility();
+    document.getElementById('filter-modal').classList.add('open');
+  }
+
+  function closeFilterModal() {
+    var m = document.getElementById('filter-modal');
+    if (m) m.classList.remove('open');
+  }
+
+  function resetCurrentFilterModal() {
+    hapticTick();
+    if (_curFilterScope === 'board') clearBoardFilters();
+    else clearHistFilters();
+    syncFilterModalVisibility();
+  }
 
   function fillFilterExpansions(scope) {
     var gameEl = document.getElementById(scope === 'board' ? 'filter-game' : 'hist-game');
@@ -6803,9 +6864,10 @@
 
     if (boardMode === 'coop') {
       if (!window.coopExpanded) window.coopExpanded = {};
+      var coopComp = compMode.board === 'winners' ? 'strict' : compMode.board;
       updateFilterBtn('board', (sf !== 'all' ? 1 : 0) + (df !== 'all' ? 1 : 0) + (gf !== 'all' ? 1 : 0) + (ef !== 'all' ? 1 : 0) + (selArr.length ? 1 : 0));
       var cm = matches.filter(function(m) {
-        return (m.game_mode || 'ffa') === 'coop' && matchSeasonFilter(m.played_at, sf) && matchDiffFilter(m.game_id, df) && (gf === 'all' || String(m.game_id) === gf) && matchExpFilter(m, ef) && matchPlayersFilter(m.id, selArr, compMode.board);
+        return (m.game_mode || 'ffa') === 'coop' && matchSeasonFilter(m.played_at, sf) && matchDiffFilter(m.game_id, df) && (gf === 'all' || String(m.game_id) === gf) && matchExpFilter(m, ef) && matchPlayersFilter(m.id, selArr, coopComp);
       });
       if (!cm.length) {
         var hasAnyCoop = matches.some(function(m) { return (m.game_mode || 'ffa') === 'coop'; });
@@ -7207,17 +7269,20 @@
     var ef = document.getElementById('hist-exp') ? document.getElementById('hist-exp').value : 'all';
     var mf = document.getElementById('hist-mode').value;
     var dFrom = document.getElementById('hist-from').value, dTo = document.getElementById('hist-to').value;
-    var selArr = Array.from(selectedHistPlayers), staff = isStaff();
-    updateFilterBtn('hist', (df !== 'all' ? 1 : 0) + (gf !== 'all' ? 1 : 0) + (ef !== 'all' ? 1 : 0) + (mf !== 'all' ? 1 : 0) + (selArr.length ? 1 : 0) + ((dFrom || dTo) ? 1 : 0));
+    var selArr = histMode === 'hall' ? [] : Array.from(selectedHistPlayers), staff = isStaff();
+    var useDates = histMode !== 'cal';
+    updateFilterBtn('hist', (df !== 'all' ? 1 : 0) + (gf !== 'all' ? 1 : 0) + (ef !== 'all' ? 1 : 0) + (mf !== 'all' ? 1 : 0) + (selArr.length ? 1 : 0) + ((useDates && (dFrom || dTo)) ? 1 : 0));
     var fm = matches.filter(function(m) {
       if (!matchDiffFilter(m.game_id, df)) return false;
       if (gf !== 'all' && String(m.game_id) !== gf) return false;
       if (!matchExpFilter(m, ef)) return false;
       if (mf !== 'all' && (m.game_mode || 'ffa') !== mf) return false;
       if (!matchPlayersFilter(m.id, selArr, compMode.hist)) return false;
-      var mDay = new Date(new Date(m.played_at).getTime() + 3 * 3600000).toISOString().slice(0, 10);
-      if (dFrom && mDay < dFrom) return false;
-      if (dTo && mDay > dTo) return false;
+      if (useDates) {
+        var mDay = new Date(new Date(m.played_at).getTime() + 3 * 3600000).toISOString().slice(0, 10);
+        if (dFrom && mDay < dFrom) return false;
+        if (dTo && mDay > dTo) return false;
+      }
       return true;
     });
     if (histMode === 'cal') {
@@ -8229,6 +8294,9 @@
   }
 
   var _cselTarget = null;
+  var CSEL_HINTS = {
+    'pin-game-sel': 'Закреплённая игра автоматически подставляется при записи партии и в фильтрах таблицы при входе в бота. Изменять её могут администраторы и владелец клуба.'
+  };
   var CSEL_TITLES = {
     'match-game': '🧩 Выберите игру',
     'em-game': '🧩 Выберите игру',
@@ -8258,6 +8326,12 @@
     if (!opts.length) return;
     _cselTarget = selEl;
     document.getElementById('csel-title').textContent = CSEL_TITLES[selEl.id] || 'Выберите вариант';
+    var subHintEl = document.getElementById('csel-sub-hint');
+    if (subHintEl) {
+      var hTxt = CSEL_HINTS[selEl.id] || '';
+      subHintEl.textContent = hTxt;
+      subHintEl.style.display = hTxt ? 'block' : 'none';
+    }
     var searchInp = document.getElementById('csel-search');
     searchInp.value = '';
     searchInp.style.display = opts.length >= 7 ? 'block' : 'none';
@@ -8539,6 +8613,7 @@
     if (topM.id === 'sys-dialog-modal') { closeSysDialog(false); return true; }
     if (topM.id === 'custom-date-modal') { closeCustomDateModal(); return true; }
     if (topM.id === 'custom-select-modal') { closeCustomSelect(); return true; }
+    if (topM.id === 'filter-modal') { closeFilterModal(); return true; }
     if (topM.id === 'char-pick-modal') { closeCharPicker(); return true; }
     if (topM.id === 'first-modal') { closeFirstModal(); return true; }
     if (topM.id === 'wheel-modal') { closeWheelModal(); return true; }

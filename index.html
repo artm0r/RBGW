@@ -684,33 +684,32 @@
 
       <!-- Блок 2: Настройки таблицы и рейтинга -->
       <div class="card">
-        <div style="font-size:13.5px;font-weight:700;margin-bottom:8px;">&#128202; Таблица и рейтинг</div>
-        <div style="font-size:13px;font-weight:600;margin-bottom:6px;">&#128204; Настолка по умолчанию</div>
-        <div class="inline" id="pin-game-edit-box" style="margin-bottom:6px;">
+        <div style="font-size:13.5px;font-weight:700;margin-bottom:10px;">&#128202; Таблица и рейтинг</div>
+
+        <div class="hint" style="font-weight:600;margin-bottom:5px;">&#128204; Настолка по умолчанию</div>
+        <div class="inline" id="pin-game-edit-box" style="margin-bottom:12px;">
           <select id="pin-game-sel" style="margin-bottom:0;"><option value="">Не закреплена</option></select>
           <button type="button" class="small" onclick="savePinnedGame()">Сохранить</button>
         </div>
-        <div id="pin-game-view-box" class="badge" style="display:none;margin-bottom:6px;padding:8px 10px;"></div>
+        <div id="pin-game-view-box" class="p-row" style="display:none;margin-bottom:12px;font-weight:600;font-size:13.5px;"></div>
 
-        <div style="display:flex;justify-content:space-between;align-items:center;margin:10px 0 8px;padding-top:10px;border-top:1px solid var(--brd);">
-          <span style="font-size:13px;font-weight:600;">&#128101; Составы клуба</span>
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+          <span class="hint" style="font-weight:600;">&#128101; Составы клуба</span>
           <button type="button" class="small" id="open-new-roster-btn" style="padding:4px 9px;font-weight:600;color:var(--btn);" onclick="openRosterEditModal(null)">+ Новый состав</button>
         </div>
         <div id="rosters-manage-list" style="margin-bottom:6px;"></div>
-        <div class="hint" style="margin-bottom:10px;">&#128161; Закреплённые игра и состав открываются в таблице при входе в бота.</div>
+        <div class="hint" style="margin-bottom:12px;">&#128161; Закреплённые игра и состав открываются в таблице при входе в бота.</div>
 
-        <div style="padding-top:10px;border-top:1px solid var(--brd);">
-          <div style="font-size:13px;font-weight:600;margin-bottom:6px;">&#11088; Очки за победу по сложности</div>
-          <div id="rating-pts-edit-box" style="display:none;">
-            <div class="pts-cfg-grid">
-              <div class="pts-cfg-item"><div class="hint">&#128994; Лёгкая</div><input type="text" inputmode="numeric" id="cfg-pts-easy" value="1"></div>
-              <div class="pts-cfg-item"><div class="hint">&#128993; Средняя</div><input type="text" inputmode="numeric" id="cfg-pts-medium" value="2"></div>
-              <div class="pts-cfg-item"><div class="hint">&#128308; Тяжёлая</div><input type="text" inputmode="numeric" id="cfg-pts-hard" value="3"></div>
-            </div>
-            <button type="button" class="small" style="width:100%;padding:7px;font-weight:600;" onclick="saveRatingPoints()">Сохранить очки рейтинга</button>
+        <div class="hint" style="font-weight:600;margin-bottom:6px;">&#11088; Очки за победу по сложности</div>
+        <div id="rating-pts-edit-box" style="display:none;">
+          <div class="pts-cfg-grid">
+            <div class="pts-cfg-item"><div class="hint">&#128994; Лёгкая</div><input type="text" inputmode="numeric" id="cfg-pts-easy" value="1"></div>
+            <div class="pts-cfg-item"><div class="hint">&#128993; Средняя</div><input type="text" inputmode="numeric" id="cfg-pts-medium" value="2"></div>
+            <div class="pts-cfg-item"><div class="hint">&#128308; Тяжёлая</div><input type="text" inputmode="numeric" id="cfg-pts-hard" value="3"></div>
           </div>
-          <div id="rating-pts-view-box" style="display:none;"></div>
+          <button type="button" class="small" style="width:100%;padding:8px;font-weight:600;" onclick="saveRatingPoints()">Сохранить очки рейтинга</button>
         </div>
+        <div id="rating-pts-view-box" style="display:none;"></div>
       </div>
 
       <!-- Блок 3: Участники и архив (только для админов/владельца) -->
@@ -1468,7 +1467,16 @@
       var res = await fetch(SUPABASE_URL.trim() + '/functions/v1/tg-proxy', {
         method: 'POST',
         headers: { 'apikey': SUPABASE_KEY.trim(), 'Authorization': 'Bearer ' + SUPABASE_KEY.trim(), 'Content-Type': 'application/json' },
-        body: JSON.stringify({ action: 'sendMessage', chat_id: chatId, text: txt, initData: getInitData(), with_table_btn: true })
+        body: JSON.stringify({ action: 'getUpdates', initData: getInitData() })
+      });
+      var data = await res.json();
+      if (!data.ok) { st.textContent = 'Ошибка Telegram: ' + data.description; return; }
+      var chats = [];
+      (data.result || []).forEach(function(upd) {
+        var msg = upd.message || upd.my_chat_member;
+        if (msg && msg.chat && String(msg.chat.id).indexOf('-') === 0) {
+          if (!chats.some(function(c) { return c.id === msg.chat.id; })) chats.push(msg.chat);
+        }
       });
       if (!chats.length) { st.textContent = 'Ваши групповые чаты не найдены. Убедитесь, что бот добавлен в группу и туда написали сообщение.'; return; }
       if (chats.length === 1) {
@@ -1753,10 +1761,10 @@
         document.getElementById('cfg-pts-medium').value = DIFF_POINTS.medium;
         document.getElementById('cfg-pts-hard').value = DIFF_POINTS.hard;
       } else {
-        rpView.innerHTML = '<div style="display:flex;gap:6px;flex-wrap:wrap;">' +
-          '<span class="badge">🟢 Лёгкая: ' + DIFF_POINTS.easy + ' ⭐</span>' +
-          '<span class="badge">🟡 Средняя: ' + DIFF_POINTS.medium + ' ⭐</span>' +
-          '<span class="badge">🔴 Тяжёлая: ' + DIFF_POINTS.hard + ' ⭐</span>' +
+        rpView.innerHTML = '<div class="pts-cfg-grid" style="margin-bottom:0;">' +
+          '<div class="pts-cfg-item"><div class="hint">&#128994; Лёгкая</div><div style="font-size:15px;font-weight:800;margin-top:3px;">' + DIFF_POINTS.easy + ' &#11088;</div></div>' +
+          '<div class="pts-cfg-item"><div class="hint">&#128993; Средняя</div><div style="font-size:15px;font-weight:800;margin-top:3px;">' + DIFF_POINTS.medium + ' &#11088;</div></div>' +
+          '<div class="pts-cfg-item"><div class="hint">&#128308; Тяжёлая</div><div style="font-size:15px;font-weight:800;margin-top:3px;">' + DIFF_POINTS.hard + ' &#11088;</div></div>' +
         '</div>';
       }
     }
@@ -1768,8 +1776,13 @@
       if (String(chatId).indexOf('-') === 0 && !listToRender.some(function(x) { return String(x.chat_id) === String(chatId); })) {
         listToRender.unshift({ chat_id: String(chatId), title: 'Текущая комната (' + chatId + ')' });
       }
+      listToRender.sort(function(a, b) {
+        if (String(a.chat_id) === String(chatId)) return -1;
+        if (String(b.chat_id) === String(chatId)) return 1;
+        return String(a.title || '').localeCompare(String(b.title || ''), 'ru');
+      });
       listToRender.forEach(function(rm) {
-        roomsSel.add(new Option('🎲 ' + (rm.title || rm.chat_id), rm.chat_id));
+        roomsSel.add(new Option('💬 ' + (rm.title || rm.chat_id), rm.chat_id));
       });
       if (String(chatId).indexOf('-') === 0) roomsSel.value = String(chatId);
     }
@@ -1785,7 +1798,7 @@
     }
     if (addCard) addCard.style.display = staff ? 'block' : 'none';
     if (pinEdit) pinEdit.style.display = staff ? 'flex' : 'none';
-    if (pinView) pinView.style.display = staff ? 'none' : 'inline-block';
+    if (pinView) pinView.style.display = staff ? 'none' : 'block';
     if (newRosBtn) newRosBtn.style.display = staff ? 'inline-block' : 'none';
 
     var pinSel = document.getElementById('pin-game-sel');
@@ -2000,7 +2013,7 @@
     if (navigator.clipboard && navigator.clipboard.writeText) {
       navigator.clipboard.writeText(link);
     }
-    tgAlert('✅ Актуальная ссылка скопирована:\n' + link + '\n\nЗакрепите её в групповом чате.');
+    tgAlert('✅ Актуальная ссылка скопирована:\n' + link);
   }
 
   function renderArchivedPlayersList() {
@@ -5920,15 +5933,7 @@
       var res = await fetch(SUPABASE_URL.trim() + '/functions/v1/tg-proxy', {
         method: 'POST',
         headers: { 'apikey': SUPABASE_KEY.trim(), 'Authorization': 'Bearer ' + SUPABASE_KEY.trim(), 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          action: 'sendMessage',
-          chat_id: chatId,
-          text: lines.join('\n'),
-          initData: getInitData(),
-          with_table_btn: true,
-          btn_text: '👤 Открыть профиль',
-          btn_param: '_prof_' + p.id
-        })
+        body: JSON.stringify({ action: 'sendMessage', chat_id: chatId, text: txt, initData: getInitData(), with_table_btn: true })
       });
       var data = await res.json();
       if (data.migrated_to && data.migrated_to !== chatId) {

@@ -221,6 +221,8 @@
     .set-row-t { font-weight: 600; font-size: 14px; line-height: 1.25; }
     .set-row-s { font-size: 12px; color: var(--hint); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .set-row-r { color: var(--hint); font-size: 13px; font-weight: 600; flex-shrink: 0; }
+    .set-sec-lbl { font-size: 12.5px; font-weight: 700; color: var(--hint); margin: 2px 4px 6px; }
+    .modal-box .p-row { background: var(--sec); }
     .filter-block { margin-bottom: 10px; }
     .coop-acc-box { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--brd); display: flex; flex-direction: column; gap: 6px; text-align: left; }
     .coop-p-item { background: var(--bg); border-radius: 9px; padding: 7px 10px; }
@@ -405,32 +407,32 @@
   </div>
   <!-- Приветственный экран для привязки чата и первый таб записи партии -->
   <div id="err" class="err"></div>
-  <div id="welcome-screen" style="display:none;max-width:440px;margin:0 auto;">
-    <div style="text-align:center;padding:16px 0 12px;">
-      <div style="font-size:44px;margin-bottom:6px;">&#127922;&#127942;</div>
-      <h2 style="margin-bottom:4px;">RBGW — Трекер настолок</h2>
-      <p class="hint">Чтобы вести общий рейтинг и получать отчёты о партиях, привяжите приложение к вашему групповому чату.</p>
-    </div>
+<div id="welcome-screen" style="display:none;max-width:440px;margin:0 auto;">
+  <div style="text-align:center;padding:16px 0 12px;">
+    <div style="font-size:44px;margin-bottom:6px;">&#127922;&#127942;</div>
+    <h2 style="margin-bottom:4px;">RBGW — Трекер настолок</h2>
+    <p class="hint">Чтобы вести общий рейтинг и получать отчёты о партиях, привяжите приложение к вашему групповому чату.</p>
+  </div>
 
-    <div class="card">
-      <div class="mng-title">1. Подготовьте групповой чат</div>
-      <div class="mng-box" style="margin-bottom:6px;font-size:13px;line-height:1.4;">
-        Добавьте <b>@rabogawibot</b> в нужную группу Telegram как участника.
-      </div>
-      <div class="mng-box" style="font-size:13px;line-height:1.4;">
-        Отправьте в эту группу любое сообщение (например, <i>«Привет»</i>), чтобы бот увидел чат.
-      </div>
-    </div>
+  <div class="card">
+    <b>Шаг 1. Добавьте бота в группу</b>
+    <p class="hint" style="margin-top:4px;">Откройте ваш групповой чат с друзьями в Telegram и добавьте туда <b>@rabogawibot</b> как участника.</p>
+  </div>
 
-    <div class="card">
-      <div class="mng-title">2. Найдите и привяжите чат</div>
-      <button type="button" class="primary" style="margin-bottom:8px;padding:11px;font-size:15px;" onclick="detectGroupChat()">&#128269; Найти мой чат автоматически</button>
-      <div id="detect-status" class="hint" style="margin-bottom:6px;"></div>
-      <div id="detected-chats-list" style="margin-bottom:6px;"></div>
-      <div class="inline" style="margin-bottom:0;">
-        <input type="text" id="manual-chat-id" placeholder="Или вставьте ID чата (например -100...)" oninput="buildInviteLink(this.value)">
-      </div>
+  <div class="card">
+    <b>Шаг 2. Активируйте чат</b>
+    <p class="hint" style="margin-top:4px;">Отправьте в эту группу любое сообщение (например, <i>«Привет»</i>), чтобы Telegram передал ID чата боту.</p>
+  </div>
+
+  <div class="card">
+    <b>Шаг 3. Получите ссылку для чата</b>
+    <button type="button" class="primary" style="margin:8px 0;" onclick="detectGroupChat()">&#128269; Найти мой чат автоматически</button>
+    <div id="detect-status" class="hint" style="margin-bottom:8px;"></div>
+    <div id="detected-chats-list" style="margin-bottom:8px;"></div>
+    <div class="inline" style="margin-bottom:0;">
+      <input type="text" id="manual-chat-id" placeholder="Или вставьте ID чата (например -100...)" oninput="buildInviteLink(this.value)">
     </div>
+  </div>
 
   <div id="invite-result" class="card" style="display:none;border:1px solid var(--btn);">
     <b>&#9989; Готовая ссылка для вашего чата:</b>
@@ -675,6 +677,7 @@
       <select id="my-rooms-sel" onchange="switchMyRoom(this.value)" style="display:none;"></select>
       <select id="pin-game-sel" onchange="savePinnedGame()" style="display:none;"><option value="">Не закреплена</option></select>
 
+      <div class="set-sec-lbl">Комната и доступ</div>
       <div class="card">
         <div class="set-list">
           <div class="set-row click" onclick="openCustomSelect(document.getElementById('my-rooms-sel'))">
@@ -707,7 +710,7 @@
                 <div class="set-row-s" id="set-invite-sub">Скопировать ссылку в эту комнату</div>
               </div>
             </div>
-            <span class="set-row-r">Копия</span>
+            <span class="set-row-r">&rarr;</span>
           </div>
 
           <div class="set-row click" id="set-row-pass" style="display:none;" onclick="openPassModal()">
@@ -723,9 +726,10 @@
         </div>
       </div>
 
+      <div class="set-sec-lbl">Таблица и рейтинг</div>
       <div class="card">
         <div class="set-list">
-          <div class="set-row" id="set-row-pingame">
+          <div class="set-row click" id="set-row-pingame" onclick="openPinGameModal()">
             <div class="set-row-l">
               <span class="set-row-ic">&#128204;</span>
               <div style="min-width:0;">
@@ -733,7 +737,7 @@
                 <div class="set-row-s" id="set-pingame-sub">Не закреплена</div>
               </div>
             </div>
-            <span class="set-row-r" id="set-pingame-arr" style="display:none;">&rarr;</span>
+            <span class="set-row-r">&rarr;</span>
           </div>
 
           <div class="set-row click" onclick="openRostersModal()">
@@ -747,7 +751,18 @@
             <span class="set-row-r">&rarr;</span>
           </div>
 
-          <div class="set-row" id="set-row-pts">
+          <div class="set-row click" id="set-row-newroster" style="display:none;" onclick="openRosterEditModal(null)">
+            <div class="set-row-l">
+              <span class="set-row-ic">&#10133;</span>
+              <div style="min-width:0;">
+                <div class="set-row-t">Добавить новый состав</div>
+                <div class="set-row-s">Создать быстрый фильтр игроков</div>
+              </div>
+            </div>
+            <span class="set-row-r">&rarr;</span>
+          </div>
+
+          <div class="set-row click" id="set-row-pts" onclick="openPtsCfgModal()">
             <div class="set-row-l">
               <span class="set-row-ic">&#11088;</span>
               <div style="min-width:0;">
@@ -755,37 +770,41 @@
                 <div class="set-row-s" id="set-pts-sub">🟢 1 &bull; 🟡 2 &bull; 🔴 3</div>
               </div>
             </div>
-            <span class="set-row-r" id="set-pts-arr" style="display:none;">&rarr;</span>
-          </div>
-        </div>
-      </div>
-
-      <div class="card" id="manage-staff-players-card" style="display:none;">
-        <div class="set-list">
-          <div class="set-row click" id="set-row-addplayer" onclick="openAddPlayerModal()">
-            <div class="set-row-l">
-              <span class="set-row-ic">&#128100;</span>
-              <div style="min-width:0;">
-                <div class="set-row-t">Добавить игрока вручную</div>
-                <div class="set-row-s">Для друзей без аккаунта в чате</div>
-              </div>
-            </div>
-            <span class="set-row-r">&rarr;</span>
-          </div>
-
-          <div class="set-row click" id="set-row-archive" style="display:none;" onclick="openArchiveModal()">
-            <div class="set-row-l">
-              <span class="set-row-ic">&#128452;&#65039;</span>
-              <div style="min-width:0;">
-                <div class="set-row-t">Архив игроков</div>
-                <div class="set-row-s" id="set-archive-sub">Пусто</div>
-              </div>
-            </div>
             <span class="set-row-r">&rarr;</span>
           </div>
         </div>
       </div>
 
+      <div id="manage-staff-players-wrap" style="display:none;">
+        <div class="set-sec-lbl">Участники</div>
+        <div class="card">
+          <div class="set-list">
+            <div class="set-row click" id="set-row-addplayer" onclick="openAddPlayerModal()">
+              <div class="set-row-l">
+                <span class="set-row-ic">&#128100;</span>
+                <div style="min-width:0;">
+                  <div class="set-row-t">Добавить игрока вручную</div>
+                  <div class="set-row-s">Для друзей без аккаунта в чате</div>
+                </div>
+              </div>
+              <span class="set-row-r">&rarr;</span>
+            </div>
+
+            <div class="set-row click" id="set-row-archive" style="display:none;" onclick="openArchiveModal()">
+              <div class="set-row-l">
+                <span class="set-row-ic">&#128452;&#65039;</span>
+                <div style="min-width:0;">
+                  <div class="set-row-t">Архив игроков</div>
+                  <div class="set-row-s" id="set-archive-sub">Пусто</div>
+                </div>
+              </div>
+              <span class="set-row-r">&rarr;</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="set-sec-lbl">Справка</div>
       <div class="card" style="margin-bottom:0;">
         <div class="set-list">
           <div class="set-row click" onclick="openTour()">
@@ -1172,13 +1191,24 @@
     </div>
   </div>
 
+  <div id="pin-game-info-modal" class="modal" style="z-index:240;" onclick="if(event.target===this)this.classList.remove('open')">
+    <div class="modal-box" style="max-width:380px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+        <h3 style="margin:0;">&#128204; Настолка по умолчанию</h3>
+        <button type="button" class="small" onclick="document.getElementById('pin-game-info-modal').classList.remove('open')">X</button>
+      </div>
+      <div class="hint" style="margin-bottom:8px;line-height:1.4;">Закреплённая игра автоматически выбирается в фильтрах таблицы при входе в бота. Изменять её могут администраторы и владелец клуба.</div>
+      <div id="pin-game-info-val" class="card" style="margin-bottom:0;font-weight:700;font-size:14px;"></div>
+    </div>
+  </div>
+
   <div id="rosters-list-modal" class="modal" style="z-index:240;" onclick="if(event.target===this)this.classList.remove('open')">
     <div class="modal-box" style="max-width:400px;">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
         <h3 style="margin:0;">&#128101; Составы клуба</h3>
         <button type="button" class="small" onclick="document.getElementById('rosters-list-modal').classList.remove('open')">X</button>
       </div>
-      <button type="button" class="primary" id="open-new-roster-btn" style="padding:10px;font-size:14.5px;margin-bottom:10px;" onclick="openRosterEditModal(null)">+ Новый состав</button>
+      <div class="hint" style="margin-bottom:10px;line-height:1.4;">Составы позволяют в один клик фильтровать статистику и историю по постоянной компании. Создавать и закреплять составы могут администраторы и владелец.</div>
       <div id="rosters-manage-list"></div>
     </div>
   </div>
@@ -1186,15 +1216,19 @@
   <div id="pts-cfg-modal" class="modal" style="z-index:240;" onclick="if(event.target===this)this.classList.remove('open')">
     <div class="modal-box" style="max-width:380px;">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
-        <h3 style="margin:0;">&#11088; Очки за победу</h3>
+        <h3 style="margin:0;">&#11088; Очки за сложность</h3>
         <button type="button" class="small" onclick="document.getElementById('pts-cfg-modal').classList.remove('open')">X</button>
       </div>
-      <div class="pts-cfg-grid" style="margin-bottom:12px;">
-        <div class="pts-cfg-item"><div class="hint">&#128994; Лёгкая</div><input type="text" inputmode="numeric" id="cfg-pts-easy" value="1"></div>
-        <div class="pts-cfg-item"><div class="hint">&#128993; Средняя</div><input type="text" inputmode="numeric" id="cfg-pts-medium" value="2"></div>
-        <div class="pts-cfg-item"><div class="hint">&#128308; Тяжёлая</div><input type="text" inputmode="numeric" id="cfg-pts-hard" value="3"></div>
+      <div class="hint" style="margin-bottom:10px;line-height:1.4;">Столько очков рейтинга начисляется за каждую победу в играх соответствующей сложности. Менять значения могут администраторы и владелец клуба.</div>
+      <div id="pts-cfg-edit-wrap">
+        <div class="pts-cfg-grid" style="margin-bottom:12px;">
+          <div class="pts-cfg-item"><div class="hint">&#128994; Лёгкая</div><input type="text" inputmode="numeric" id="cfg-pts-easy" value="1"></div>
+          <div class="pts-cfg-item"><div class="hint">&#128993; Средняя</div><input type="text" inputmode="numeric" id="cfg-pts-medium" value="2"></div>
+          <div class="pts-cfg-item"><div class="hint">&#128308; Тяжёлая</div><input type="text" inputmode="numeric" id="cfg-pts-hard" value="3"></div>
+        </div>
+        <button type="button" class="primary" onclick="saveRatingPoints()">Сохранить очки</button>
       </div>
-      <button type="button" class="primary" onclick="saveRatingPoints()">Сохранить очки</button>
+      <div id="pts-cfg-view-wrap" style="display:none;"></div>
     </div>
   </div>
 
@@ -1862,11 +1896,33 @@
     document.getElementById('rosters-list-modal').classList.add('open');
   }
 
+  function openPinGameModal() {
+    if (isStaff()) {
+      openCustomSelect(document.getElementById('pin-game-sel'));
+      return;
+    }
+    var pg = roomCfg.pinned_game_id ? games.find(function(g) { return String(g.id) === String(roomCfg.pinned_game_id); }) : null;
+    document.getElementById('pin-game-info-val').textContent = pg ? gameLabel(pg) : 'Не закреплена';
+    document.getElementById('pin-game-info-modal').classList.add('open');
+  }
+
   function openPtsCfgModal() {
-    if (!isStaff()) return;
-    document.getElementById('cfg-pts-easy').value = DIFF_POINTS.easy;
-    document.getElementById('cfg-pts-medium').value = DIFF_POINTS.medium;
-    document.getElementById('cfg-pts-hard').value = DIFF_POINTS.hard;
+    var staff = isStaff();
+    var editWrap = document.getElementById('pts-cfg-edit-wrap');
+    var viewWrap = document.getElementById('pts-cfg-view-wrap');
+    if (editWrap) editWrap.style.display = staff ? 'block' : 'none';
+    if (viewWrap) viewWrap.style.display = staff ? 'none' : 'block';
+    if (staff) {
+      document.getElementById('cfg-pts-easy').value = DIFF_POINTS.easy;
+      document.getElementById('cfg-pts-medium').value = DIFF_POINTS.medium;
+      document.getElementById('cfg-pts-hard').value = DIFF_POINTS.hard;
+    } else if (viewWrap) {
+      viewWrap.innerHTML = '<div class="pts-cfg-grid" style="margin-bottom:0;">' +
+        '<div class="pts-cfg-item" style="background:var(--sec);"><div class="hint">&#128994; Лёгкая</div><div style="font-size:16px;font-weight:800;margin-top:3px;">' + DIFF_POINTS.easy + ' &#11088;</div></div>' +
+        '<div class="pts-cfg-item" style="background:var(--sec);"><div class="hint">&#128993; Средняя</div><div style="font-size:16px;font-weight:800;margin-top:3px;">' + DIFF_POINTS.medium + ' &#11088;</div></div>' +
+        '<div class="pts-cfg-item" style="background:var(--sec);"><div class="hint">&#128308; Тяжёлая</div><div style="font-size:16px;font-weight:800;margin-top:3px;">' + DIFF_POINTS.hard + ' &#11088;</div></div>' +
+      '</div>';
+    }
     document.getElementById('pts-cfg-modal').classList.add('open');
   }
 
@@ -2047,17 +2103,12 @@
       pinSel.innerHTML = '<option value="">Не закреплена</option>';
       games.forEach(function(g) { pinSel.add(new Option(gameLabel(g), g.id)); });
       pinSel.value = roomCfg.pinned_game_id ? String(roomCfg.pinned_game_id) : '';
-    }
-    var pg = roomCfg.pinned_game_id ? games.find(function(g) { return String(g.id) === String(roomCfg.pinned_game_id); }) : null;
-    var rowPin = document.getElementById('set-row-pingame');
+    }    var pg = roomCfg.pinned_game_id ? games.find(function(g) { return String(g.id) === String(roomCfg.pinned_game_id); }) : null;
     var pinSub = document.getElementById('set-pingame-sub');
-    var pinArr = document.getElementById('set-pingame-arr');
     if (pinSub) pinSub.textContent = pg ? gameLabel(pg) : 'Не закреплена';
-    if (rowPin) {
-      rowPin.classList.toggle('click', staff);
-      rowPin.onclick = staff ? function() { openCustomSelect(document.getElementById('pin-game-sel')); } : null;
-    }
-    if (pinArr) pinArr.style.display = staff ? 'inline' : 'none';
+
+    var rowNewRos = document.getElementById('set-row-newroster');
+    if (rowNewRos) rowNewRos.style.display = staff ? 'flex' : 'none';
 
     var rosSub = document.getElementById('set-rosters-sub');
     if (rosSub) {
@@ -2069,28 +2120,18 @@
       }
     }
 
-    var rowPts = document.getElementById('set-row-pts');
     var ptsSub = document.getElementById('set-pts-sub');
-    var ptsArr = document.getElementById('set-pts-arr');
     if (ptsSub) ptsSub.textContent = '🟢 ' + DIFF_POINTS.easy + '  •  🟡 ' + DIFF_POINTS.medium + '  •  🔴 ' + DIFF_POINTS.hard;
-    if (rowPts) {
-      rowPts.classList.toggle('click', staff);
-      rowPts.onclick = staff ? openPtsCfgModal : null;
-    }
-    if (ptsArr) ptsArr.style.display = staff ? 'inline' : 'none';
 
-    var staffPlayersCard = document.getElementById('manage-staff-players-card');
+    var staffPlayersWrap = document.getElementById('manage-staff-players-wrap');
     var rowArch = document.getElementById('set-row-archive');
     var archSub = document.getElementById('set-archive-sub');
-    if (staffPlayersCard) staffPlayersCard.style.display = staff ? 'block' : 'none';
+    if (staffPlayersWrap) staffPlayersWrap.style.display = staff ? 'block' : 'none';
     if (rowArch) {
       rowArch.style.display = owner ? 'flex' : 'none';
       var archCnt = players.filter(function(p) { return Boolean(p.is_archived); }).length;
       if (archSub) archSub.textContent = archCnt > 0 ? ('В архиве: ' + archCnt) : 'В архиве никого нет';
     }
-
-    var newRosBtn = document.getElementById('open-new-roster-btn');
-    if (newRosBtn) newRosBtn.style.display = staff ? 'block' : 'none';
 
     var rList = document.getElementById('rosters-manage-list');
     if (rList) {
@@ -2201,6 +2242,7 @@
         renderCheck();
       }
       renderBoard();
+      renderRoomManageControls();
       tgAlert(gid ? '✅ Настолка закреплена по умолчанию!' : '✅ Закреп настолки снят.');
     } catch (e) { tgAlert('Ошибка сохранения: ' + e.message); }
   }

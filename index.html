@@ -1241,6 +1241,20 @@
     </div>
   </div>
 
+  <div id="exp-pick-modal" class="modal" style="z-index:220;" onclick="if(event.target===this)closeExpPicker()">
+    <div class="modal-box" style="max-width:400px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+        <h3 style="margin:0;">&#128230; Дополнения</h3>
+        <button type="button" class="small" onclick="closeExpPicker()">X</button>
+      </div>
+      <div id="ep-list" style="max-height:52vh;overflow-y:auto;margin-bottom:10px;"></div>
+      <div style="display:flex;gap:8px;">
+        <button type="button" class="small" id="ep-clear-btn" style="flex:1;padding:10px;font-weight:600;" onclick="clearPickedExps()">Без допов</button>
+        <button type="button" class="primary" style="flex:1.6;padding:10px;font-size:14.5px;" onclick="closeExpPicker()">Готово</button>
+      </div>
+    </div>
+  </div>
+
   <div id="scen-pick-modal" class="modal" style="z-index:220;" onclick="if(event.target===this)closeScenPicker()">
     <div class="modal-box">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
@@ -5322,6 +5336,50 @@
     renderCheckExpansions(boxId);
   }
 
+  var epTargetBoxId = 'p-check';
+
+  function pluralExps(n) {
+    var abs = Math.abs(Number(n) || 0);
+    var n10 = abs % 10, n100 = abs % 100;
+    if (n10 === 1 && n100 !== 11) return n + ' доп';
+    if (n10 >= 2 && n10 <= 4 && (n100 < 10 || n100 >= 20)) return n + ' допа';
+    return n + ' допов';
+  }
+
+  function openExpPicker(boxId) {
+    var g = getCheckGame(boxId);
+    if (!getGameExpansions(g).length) return;
+    epTargetBoxId = boxId;
+    renderExpPickerList();
+    document.getElementById('exp-pick-modal').classList.add('open');
+  }
+
+  function closeExpPicker() {
+    document.getElementById('exp-pick-modal').classList.remove('open');
+  }
+
+  function clearPickedExps() {
+    checkState[epTargetBoxId].expansions = [];
+    renderExpPickerList();
+    renderCheckExpansions(epTargetBoxId);
+  }
+
+  function renderExpPickerList() {
+    var g = getCheckGame(epTargetBoxId);
+    var avail = getGameExpansions(g);
+    var sel = checkState[epTargetBoxId].expansions || [];
+    var clrBtn = document.getElementById('ep-clear-btn');
+    if (clrBtn) clrBtn.style.display = sel.length > 0 ? 'block' : 'none';
+    var box = document.getElementById('ep-list');
+    box.innerHTML = avail.map(function(ex) {
+      var isSel = sel.indexOf(ex) !== -1;
+      return '<div class="csel-opt' + (isSel ? ' sel' : '') + '" onclick="toggleCheckExpansion(\'' + epTargetBoxId + '\', \'' + esc(ex).replace(/'/g, "\\'") + '\');renderExpPickerList();">' +
+        '<span>📦 ' + esc(ex) + '</span>' +
+        (isSel ? '<span class="csel-check">✓</span>' : '') +
+      '</div>';
+    }).join('');
+  }
+
   function renderCheckExpansions(boxId) {
     var expBox = document.getElementById(boxId + '-exps');
     if (!expBox) return;
@@ -5336,11 +5394,13 @@
       expBox.style.display = 'none';
       return;
     }
+    var cnt = st.expansions.length;
+    var valTxt = cnt === 0 ? 'Без дополнений' : (cnt === 1 ? st.expansions[0] : ('Выбрано: ' + pluralExps(cnt)));
     expBox.style.display = 'block';
-    expBox.innerHTML = '<div class="chips-flex">' + availExps.map(function(ex) {
-        var isSel = st.expansions.indexOf(ex) !== -1;
-        return '<span class="chip exp-chip' + (isSel ? ' sel' : '') + '" onclick="toggleCheckExpansion(\'' + boxId + '\', \'' + esc(ex).replace(/'/g, "\\'") + '\')">' + esc(ex) + '</span>';
-      }).join('') + '</div>';
+    expBox.innerHTML = '<div class="pretty-date-btn' + (cnt ? '' : ' empty') + '" style="margin-bottom:0;" onclick="openExpPicker(\'' + boxId + '\')">' +
+      '<span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">&#128230; Дополнения: <b style="color:' + (cnt ? 'var(--txt)' : 'var(--hint)') + ';font-weight:' + (cnt ? '600' : '400') + ';">' + esc(valTxt) + '</b></span>' +
+      '<span style="opacity:0.65;flex-shrink:0;">&#9662;</span>' +
+    '</div>';
   }
 
   function getCheckGame(boxId) {
@@ -5861,14 +5921,7 @@
 
     var topHintId = boxId === 'em-players' ? 'em-top-hint' : 'match-top-hint';
     var topHint = document.getElementById(topHintId);
-    if (topHint) {
-      var hasManyModes = availModes.length > 1;
-      var hasExps = getGameExpansions(g).length > 0;
-      if (hasManyModes && hasExps) topHint.textContent = 'Выберите настольную игру, режим и дополнения';
-      else if (hasManyModes) topHint.textContent = 'Выберите настольную игру и режим';
-      else if (hasExps) topHint.textContent = 'Выберите настольную игру и дополнения';
-      else topHint.textContent = 'Выберите настольную игру';
-    }
+    if (topHint) topHint.textContent = 'Настольная игра';
 
     var list = presetParts ? players.filter(function(p) { return !p.is_archived || presetParts.some(function(x) { return x.player_id === p.id; }); }) : activePlayers();
     if (!list.length) { box.innerHTML = '<p class="hint">Добавьте игроков во вкладке «Клуб»</p>'; return; }
@@ -6532,8 +6585,10 @@
     var isPoints = g && g.win_type === 'points';
     var specCond = (g && g.special_cond) ? esc(g.special_cond) : '';
     var winList = sel.filter(function(s) { return s.is_winner; }).map(function(s) { return players.find(function(x) { return x.id === s.player_id; }); }).filter(Boolean);
-    var gTitle = g ? (esc(gameIcon(g)) + ' ' + esc(g.name)) : '';
-    var modeName = esc(MODE_NAMES[mType] || MODE_NAMES.ffa);
+    var gNameClean = g ? esc(g.name) : '';
+    var gIconStart = g ? esc(gameIcon(g)) : '🧩';
+    var modeTitleClean = esc(MODE_TEXT_SHORT[mType] || MODE_TEXT_SHORT.ffa);
+    var modeIconStart = esc(MODE_ICONS_ONLY[mType] || '🗡️');
     var orderedExps = Array.isArray(expsVal) ? expsVal.slice() : [];
     if (g && Array.isArray(g.expansions) && g.expansions.length) {
       orderedExps.sort(function(a, b) {
@@ -6546,7 +6601,7 @@
       ? (orderedExps.map(function(ex) { return '└ ' + esc(ex); }).join('\n') + '\n')
       : '';
     var scenLine = scenVal ? ('🗺️ ' + esc(getGameScenarioLabel(g)) + ': <b>' + esc(scenVal) + '</b>\n') : '';
-    var txt = '<b>🎲 Новая партия!</b>\n\nИгра: <b>' + gTitle + '</b>\n' + expsLine + scenLine + 'Режим: <b>' + modeName + '</b>\n';
+    var txt = '<b>🎲 Новая партия!</b>\n\n' + gIconStart + ' Игра: <b>' + gNameClean + '</b>\n' + expsLine + scenLine + modeIconStart + ' Режим: <b>' + modeTitleClean + '</b>\n';
 
     if (mType === 'coop') {
       var isCoopWin = sel.some(function(s) { return s.is_winner; });
@@ -7647,13 +7702,11 @@
     if (dtObj.getFullYear() !== curYear) dOpts.year = 'numeric';
     var d = dtObj.toLocaleDateString('ru-RU', dOpts);
     var metaParts = [esc(MODE_TEXT_SHORT[mType] || MODE_TEXT_SHORT.ffa)];
-    if (mType !== 'coop') metaParts.push((g && g.win_type === 'points') ? 'Очки' : 'Победа');
-    if (g) metaParts.push(esc(DIFF_TEXT_ONLY[g.difficulty || 'medium'] || DIFF_TEXT_ONLY.medium));
+    if (m.scenario) metaParts.push(esc(getGameScenarioLabel(g)));
     if (mp.some(function(x) { return Boolean(x.character); })) metaParts.push('Персонажи');
     if (mp.some(function(x) { return Boolean(x.is_special); })) metaParts.push('Спец-условие');
     var mExps = Array.isArray(m.expansions) ? m.expansions : [];
-    if (mExps.length > 0) metaParts.push(mExps.length + ' доп.');
-    if (m.scenario) metaParts.push('🗺️ ' + esc(m.scenario));
+    if (mExps.length > 0) metaParts.push(esc(pluralExps(mExps.length)));
     var modeLine = '<div class="hint" style="margin-top:2px;">' + metaParts.join(' &bull; ') + '</div>';
     var lines = [];
     if (mType === 'coop') {
@@ -8077,13 +8130,17 @@
 
     document.getElementById('vm-game').textContent = (g ? gameLabel(g) : '🧩 Партия');
     var dStr = new Date(m.played_at).toLocaleString('ru-RU', { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' });
-    var subParts = [esc(MODE_NAMES[mType] || MODE_NAMES.ffa)];
+    var vmPills = [];
+    if (g) vmPills.push(esc(DIFF_LABELS[g.difficulty || 'medium'] || DIFF_LABELS.medium));
+    vmPills.push(esc(MODE_NAMES[mType] || MODE_NAMES.ffa));
     if (mType !== 'coop') {
-      subParts.push((g && g.win_type === 'points') ? '&#128290; Очки' : '&#127937; Победа');
+      vmPills.push((g && g.win_type === 'points') ? '&#128290; Очки' : '&#127937; Победа');
     }
-    if (g) subParts.push(esc(DIFF_LABELS[g.difficulty || 'medium'] || DIFF_LABELS.medium));
-    if (mp.some(function(x) { return Boolean(x.character); })) subParts.push('&#127917; Персонажи');
-    if (mp.some(function(x) { return Boolean(x.is_special); })) subParts.push('&#9889; Спец-условие');
+    if (m.scenario) {
+      vmPills.push(esc(getGameScenarioLabel(g)) + ': ' + esc(m.scenario));
+    }
+    if (mp.some(function(x) { return Boolean(x.character); })) vmPills.push('&#127917; Персонажи');
+    if (mp.some(function(x) { return Boolean(x.is_special); })) vmPills.push('&#9889; Спец-условие');
     var vmExps = Array.isArray(m.expansions) ? m.expansions.slice() : [];
     if (g && Array.isArray(g.expansions) && g.expansions.length) {
       vmExps.sort(function(a, b) {
@@ -8092,9 +8149,13 @@
         return (ia === -1 ? 999 : ia) - (ib === -1 ? 999 : ib);
       });
     }
-    var vmExpHtml = vmExps.length ? ('<div style="margin-top:3px;">&#128230; Дополнения: <b>' + vmExps.map(esc).join(', ') + '</b></div>') : '';
-    var vmScenHtml = m.scenario ? ('<div style="margin-top:3px;">&#128506;&#65039; ' + esc(getGameScenarioLabel(g)) + ': <b>' + esc(m.scenario) + '</b></div>') : '';
-    document.getElementById('vm-date').innerHTML = '<div>' + esc(dStr) + '</div><div style="margin-top:3px;">' + subParts.join(' &bull; ') + '</div>' + vmExpHtml + vmScenHtml;
+    vmExps.forEach(function(ex) {
+      vmPills.push('&#128230; ' + esc(ex));
+    });
+    var pillsWrap = '<div style="margin-top:8px;">' +
+      vmPills.map(function(t) { return '<span class="vg-pill">' + t + '</span>'; }).join('') +
+    '</div>';
+    document.getElementById('vm-date').innerHTML = '<div>' + esc(dStr) + '</div>' + pillsWrap;
 
     var pBox = document.getElementById('vm-players');
     if (mType === 'coop') {
@@ -9060,6 +9121,8 @@
     if (topM.id === 'custom-select-modal') { closeCustomSelect(); return true; }
     if (topM.id === 'filter-modal') { closeFilterModal(); return true; }
     if (topM.id === 'char-pick-modal') { closeCharPicker(); return true; }
+    if (topM.id === 'exp-pick-modal') { closeExpPicker(); return true; }
+    if (topM.id === 'scen-pick-modal') { closeScenPicker(); return true; }
     if (topM.id === 'scen-pick-modal') { closeScenPicker(); return true; }
     if (topM.id === 'first-modal') { closeFirstModal(); return true; }
     if (topM.id === 'wheel-modal') { closeWheelModal(); return true; }

@@ -864,22 +864,17 @@
 
   <div id="view-game-modal" class="modal" onclick="if(event.target===this)this.classList.remove('open')">
     <div class="modal-box">
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
         <h3 id="vg-title" style="margin:0;"></h3>
         <button type="button" class="small" onclick="document.getElementById('view-game-modal').classList.remove('open')">X</button>
       </div>
-      <div id="vg-sub" class="hint" style="margin-bottom:10px;"></div>
-      <div id="vg-body"></div>
-    </div>
-  </div>
-
-  <div id="game-stats-modal" class="modal" onclick="if(event.target===this)this.classList.remove('open')">
-    <div class="modal-box">
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
-        <h3 id="gs-title" style="margin:0;"></h3>
-        <button type="button" class="small" onclick="document.getElementById('game-stats-modal').classList.remove('open')">X</button>
+      <div id="vg-summary"></div>
+      <div id="vg-tabs" class="modal-tabs" style="display:none;margin-top:10px;">
+        <div class="modal-tab active" id="vg-tab-overview" onclick="switchViewGameTab('overview')">Обзор</div>
+        <div class="modal-tab" id="vg-tab-stats" onclick="switchViewGameTab('stats')">Статистика</div>
       </div>
-      <div id="gs-body"></div>
+      <div id="vg-pane-overview"></div>
+      <div id="vg-pane-stats" style="display:none;"></div>
     </div>
   </div>
 
@@ -2663,12 +2658,6 @@
       var charTxt = g.has_characters ? ' &bull; Персонажи' : '';
       var exps = getGameExpansions(g);
       var expTxt = exps.length ? (' &bull; Допов: ' + exps.length) : '';
-      var hasPtsStat = g.win_type === 'points' && g.track_record !== false;
-      var hasCharStat = Boolean(g.has_characters);
-      var hasTeamStat = gModes.indexOf('teams') !== -1 && g.team_cfg && Array.isArray(g.team_cfg.names) && g.team_cfg.names.some(function(n) { return String(n || '').trim().length > 0; });
-      var footHtml = (hasCharStat || hasPtsStat || hasTeamStat)
-        ? ('<div class="game-card-foot" onclick="openGameStats(' + g.id + ')"><span>&#128202; Статистика и рейтинги</span><span>&rarr;</span></div>')
-        : '';
       var btns = staff ? ('<div style="display:flex;gap:6px;flex-shrink:0;" onclick="event.stopPropagation()"><button type="button" class="small" onclick="openGameWizard(' + g.id + ')">&#9999;&#65039;</button><button type="button" class="small" style="color:red;" onclick="deleteGame(' + g.id + ')">&#128465;</button></div>') : '';
       return '<div class="game-card">' +
         '<div class="game-card-top" onclick="openViewGame(' + g.id + ')">' +
@@ -2678,7 +2667,6 @@
           '</div>' +
           btns +
         '</div>' +
-        footHtml +
       '</div>';
     }).join('');
   }
@@ -2699,7 +2687,7 @@
     }
     gModes.forEach(function(m) { tagsArr.push(MODE_NAMES[m] || m); });
     if (g.has_characters) tagsArr.push('&#127917; Персонажи');
-    document.getElementById('vg-sub').innerHTML = '<div style="margin-top:6px;">' +
+    var vgTagsHtml = '<div style="margin-top:4px;margin-bottom:10px;">' +
       tagsArr.map(function(t) { return '<span class="vg-pill">' + t + '</span>'; }).join('') +
     '</div>';
 
@@ -2885,17 +2873,59 @@
       ? '<div class="ee-meta-banner">🌀 Уровень мета-игры: подождите... мы что, прямо сейчас играем в самих себя?</div>'
       : '';
 
-    document.getElementById('vg-body').innerHTML = metaBannerHtml + gridHtml + extraBoxes.join('');
+    document.getElementById('vg-summary').innerHTML = metaBannerHtml + vgTagsHtml + gridHtml;
+
+    if (extraBoxes.length) {
+      extraBoxes[extraBoxes.length - 1] = extraBoxes[extraBoxes.length - 1].replace('class="vg-box"', 'class="vg-box" style="margin-bottom:0;"');
+    }
+    var overviewHtml = extraBoxes.join('');
+    var statsHtml = buildGameStatsHtml(g, gm);
+    var hasOverview = overviewHtml.length > 0;
+    var hasStats = statsHtml.length > 0;
+
+    var tabsBar = document.getElementById('vg-tabs');
+    var ovPane = document.getElementById('vg-pane-overview');
+    var stPane = document.getElementById('vg-pane-stats');
+    ovPane.innerHTML = overviewHtml;
+    stPane.innerHTML = statsHtml;
+
+    if (hasOverview && hasStats) {
+      tabsBar.style.display = 'flex';
+      ovPane.style.marginTop = '0';
+      stPane.style.marginTop = '0';
+      switchViewGameTab('overview');
+    } else if (hasOverview) {
+      tabsBar.style.display = 'none';
+      ovPane.style.marginTop = '10px';
+      switchViewGameTab('overview');
+    } else if (hasStats) {
+      tabsBar.style.display = 'none';
+      stPane.style.marginTop = '10px';
+      switchViewGameTab('stats');
+    } else {
+      tabsBar.style.display = 'none';
+      ovPane.style.display = 'none';
+      stPane.style.display = 'none';
+    }
+
     document.getElementById('view-game-modal').classList.add('open');
+  }
+
+  function switchViewGameTab(tab) {
+    var ovPane = document.getElementById('vg-pane-overview');
+    var stPane = document.getElementById('vg-pane-stats');
+    var bOv = document.getElementById('vg-tab-overview');
+    var bSt = document.getElementById('vg-tab-stats');
+    if (ovPane) ovPane.style.display = tab === 'overview' ? 'block' : 'none';
+    if (stPane) stPane.style.display = tab === 'stats' ? 'block' : 'none';
+    if (bOv) bOv.classList.toggle('active', tab === 'overview');
+    if (bSt) bSt.classList.toggle('active', tab === 'stats');
   }
 
   var gsCharExpanded = {};
 
-  function openGameStats(gid) {
-    var g = games.find(function(x) { return x.id === gid; });
-    if (!g) return;
-    var gm = matches.filter(function(m) { return m.game_id === gid; });
-    document.getElementById('gs-title').textContent = gameLabel(g);
+  function buildGameStatsHtml(g, gm) {
+    var gid = g.id;
     var blocks = [];
 
     if (g.win_type === 'points' && g.track_record !== false) {
@@ -3040,8 +3070,15 @@
     }
 
     if (blocks.length) blocks[blocks.length - 1] = blocks[blocks.length - 1].replace('class="vg-box"', 'class="vg-box" style="margin-bottom:0;"');
-    document.getElementById('gs-body').innerHTML = blocks.join('');
-    document.getElementById('game-stats-modal').classList.add('open');
+    return blocks.join('');
+  }
+
+  function openGameStats(gid) {
+    var g = games.find(function(x) { return x.id === gid; });
+    if (!g) return;
+    var gm = matches.filter(function(m) { return m.game_id === gid; });
+    var stPane = document.getElementById('vg-pane-stats');
+    if (stPane) stPane.innerHTML = buildGameStatsHtml(g, gm);
   }
 
   var gwState = {
@@ -8793,7 +8830,7 @@
       sync();
     });
 
-    var DEFAULT_H3_ICONS = { 'edit-modal': '✏️', 'calc-modal': '🧮', 'view-game-modal': '🧩', 'game-stats-modal': '📊', 'view-match-modal': '🧩' };
+    var DEFAULT_H3_ICONS = { 'edit-modal': '✏️', 'calc-modal': '🧮', 'view-game-modal': '🧩', 'view-match-modal': '🧩' };
     document.querySelectorAll('.modal-box h3').forEach(function(h3) {
       if (h3.dataset.badged) return;
       h3.dataset.badged = '1';

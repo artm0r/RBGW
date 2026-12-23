@@ -207,11 +207,6 @@
     .err { background: #fee2e2; color: #991b1b; padding: 10px; border-radius: 10px; font-size: 13px; margin-bottom: 10px; display: none; }
     .tab-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; min-height: 36px; margin-bottom: 12px; }
     .filter-btn.active { border-color: var(--btn); color: var(--btn); font-weight: 600; }
-    .filter-drawer { display: none; background: var(--sec); border-radius: 14px; padding: 12px 12px 0; margin-bottom: 10px; }
-    .filter-drawer.open { display: block; }
-    .drawer-handle { height: 28px; display: flex; align-items: center; justify-content: center; cursor: pointer; margin: 2px -12px 0; border-radius: 0 0 14px 14px; touch-action: pan-x; }
-    .drawer-handle::after { content: ''; width: 42px; height: 4px; border-radius: 2px; background: var(--hint); opacity: 0.45; }
-    .drawer-handle:active { background: rgba(128,128,128,0.1); }
     .pts-cfg-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 8px; }
     .pts-cfg-item { background: var(--bg); border: 1px solid var(--brd); border-radius: 10px; padding: 8px 6px; text-align: center; }
     .pts-cfg-item input { width: 100%; border: none; background: transparent; color: var(--txt); font-size: 16px; font-weight: 800; text-align: center; margin-top: 3px; outline: none; }
@@ -2334,7 +2329,6 @@
   async function saveRoomPassword() {
     if (!isStaff()) return;
     var val = document.getElementById('room-guest-pass').value.trim();
-    var st = document.getElementById('room-pass-status');
     try {
       var rows = await api('room_settings?chat_id=eq.' + encodeURIComponent(chatId));
       if (rows.length) {
@@ -2629,7 +2623,6 @@
       var statusLabel = cnt === 0
         ? '(ждёт первой партии)'
         : ('(' + pluralGames(cnt) + (weekCnt >= 7 ? ' • хит недели 🔥' : '') + ')');
-      var dl = DIFF_TEXT_ONLY[g.difficulty || 'medium'] || DIFF_TEXT_ONLY.medium;
       var dl = DIFF_TEXT_ONLY[g.difficulty || 'medium'] || DIFF_TEXT_ONLY.medium;
       var gModes = getGameModes(g);
       var onlyCoop = gModes.length === 1 && gModes[0] === 'coop';
@@ -5196,6 +5189,7 @@
   }
 
   function recalcPlacesPreview(boxId) {
+    updateCheckToggleBtn(boxId);
     var box = document.getElementById(boxId);
     if (!box) return;
     var st = checkState[boxId];
@@ -5274,7 +5268,6 @@
       if (tag) tag.textContent = placeMedal(x.place);
       x.row.classList.toggle('win-row', Boolean(x.isWinner));
     });
-    updateCheckToggleBtn(boxId);
   }
 
   function collectParticipants(boxId, gameObj) {
@@ -5424,6 +5417,7 @@
       }
     });
     recalcPlacesPreview(boxId);
+    updateCheckToggleBtn(boxId);
   }
 
   function onMatchGameChange() {
@@ -6442,15 +6436,26 @@
     return mExps.indexOf(ef) !== -1;
   }
 
+  function isGameAllowedInBoardMode(g, bMode) {
+    var modes = getGameModes(g);
+    if (bMode === 'teams') return modes.indexOf('teams') !== -1;
+    if (bMode === 'coop') return modes.indexOf('coop') !== -1;
+    return modes.indexOf('ffa') !== -1 || modes.indexOf('teams') !== -1;
+  }
+
   function fillFilterGames(scope) {
     var diffEl = document.getElementById(scope === 'board' ? 'filter-diff' : 'hist-diff');
     var gameEl = document.getElementById(scope === 'board' ? 'filter-game' : 'hist-game');
     var diff = diffEl ? diffEl.value : 'all';
     var prev = gameEl.value;
     gameEl.innerHTML = '<option value="all">Все настольные игры</option>';
-    games.filter(function(g) { return diff === 'all' || (g.difficulty || 'medium') === diff; })
-      .forEach(function(g) { gameEl.add(new Option(gameLabel(g), g.id)); });
+    games.filter(function(g) {
+      if (diff !== 'all' && (g.difficulty || 'medium') !== diff) return false;
+      if (scope === 'board' && !isGameAllowedInBoardMode(g, boardMode)) return false;
+      return true;
+    }).forEach(function(g) { gameEl.add(new Option(gameLabel(g), g.id)); });
     if ([].slice.call(gameEl.options).some(function(o) { return o.value === prev; })) gameEl.value = prev;
+    else gameEl.value = 'all';
     fillFilterExpansions(scope);
   }
 
@@ -6508,6 +6513,7 @@
     if (bCoop) bCoop.classList.toggle('active', mode === 'coop');
     if (sortBar) sortBar.style.display = mode === 'rating' ? 'flex' : 'none';
     if (modeSel) modeSel.style.display = mode === 'rating' ? 'block' : 'none';
+    fillFilterGames('board');
     renderBoard();
   }
 
@@ -7169,6 +7175,8 @@
       if (b) b.classList.toggle('active', mode === k);
       if (w) w.style.display = mode === k ? 'block' : 'none';
     });
+    var hFilterBtn = document.getElementById('hist-filter-btn');
+    if (hFilterBtn) hFilterBtn.style.display = mode === 'list' ? 'inline-block' : 'none';
     if (mode === 'cal') calAutoPositioned = false;
     if (mode === 'hall') { hallSelectedPid = null; hallGameExpanded = {}; }
     renderHist();
@@ -7265,34 +7273,36 @@
 
   function renderHist(keepPage) {
     if (!keepPage) histPage = 1;
+    var staff = isStaff();
+    var hFilterBtn = document.getElementById('hist-filter-btn');
+    if (hFilterBtn) hFilterBtn.style.display = histMode === 'list' ? 'inline-block' : 'none';
+
+    if (histMode === 'cal') {
+      renderHistCalendar(matches, staff);
+      return;
+    }
+    if (histMode === 'hall') {
+      renderHistHall(matches);
+      return;
+    }
+
     var df = document.getElementById('hist-diff').value, gf = document.getElementById('hist-game').value;
     var ef = document.getElementById('hist-exp') ? document.getElementById('hist-exp').value : 'all';
     var mf = document.getElementById('hist-mode').value;
     var dFrom = document.getElementById('hist-from').value, dTo = document.getElementById('hist-to').value;
-    var selArr = histMode === 'hall' ? [] : Array.from(selectedHistPlayers), staff = isStaff();
-    var useDates = histMode !== 'cal';
-    updateFilterBtn('hist', (df !== 'all' ? 1 : 0) + (gf !== 'all' ? 1 : 0) + (ef !== 'all' ? 1 : 0) + (mf !== 'all' ? 1 : 0) + (selArr.length ? 1 : 0) + ((useDates && (dFrom || dTo)) ? 1 : 0));
+    var selArr = Array.from(selectedHistPlayers);
+    updateFilterBtn('hist', (df !== 'all' ? 1 : 0) + (gf !== 'all' ? 1 : 0) + (ef !== 'all' ? 1 : 0) + (mf !== 'all' ? 1 : 0) + (selArr.length ? 1 : 0) + ((dFrom || dTo) ? 1 : 0));
     var fm = matches.filter(function(m) {
       if (!matchDiffFilter(m.game_id, df)) return false;
       if (gf !== 'all' && String(m.game_id) !== gf) return false;
       if (!matchExpFilter(m, ef)) return false;
       if (mf !== 'all' && (m.game_mode || 'ffa') !== mf) return false;
       if (!matchPlayersFilter(m.id, selArr, compMode.hist)) return false;
-      if (useDates) {
-        var mDay = new Date(new Date(m.played_at).getTime() + 3 * 3600000).toISOString().slice(0, 10);
-        if (dFrom && mDay < dFrom) return false;
-        if (dTo && mDay > dTo) return false;
-      }
+      var mDay = new Date(new Date(m.played_at).getTime() + 3 * 3600000).toISOString().slice(0, 10);
+      if (dFrom && mDay < dFrom) return false;
+      if (dTo && mDay > dTo) return false;
       return true;
     });
-    if (histMode === 'cal') {
-      renderHistCalendar(fm, staff);
-      return;
-    }
-    if (histMode === 'hall') {
-      renderHistHall(fm);
-      return;
-    }
     var cntBar = document.getElementById('hist-count-bar');
     if (cntBar) {
       var hCnt = fm.length, h10 = hCnt % 10, h100 = hCnt % 100;

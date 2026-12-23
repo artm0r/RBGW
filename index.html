@@ -3271,7 +3271,7 @@
       var recToggleHtml = gwState.winType === 'points'
         ? ('<div style="margin-top:10px;padding-top:10px;border-top:1px solid var(--brd);">' +
             '<div class="wiz-opt' + (gwState.lowWins ? ' sel' : '') + '" style="margin-bottom:8px;" onclick="gwState.lowWins=!gwState.lowWins;renderGameWizard()">' +
-              '<div><div class="wiz-opt-title">' + (gwState.lowWins ? '🔄 Обратный подсчёт: Включён' : '🔄 Обратный подсчёт очков') + '</div>' +
+              '<div><div class="wiz-opt-title">' + (gwState.lowWins ? '🔄 Обратный подсчёт: Включён' : '🔄 Обратный подсчёт') + '</div>' +
               '<div class="wiz-opt-desc">' + (gwState.lowWins ? 'Побеждает тот, у кого меньше всего очков' : 'По умолчанию побеждает наибольший счёт') + '</div></div>' +
             '</div>' +
             '<div class="wiz-opt' + (gwState.trackRecord ? ' sel' : '') + '" style="margin-bottom:8px;" onclick="gwState.trackRecord=!gwState.trackRecord;renderGameWizard()">' +

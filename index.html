@@ -3051,7 +3051,7 @@
     teamNames: ['', '', '', ''],
     winType: 'win_loss',
     lowWins: false,
-    trackRecord: true,
+    trackRecord: false,
     hasSpec: false,
     specCond: '',
     expansions: [],
@@ -3123,7 +3123,7 @@
         teamNames: ['', '', '', ''],
         winType: 'win_loss',
         lowWins: false,
-        trackRecord: true,
+        trackRecord: false,
         hasSpec: false,
         specCond: '',
         expansions: [],
@@ -3272,11 +3272,11 @@
         ? ('<div style="margin-top:10px;padding-top:10px;border-top:1px solid var(--brd);">' +
             '<div class="wiz-opt' + (gwState.lowWins ? ' sel' : '') + '" style="margin-bottom:8px;" onclick="gwState.lowWins=!gwState.lowWins;renderGameWizard()">' +
               '<div><div class="wiz-opt-title">' + (gwState.lowWins ? '🔄 Обратный подсчёт: Включён' : '🔄 Обратный подсчёт очков') + '</div>' +
-              '<div class="wiz-opt-desc">' + (gwState.lowWins ? 'Побеждает тот, у кого МЕНЬШЕ всего очков (Корова 006 и др.)' : 'По умолчанию побеждает наибольший счёт') + '</div></div>' +
+              '<div class="wiz-opt-desc">' + (gwState.lowWins ? 'Побеждает тот, у кого меньше всего очков' : 'По умолчанию побеждает наибольший счёт') + '</div></div>' +
             '</div>' +
             '<div class="wiz-opt' + (gwState.trackRecord ? ' sel' : '') + '" style="margin-bottom:8px;" onclick="gwState.trackRecord=!gwState.trackRecord;renderGameWizard()">' +
-              '<div><div class="wiz-opt-title">' + (gwState.trackRecord ? '🏆 Рекорд очков: Включён' : '🏆 Рекорд очков: Отключён') + '</div>' +
-              '<div class="wiz-opt-desc">' + (gwState.trackRecord ? 'Лучший счёт отображается в паспорте игры' : 'Для игр до лимита очков (например, до 5 или 10)') + '</div></div>' +
+              '<div><div class="wiz-opt-title">' + (gwState.trackRecord ? '🏆 Рекорд очков: Включён' : '🏆 Рекорд очков') + '</div>' +
+              '<div class="wiz-opt-desc">' + (gwState.trackRecord ? 'Лучший счёт партии отображается в паспорте игры' : 'Не отображать лучший счёт в паспорте (для игр до лимита очков)') + '</div></div>' +
             '</div>' +
             '<div class="wiz-opt' + (gwState.hasCrush ? ' sel' : '') + '" style="margin-bottom:' + (gwState.hasCrush ? '8px' : '0') + ';" onclick="gwState.hasCrush=!gwState.hasCrush;renderGameWizard()">' +
               '<div><div class="wiz-opt-title">' + (gwState.hasCrush ? '💥 Разгромная победа: Включена' : '💥 Разгромная победа') + '</div>' +
@@ -3295,7 +3295,7 @@
           return '<div class="wiz-opt' + (gwState.winType === o.k ? ' sel' : '') + '" onclick="gwState.winType=\'' + o.k + '\';renderGameWizard()">' +
             '<div><div class="wiz-opt-title">' + o.t + '</div><div class="wiz-opt-desc">' + o.d + '</div></div></div>';
         }).join('') + recToggleHtml;
-      tip.innerHTML = '&#128161; Для игр на очки можно отключить рекорд (если игра до лимита) и задать порог отрыва для «💥 Разгромной победы».';
+      tip.innerHTML = '&#128161; Для игр на очки можно включить обратный подсчёт (победа по наименьшему счёту), отображение рекорда в паспорте игры и порог отрыва для «💥 Разгромной победы».';
     } else if (curKey === 'spec') {
       body.innerHTML = '<div style="font-weight:700;font-size:15px;margin-bottom:8px;">Особое условие победы</div>' +
         '<div class="wiz-opt' + (gwState.hasSpec ? ' sel' : '') + '" onclick="gwState.hasSpec=!gwState.hasSpec;renderGameWizard()">' +
@@ -5416,7 +5416,7 @@
         var worse2 = lowW2 ? (normList[j].score > normList[j - 1].score) : (normList[j].score < normList[j - 1].score);
         if (j > 0 && worse2) curPlace++;
         normList[j].place = curPlace;
-        normList[j].isWinner = (curPlace === 1);
+        normList[j].is_winner = (curPlace === 1);
       }
       res.sort(function(a, b) { return a.place - b.place || (lowW2 ? (a.score - b.score) : (b.score - a.score)); });
     }

@@ -3064,11 +3064,11 @@
           var barCol = f.wr >= 51 ? '#22c55e' : (f.wr <= 49 ? '#ef4444' : 'var(--hint)');
           var pArr = Object.keys(f.pilots).map(function(pk) { return f.pilots[pk]; }).sort(function(a, b) { return b.w - a.w || b.p - a.p; });
           var expKey = 'f_' + gid + '_' + f.name, isOpen = Boolean(gsCharExpanded[expKey]);
-          var pilotsDetail = isOpen ? ('<div class="coop-acc-box" style="margin-top:6px;padding-top:6px;">' + pArr.map(function(pr) {
+          var pilotsDetail = isOpen ? ('<div style="margin:6px 0 2px 12px;padding-left:10px;border-left:2px solid var(--brd);display:flex;flex-direction:column;gap:4px;">' + pArr.map(function(pr) {
             var pl = players.find(function(x) { return x.id === pr.pid; });
             var plNm = pl ? esc((pl.avatar || '🎲') + ' ' + pl.name) : 'Игрок';
             var prWr = pr.p ? Math.round((pr.w / pr.p) * 100) : 0;
-            return '<div class="coop-p-top" style="font-size:12px;margin-bottom:3px;"><span>' + plNm + '</span><span><b>' + pr.w + ' из ' + pr.p + '</b> (' + prWr + '%)</span></div>';
+            return '<div class="coop-p-top" style="font-size:11.5px;margin-bottom:0;color:var(--hint);"><span>' + plNm + '</span><span><b style="color:var(--txt);">' + pr.w + ' из ' + pr.p + '</b> (' + prWr + '%)</span></div>';
           }).join('') + '</div>') : '';
           return '<div class="coop-p-item" style="margin-bottom:5px;padding:7px 9px;cursor:pointer;" onclick="gsCharExpanded[\'' + esc(expKey).replace(/'/g, "\\'") + '\']=!gsCharExpanded[\'' + esc(expKey).replace(/'/g, "\\'") + '\'];openGameStats(' + gid + ');">' +
             '<div class="coop-p-top"><span><b>' + placeMedal(idx + 1) + ' ' + esc(f.name) + '</b></span><span><b>' + f.w + ' из ' + f.p + '</b> &bull; <b style="color:' + barCol + ';">' + f.wr + '%</b> <span class="hint">' + (isOpen ? '&#9652;' : '&#9662;') + '</span></span></div>' +
@@ -3110,12 +3110,12 @@
           var expKey = gid + '_' + c.name, isOpen = Boolean(gsCharExpanded[expKey]);
           var pilotsDetail = '';
           if (isOpen) {
-            pilotsDetail = '<div class="coop-acc-box" style="margin-top:6px;padding-top:6px;">' + pArr.map(function(pr) {
+            pilotsDetail = '<div style="margin:6px 0 2px 12px;padding-left:10px;border-left:2px solid var(--brd);display:flex;flex-direction:column;gap:4px;">' + pArr.map(function(pr) {
               var pl = players.find(function(x) { return x.id === pr.pid; });
               var plNm = pl ? esc((pl.avatar || '🎲') + ' ' + pl.name) : 'Игрок';
               var prWr = pr.p ? Math.round((pr.w / pr.p) * 100) : 0;
               var scTxt = (isPtsGame && pr.maxSc > -Infinity) ? (' &bull; макс: ' + pr.maxSc) : '';
-              return '<div class="coop-p-top" style="font-size:12px;margin-bottom:3px;"><span>' + plNm + '</span><span><b>' + pr.w + ' из ' + pr.p + '</b> (' + prWr + '%)' + scTxt + '</span></div>';
+              return '<div class="coop-p-top" style="font-size:11.5px;margin-bottom:0;color:var(--hint);"><span>' + plNm + '</span><span><b style="color:var(--txt);">' + pr.w + ' из ' + pr.p + '</b> (' + prWr + '%)' + scTxt + '</span></div>';
             }).join('') + '</div>';
           }
           return '<div class="coop-p-item" style="margin-bottom:5px;padding:7px 9px;cursor:pointer;" onclick="gsCharExpanded[\'' + esc(expKey).replace(/'/g, "\\'") + '\']=!gsCharExpanded[\'' + esc(expKey).replace(/'/g, "\\'") + '\'];openGameStats(' + gid + ');">' +
@@ -3168,11 +3168,11 @@
           var barCol = sc.wr >= 51 ? '#22c55e' : (sc.wr <= 49 ? '#ef4444' : 'var(--hint)');
           var pArr = Object.keys(sc.pilots).map(function(pk) { return sc.pilots[pk]; }).sort(function(a, b) { return b.w - a.w || b.p - a.p; });
           var expKey = 'sc_' + gid + '_' + sc.name, isOpen = Boolean(gsCharExpanded[expKey]);
-          var pilotsDetail = isOpen ? ('<div class="coop-acc-box" style="margin-top:6px;padding-top:6px;">' + pArr.map(function(pr) {
+          var pilotsDetail = isOpen ? ('<div style="margin:6px 0 2px 12px;padding-left:10px;border-left:2px solid var(--brd);display:flex;flex-direction:column;gap:4px;">' + pArr.map(function(pr) {
             var pl = players.find(function(x) { return x.id === pr.pid; });
             var plNm = pl ? esc((pl.avatar || '🎲') + ' ' + pl.name) : 'Игрок';
             var prWr = pr.p ? Math.round((pr.w / pr.p) * 100) : 0;
-            return '<div class="coop-p-top" style="font-size:12px;margin-bottom:3px;"><span>' + plNm + '</span><span><b>' + pr.w + ' из ' + pr.p + '</b> (' + prWr + '%)</span></div>';
+            return '<div class="coop-p-top" style="font-size:11.5px;margin-bottom:0;color:var(--hint);"><span>' + plNm + '</span><span><b style="color:var(--txt);">' + pr.w + ' из ' + pr.p + '</b> (' + prWr + '%)</span></div>';
           }).join('') + '</div>') : '';
           var rightStat = isCoopOnlyGame
             ? ('<span><b>' + sc.w + ' из ' + sc.p + '</b> &bull; <b style="color:' + barCol + ';">' + sc.wr + '%</b> <span class="hint">' + (isOpen ? '&#9652;' : '&#9662;') + '</span></span>')
@@ -5467,15 +5467,16 @@
     var expBox = document.getElementById(boxId + '-exps');
     if (!expBox) return;
     var g = getCheckGame(boxId);
-    if (!g) {
-      expBox.innerHTML = '';
-      expBox.style.display = 'none';
-      return;
-    }
     var availExps = getGameExpansions(g);
     var st = checkState[boxId];
     if (!st.expansions) st.expansions = [];
     st.expansions = st.expansions.filter(function(x) { return availExps.indexOf(x) !== -1; });
+
+    if (!availExps.length) {
+      expBox.innerHTML = '';
+      expBox.style.display = 'none';
+      return;
+    }
 
     var cnt = st.expansions.length;
     var valTxt = cnt === 0 ? 'Без дополнений' : (cnt === 1 ? st.expansions[0] : ('Выбрано: ' + pluralExps(cnt)));
@@ -7467,8 +7468,10 @@
         });
         if (!list.length) return '';
         var lbl = getGameScenarioLabel(gObj);
+        var prepMap = { 'Сценарий': 'По сценариям', 'Босс': 'По боссам', 'Миссия': 'По миссиям', 'Карта': 'По картам' };
+        var headTxt = prepMap[lbl] || ('По: ' + lbl.toLowerCase());
         return '<div class="coop-acc-box">' +
-          '<div class="hint" style="font-weight:600;">&#128506;&#65039; По пункту «' + esc(lbl) + '»:</div>' +
+          '<div class="hint" style="font-weight:600;">&#128506;&#65039; ' + esc(headTxt) + ':</div>' +
           list.map(function(rec) {
             var sWr = rec.played ? Math.round((rec.wins / rec.played) * 100) : 0;
             var barCol = sWr >= 51 ? '#22c55e' : (sWr <= 49 ? '#ef4444' : 'var(--hint)');

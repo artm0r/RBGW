@@ -212,9 +212,15 @@
     .pts-cfg-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 8px; }
     .pts-cfg-item { background: var(--bg); border: 1px solid var(--brd); border-radius: 10px; padding: 8px 6px; text-align: center; }
     .pts-cfg-item input { width: 100%; border: none; background: transparent; color: var(--txt); font-size: 16px; font-weight: 800; text-align: center; margin-top: 3px; outline: none; }
-    .mng-title { font-size: 13.5px; font-weight: 700; margin-bottom: 8px; display: flex; align-items: center; justify-content: space-between; gap: 6px; }
-    .mng-box { background: var(--bg); border-radius: 10px; padding: 10px 12px; font-size: 13.5px; }
-    .mng-box.muted { color: var(--hint); font-size: 13px; }
+    .set-list { display: flex; flex-direction: column; gap: 6px; }
+    .set-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 12px; background: var(--bg); border-radius: 11px; min-height: 52px; transition: transform 0.1s ease, opacity 0.15s ease; }
+    .set-row.click { cursor: pointer; }
+    .set-row.click:active { transform: scale(0.99); opacity: 0.85; }
+    .set-row-l { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .set-row-ic { width: 32px; height: 32px; border-radius: 9px; background: var(--sec); display: inline-flex; align-items: center; justify-content: center; font-size: 16px; flex-shrink: 0; }
+    .set-row-t { font-weight: 600; font-size: 14px; line-height: 1.25; }
+    .set-row-s { font-size: 12px; color: var(--hint); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .set-row-r { color: var(--hint); font-size: 13px; font-weight: 600; flex-shrink: 0; }
     .filter-block { margin-bottom: 10px; }
     .coop-acc-box { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--brd); display: flex; flex-direction: column; gap: 6px; text-align: left; }
     .coop-p-item { background: var(--bg); border-radius: 9px; padding: 7px 10px; }
@@ -400,12 +406,7 @@
   <!-- Приветственный экран для привязки чата и первый таб записи партии -->
   <div id="err" class="err"></div>
   <div id="welcome-screen" style="display:none;max-width:440px;margin:0 auto;">
-    <div id="welcome-add-header" class="tab-head" style="display:none;">
-      <div class="head-title-wrap"><span class="head-badge">&#10133;</span><h2>Подключить чат</h2></div>
-      <button type="button" class="small" onclick="closeWelcomeScreenToRoom()">&larr; Назад</button>
-    </div>
-
-    <div id="welcome-first-hero" style="text-align:center;padding:16px 0 12px;">
+    <div style="text-align:center;padding:16px 0 12px;">
       <div style="font-size:44px;margin-bottom:6px;">&#127922;&#127942;</div>
       <h2 style="margin-bottom:4px;">RBGW — Трекер настолок</h2>
       <p class="hint">Чтобы вести общий рейтинг и получать отчёты о партиях, привяжите приложение к вашему групповому чату.</p>
@@ -671,70 +672,133 @@
       <div id="games-manage-list"></div>
     </div>
     <div id="club-sub-manage" style="display:none;">
+      <select id="my-rooms-sel" onchange="switchMyRoom(this.value)" style="display:none;"></select>
+      <select id="pin-game-sel" onchange="savePinnedGame()" style="display:none;"><option value="">Не закреплена</option></select>
+
       <div class="card">
-        <div class="mng-title"><span>&#127968; Комнаты и доступ</span></div>
-        <select id="my-rooms-sel" onchange="switchMyRoom(this.value)" style="margin-bottom:8px;"></select>
-        <div style="display:flex;gap:6px;">
-          <button type="button" class="small" style="flex:1;padding:9px;font-weight:600;color:var(--btn);" onclick="openAddNewRoomScreen()">+ Новый чат</button>
-          <button type="button" class="small" style="flex:1;padding:9px;font-weight:600;" onclick="copyRoomInviteLink()">&#128279; Ссылка</button>
-        </div>
-        <div id="manage-pass-card" style="display:none;margin-top:10px;padding-top:10px;border-top:1px solid var(--brd);">
-          <div class="hint" style="font-weight:600;margin-bottom:6px;">&#128273; Гостевой код</div>
-          <div class="inline" style="margin-bottom:4px;">
-            <input type="text" id="room-guest-pass" placeholder="Новый код...">
-            <button type="button" class="small" onclick="saveRoomPassword()">Сохранить</button>
+        <div class="set-list">
+          <div class="set-row click" onclick="openCustomSelect(document.getElementById('my-rooms-sel'))">
+            <div class="set-row-l">
+              <span class="set-row-ic">&#128172;</span>
+              <div style="min-width:0;">
+                <div class="set-row-t">Активный чат</div>
+                <div class="set-row-s" id="set-cur-room-sub">Загрузка...</div>
+              </div>
+            </div>
+            <span class="set-row-r">&rarr;</span>
           </div>
-          <div class="hint" id="room-pass-status">Если поле пустое — войти могут только участники группы.</div>
-        </div>
-      </div>
 
-      <div class="card">
-        <div class="mng-title"><span>&#128204; Настолка по умолчанию</span></div>
-        <div class="inline" id="pin-game-edit-box" style="margin-bottom:0;">
-          <select id="pin-game-sel" style="margin-bottom:0;"><option value="">Не закреплена</option></select>
-          <button type="button" class="small" onclick="savePinnedGame()">Сохранить</button>
-        </div>
-        <div id="pin-game-view-box" class="mng-box" style="display:none;font-weight:600;"></div>
-      </div>
-
-      <div class="card">
-        <div class="mng-title">
-          <span>&#128101; Составы клуба</span>
-          <button type="button" class="small" id="open-new-roster-btn" style="padding:4px 9px;font-weight:600;color:var(--btn);" onclick="openRosterEditModal(null)">+ Новый состав</button>
-        </div>
-        <div id="rosters-manage-list"></div>
-        <div class="hint" style="margin-top:8px;">&#128161; Закреплённые игра и состав открываются в таблице при входе в бота.</div>
-      </div>
-
-      <div class="card">
-        <div class="mng-title"><span>&#11088; Очки за победу по сложности</span></div>
-        <div id="rating-pts-edit-box" style="display:none;">
-          <div class="pts-cfg-grid">
-            <div class="pts-cfg-item"><div class="hint">&#128994; Лёгкая</div><input type="text" inputmode="numeric" id="cfg-pts-easy" value="1"></div>
-            <div class="pts-cfg-item"><div class="hint">&#128993; Средняя</div><input type="text" inputmode="numeric" id="cfg-pts-medium" value="2"></div>
-            <div class="pts-cfg-item"><div class="hint">&#128308; Тяжёлая</div><input type="text" inputmode="numeric" id="cfg-pts-hard" value="3"></div>
+          <div class="set-row click" onclick="openAddChatModal()">
+            <div class="set-row-l">
+              <span class="set-row-ic">&#10133;</span>
+              <div style="min-width:0;">
+                <div class="set-row-t">Подключить новый чат</div>
+                <div class="set-row-s">Привязать другую группу Telegram</div>
+              </div>
+            </div>
+            <span class="set-row-r">&rarr;</span>
           </div>
-          <button type="button" class="small" style="width:100%;padding:9px;font-weight:600;" onclick="saveRatingPoints()">Сохранить очки</button>
+
+          <div class="set-row click" onclick="copyRoomInviteLink()">
+            <div class="set-row-l">
+              <span class="set-row-ic">&#128279;</span>
+              <div style="min-width:0;">
+                <div class="set-row-t">Ссылка-приглашение</div>
+                <div class="set-row-s" id="set-invite-sub">Скопировать ссылку в эту комнату</div>
+              </div>
+            </div>
+            <span class="set-row-r">Копия</span>
+          </div>
+
+          <div class="set-row click" id="set-row-pass" style="display:none;" onclick="openPassModal()">
+            <div class="set-row-l">
+              <span class="set-row-ic">&#128273;</span>
+              <div style="min-width:0;">
+                <div class="set-row-t">Гостевой код</div>
+                <div class="set-row-s" id="set-pass-sub">Только участники группы</div>
+              </div>
+            </div>
+            <span class="set-row-r">&rarr;</span>
+          </div>
         </div>
-        <div id="rating-pts-view-box" style="display:none;"></div>
+      </div>
+
+      <div class="card">
+        <div class="set-list">
+          <div class="set-row" id="set-row-pingame">
+            <div class="set-row-l">
+              <span class="set-row-ic">&#128204;</span>
+              <div style="min-width:0;">
+                <div class="set-row-t">Настолка по умолчанию</div>
+                <div class="set-row-s" id="set-pingame-sub">Не закреплена</div>
+              </div>
+            </div>
+            <span class="set-row-r" id="set-pingame-arr" style="display:none;">&rarr;</span>
+          </div>
+
+          <div class="set-row click" onclick="openRostersModal()">
+            <div class="set-row-l">
+              <span class="set-row-ic">&#128101;</span>
+              <div style="min-width:0;">
+                <div class="set-row-t">Составы клуба</div>
+                <div class="set-row-s" id="set-rosters-sub">Нет составов</div>
+              </div>
+            </div>
+            <span class="set-row-r">&rarr;</span>
+          </div>
+
+          <div class="set-row" id="set-row-pts">
+            <div class="set-row-l">
+              <span class="set-row-ic">&#11088;</span>
+              <div style="min-width:0;">
+                <div class="set-row-t">Очки за сложность</div>
+                <div class="set-row-s" id="set-pts-sub">🟢 1 &bull; 🟡 2 &bull; 🔴 3</div>
+              </div>
+            </div>
+            <span class="set-row-r" id="set-pts-arr" style="display:none;">&rarr;</span>
+          </div>
+        </div>
       </div>
 
       <div class="card" id="manage-staff-players-card" style="display:none;">
-        <div class="mng-title"><span>&#128100; Игроки вручную и архив</span></div>
-        <div id="manage-add-player-card" style="display:none;">
-          <div class="inline" style="margin-bottom:0;">
-            <input type="text" id="new-player" placeholder="Имя нового друга...">
-            <button type="button" class="small" onclick="addPlayer()">+ Добавить</button>
+        <div class="set-list">
+          <div class="set-row click" id="set-row-addplayer" onclick="openAddPlayerModal()">
+            <div class="set-row-l">
+              <span class="set-row-ic">&#128100;</span>
+              <div style="min-width:0;">
+                <div class="set-row-t">Добавить игрока вручную</div>
+                <div class="set-row-s">Для друзей без аккаунта в чате</div>
+              </div>
+            </div>
+            <span class="set-row-r">&rarr;</span>
           </div>
-        </div>
-        <div id="manage-archive-card" style="display:none;margin-top:10px;padding-top:10px;border-top:1px solid var(--brd);">
-          <div class="hint" style="font-weight:600;margin-bottom:6px;">&#128452;&#65039; Архив игроков</div>
-          <div id="archived-players-list"></div>
+
+          <div class="set-row click" id="set-row-archive" style="display:none;" onclick="openArchiveModal()">
+            <div class="set-row-l">
+              <span class="set-row-ic">&#128452;&#65039;</span>
+              <div style="min-width:0;">
+                <div class="set-row-t">Архив игроков</div>
+                <div class="set-row-s" id="set-archive-sub">Пусто</div>
+              </div>
+            </div>
+            <span class="set-row-r">&rarr;</span>
+          </div>
         </div>
       </div>
 
       <div class="card" style="margin-bottom:0;">
-        <button type="button" class="small" style="width:100%;padding:9px;font-weight:600;" onclick="openTour()">&#127891; Повторить обучение</button>
+        <div class="set-list">
+          <div class="set-row click" onclick="openTour()">
+            <div class="set-row-l">
+              <span class="set-row-ic">&#127891;</span>
+              <div style="min-width:0;">
+                <div class="set-row-t">Обучение</div>
+                <div class="set-row-s">Краткий обзор функций клуба</div>
+              </div>
+            </div>
+            <span class="set-row-r">&rarr;</span>
+          </div>
+        </div>
         <div class="hint" style="text-align:center;margin-top:10px;padding-top:8px;border-top:1px solid var(--brd);line-height:1.5;">
           <span style="cursor:pointer;" onclick="onVersionTap()">Версия: <b>test249</b></span> &bull; Связь: <span style="color:var(--btn);font-weight:600;cursor:pointer;" onclick="openAuthorTg()">@kfeige</span>
         </div>
@@ -1069,6 +1133,89 @@
         <button type="button" class="small" style="flex:1;padding:10px;font-weight:600;" onclick="shuffleGamePickCards()">&#128260; Перетасовать</button>
         <button type="button" class="primary" id="gp-to-match-btn" style="display:none;flex:1.5;padding:10px;font-size:14.5px;" onclick="transferPickedGameToMatch()">&#9997;&#65039; В партию</button>
       </div>
+    </div>
+  </div>
+
+  <div id="add-chat-modal" class="modal" style="z-index:240;" onclick="if(event.target===this)this.classList.remove('open')">
+    <div class="modal-box" style="max-width:400px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+        <h3 style="margin:0;">&#10133; Подключить чат</h3>
+        <button type="button" class="small" onclick="document.getElementById('add-chat-modal').classList.remove('open')">X</button>
+      </div>
+      <div class="card" style="padding:10px;">
+        <div class="hint" style="line-height:1.4;">1. Добавьте <b>@rabogawibot</b> в нужную группу Telegram.<br>2. Отправьте туда любое сообщение, чтобы бот увидел чат.</div>
+      </div>
+      <button type="button" class="primary" style="margin-bottom:8px;padding:11px;font-size:15px;" onclick="detectGroupChatModal()">&#128269; Найти мой чат автоматически</button>
+      <div id="m-detect-status" class="hint" style="margin-bottom:6px;"></div>
+      <div id="m-detected-chats-list" style="margin-bottom:6px;"></div>
+      <input type="text" id="m-manual-chat-id" placeholder="Или вставьте ID чата (-100...)" oninput="buildModalInviteLink(this.value)" style="margin-bottom:8px;">
+      <div id="m-invite-result" class="card" style="display:none;border:1px solid var(--btn);margin-bottom:0;">
+        <input type="text" id="m-generated-link" readonly style="font-size:12.5px;font-weight:600;margin-bottom:8px;">
+        <button type="button" class="primary" id="m-send-invite-btn" style="padding:10px;font-size:14px;margin-bottom:8px;" onclick="sendModalInviteToChat()">&#128232; Отправить ссылку в чат</button>
+        <div style="display:flex;gap:8px;">
+          <button type="button" class="small" style="flex:1;padding:8px;" onclick="copyModalInviteLink()">&#128203; Скопировать</button>
+          <button type="button" class="small" style="flex:1;padding:8px;" onclick="openModalDetectedRoom()">&#128682; Открыть</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="pass-modal" class="modal" style="z-index:240;" onclick="if(event.target===this)this.classList.remove('open')">
+    <div class="modal-box" style="max-width:380px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+        <h3 style="margin:0;">&#128273; Гостевой код</h3>
+        <button type="button" class="small" onclick="document.getElementById('pass-modal').classList.remove('open')">X</button>
+      </div>
+      <div class="hint" style="margin-bottom:8px;">Позволяет входить в комнату друзьям, которых нет в группе Telegram. Оставьте пустым, чтобы закрыть гостевой вход.</div>
+      <input type="text" id="room-guest-pass" placeholder="Введите код..." style="margin-bottom:10px;">
+      <button type="button" class="primary" onclick="saveRoomPassword()">Сохранить</button>
+    </div>
+  </div>
+
+  <div id="rosters-list-modal" class="modal" style="z-index:240;" onclick="if(event.target===this)this.classList.remove('open')">
+    <div class="modal-box" style="max-width:400px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+        <h3 style="margin:0;">&#128101; Составы клуба</h3>
+        <button type="button" class="small" onclick="document.getElementById('rosters-list-modal').classList.remove('open')">X</button>
+      </div>
+      <button type="button" class="primary" id="open-new-roster-btn" style="padding:10px;font-size:14.5px;margin-bottom:10px;" onclick="openRosterEditModal(null)">+ Новый состав</button>
+      <div id="rosters-manage-list"></div>
+    </div>
+  </div>
+
+  <div id="pts-cfg-modal" class="modal" style="z-index:240;" onclick="if(event.target===this)this.classList.remove('open')">
+    <div class="modal-box" style="max-width:380px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+        <h3 style="margin:0;">&#11088; Очки за победу</h3>
+        <button type="button" class="small" onclick="document.getElementById('pts-cfg-modal').classList.remove('open')">X</button>
+      </div>
+      <div class="pts-cfg-grid" style="margin-bottom:12px;">
+        <div class="pts-cfg-item"><div class="hint">&#128994; Лёгкая</div><input type="text" inputmode="numeric" id="cfg-pts-easy" value="1"></div>
+        <div class="pts-cfg-item"><div class="hint">&#128993; Средняя</div><input type="text" inputmode="numeric" id="cfg-pts-medium" value="2"></div>
+        <div class="pts-cfg-item"><div class="hint">&#128308; Тяжёлая</div><input type="text" inputmode="numeric" id="cfg-pts-hard" value="3"></div>
+      </div>
+      <button type="button" class="primary" onclick="saveRatingPoints()">Сохранить очки</button>
+    </div>
+  </div>
+
+  <div id="add-player-modal" class="modal" style="z-index:240;" onclick="if(event.target===this)this.classList.remove('open')">
+    <div class="modal-box" style="max-width:380px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+        <h3 style="margin:0;">&#128100; Новый игрок</h3>
+        <button type="button" class="small" onclick="document.getElementById('add-player-modal').classList.remove('open')">X</button>
+      </div>
+      <input type="text" id="new-player" placeholder="Имя друга..." style="margin-bottom:10px;">
+      <button type="button" class="primary" onclick="addPlayer()">Добавить в клуб</button>
+    </div>
+  </div>
+
+  <div id="archive-modal" class="modal" style="z-index:240;" onclick="if(event.target===this)this.classList.remove('open')">
+    <div class="modal-box" style="max-width:400px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+        <h3 style="margin:0;">&#128452;&#65039; Архив игроков</h3>
+        <button type="button" class="small" onclick="document.getElementById('archive-modal').classList.remove('open')">X</button>
+      </div>
+      <div id="archived-players-list"></div>
     </div>
   </div>
 
@@ -1601,21 +1748,138 @@
     return [];
   }
 
-  function openAddNewRoomScreen() {
-    _prevActiveRoomId = String(chatId || '').indexOf('-') === 0 ? String(chatId) : '';
-    closePlayersManageModal();
-    document.querySelectorAll('.tab').forEach(function(t) { t.classList.remove('active'); });
-    document.querySelector('.nav').style.display = 'none';
-    var addHdr = document.getElementById('welcome-add-header');
-    var firstHero = document.getElementById('welcome-first-hero');
-    if (addHdr) addHdr.style.display = _prevActiveRoomId ? 'flex' : 'none';
-    if (firstHero) firstHero.style.display = _prevActiveRoomId ? 'none' : 'block';
-    document.getElementById('manual-chat-id').value = '';
-    document.getElementById('detect-status').textContent = '';
-    document.getElementById('detected-chats-list').innerHTML = '';
-    document.getElementById('invite-result').style.display = 'none';
-    document.getElementById('welcome-screen').style.display = 'block';
-    window.scrollTo({ top: 0, behavior: 'auto' });
+  function openAddChatModal() {
+    document.getElementById('m-manual-chat-id').value = '';
+    document.getElementById('m-detect-status').textContent = '';
+    document.getElementById('m-detected-chats-list').innerHTML = '';
+    document.getElementById('m-invite-result').style.display = 'none';
+    document.getElementById('add-chat-modal').classList.add('open');
+  }
+
+  function buildModalInviteLink(cid) {
+    var clean = String(cid || '').trim();
+    var box = document.getElementById('m-invite-result');
+    if (clean.indexOf('-') !== 0 || clean.length < 5) { box.style.display = 'none'; return; }
+    document.getElementById('m-generated-link').value = 'https://t.me' + '/rabogawibot' + '/myapp?startapp=' + clean;
+    box.style.display = 'block';
+  }
+
+  async function detectGroupChatModal() {
+    var st = document.getElementById('m-detect-status');
+    var listBox = document.getElementById('m-detected-chats-list');
+    st.textContent = 'Ищем ваши групповые чаты...';
+    listBox.innerHTML = '';
+    try {
+      var res = await fetch(SUPABASE_URL.trim() + '/functions/v1/tg-proxy', {
+        method: 'POST',
+        headers: { 'apikey': SUPABASE_KEY.trim(), 'Authorization': 'Bearer ' + SUPABASE_KEY.trim(), 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'getUpdates', initData: getInitData() })
+      });
+      var data = await res.json();
+      if (!data.ok) { st.textContent = 'Ошибка Telegram: ' + data.description; return; }
+      var chats = [];
+      (data.result || []).forEach(function(upd) {
+        var msg = upd.message || upd.my_chat_member;
+        if (msg && msg.chat && String(msg.chat.id).indexOf('-') === 0) {
+          if (!chats.some(function(c) { return c.id === msg.chat.id; })) chats.push(msg.chat);
+        }
+      });
+      if (!chats.length) { st.textContent = 'Ваши групповые чаты не найдены. Убедитесь, что бот добавлен в группу и туда написали сообщение.'; return; }
+      if (chats.length === 1) {
+        var single = chats.at(0);
+        st.textContent = 'Найден чат: «' + (single.title || 'Группа') + '»';
+        document.getElementById('m-manual-chat-id').value = single.id;
+        buildModalInviteLink(single.id);
+      } else {
+        st.textContent = 'Найдено чатов: ' + chats.length + '. Выберите нужный:';
+        listBox.innerHTML = chats.map(function(c) {
+          return '<button type="button" class="small" style="display:block;width:100%;text-align:left;margin-bottom:6px;" onclick="selectModalChat(\'' + c.id + '\', \'' + esc(c.title || 'Группа').replace(/'/g, '') + '\')">&#128172; ' + esc(c.title || 'Группа') + '</button>';
+        }).join('');
+      }
+    } catch (e) { st.textContent = 'Ошибка сети: ' + e.message; }
+  }
+
+  function selectModalChat(cid, title) {
+    document.getElementById('m-detect-status').textContent = 'Выбран чат: «' + title + '»';
+    document.getElementById('m-manual-chat-id').value = cid;
+    buildModalInviteLink(cid);
+  }
+
+  function copyModalInviteLink() {
+    var inp = document.getElementById('m-generated-link');
+    inp.select(); inp.setSelectionRange(0, 999);
+    navigator.clipboard.writeText(inp.value);
+    tgAlert('✅ Ссылка скопирована:\n' + inp.value);
+  }
+
+  async function sendModalInviteToChat() {
+    var targetCid = document.getElementById('m-manual-chat-id').value.trim();
+    if (!targetCid || targetCid.indexOf('-') !== 0) return tgAlert('Укажите корректный ID группового чата!');
+    var btn = document.getElementById('m-send-invite-btn');
+    if (btn) { btn.disabled = true; btn.textContent = 'Отправка в чат...'; }
+    var welcomeMsg =
+      '<b>🎲🏆 Добро пожаловать в трекер настольных игр RBGW!</b>\n\n' +
+      'Этот чат теперь привязан к общей игровой комнате нашего клуба. Здесь мы будем:\n' +
+      '• Записывать сыгранные партии и вести статистику\n' +
+      '• Следить за турнирной таблицей и винрейтом\n' +
+      '• Открывать секретные достижения и собирать трофеи\n\n' +
+      '👇 <b>Нажмите на кнопку ниже, чтобы открыть комнату клуба:</b>';
+    try {
+      var res = await fetch(SUPABASE_URL.trim() + '/functions/v1/tg-proxy', {
+        method: 'POST',
+        headers: { 'apikey': SUPABASE_KEY.trim(), 'Authorization': 'Bearer ' + SUPABASE_KEY.trim(), 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'sendMessage', chat_id: targetCid, text: welcomeMsg, initData: getInitData(), with_table_btn: true, btn_text: '🎲 Открыть RBGW' })
+      });
+      var data = await res.json();
+      if (!data.ok) throw new Error(data.description || 'Не удалось отправить сообщение');
+      var sdk = window.Telegram && window.Telegram.WebApp;
+      if (sdk && sdk.HapticFeedback) sdk.HapticFeedback.notificationOccurred('success');
+      if (btn) { btn.style.background = '#22c55e'; btn.textContent = '✅ Отправлено в чат'; }
+      setTimeout(function() {
+        if (btn) { btn.disabled = false; btn.style.background = ''; btn.innerHTML = '&#128232; Отправить ссылку в чат'; }
+      }, 10000);
+    } catch (e) {
+      if (btn) { btn.disabled = false; btn.innerHTML = '&#128232; Отправить ссылку в чат'; }
+      tgAlert('Ошибка отправки в чат: ' + e.message);
+    }
+  }
+
+  function openModalDetectedRoom() {
+    var cid = document.getElementById('m-manual-chat-id').value.trim();
+    if (!cid) return;
+    document.getElementById('add-chat-modal').classList.remove('open');
+    switchMyRoom(cid);
+  }
+
+  function openPassModal() {
+    if (!isStaff()) return;
+    document.getElementById('room-guest-pass').value = roomCfg.guest_password || '';
+    document.getElementById('pass-modal').classList.add('open');
+  }
+
+  function openRostersModal() {
+    renderRoomManageControls();
+    document.getElementById('rosters-list-modal').classList.add('open');
+  }
+
+  function openPtsCfgModal() {
+    if (!isStaff()) return;
+    document.getElementById('cfg-pts-easy').value = DIFF_POINTS.easy;
+    document.getElementById('cfg-pts-medium').value = DIFF_POINTS.medium;
+    document.getElementById('cfg-pts-hard').value = DIFF_POINTS.hard;
+    document.getElementById('pts-cfg-modal').classList.add('open');
+  }
+
+  function openAddPlayerModal() {
+    if (!isStaff()) return;
+    document.getElementById('new-player').value = '';
+    document.getElementById('add-player-modal').classList.add('open');
+  }
+
+  function openArchiveModal() {
+    if (!isOwner()) return;
+    renderArchivedPlayersList();
+    document.getElementById('archive-modal').classList.add('open');
   }
 
   function closeWelcomeScreenToRoom() {
@@ -1749,34 +2013,9 @@
   function renderRoomManageControls() {
     var staff = isStaff();
     var owner = isOwner();
-    var passCard = document.getElementById('manage-pass-card');
-    var staffPlayersCard = document.getElementById('manage-staff-players-card');
-    var addCard = document.getElementById('manage-add-player-card');
-    var archCard = document.getElementById('manage-archive-card');
-    if (staffPlayersCard) staffPlayersCard.style.display = staff ? 'block' : 'none';
-    if (archCard) {
-      archCard.style.display = owner ? 'block' : 'none';
-      if (owner) renderArchivedPlayersList();
-    }
-    var rpEdit = document.getElementById('rating-pts-edit-box');
-    var rpView = document.getElementById('rating-pts-view-box');
-    if (rpEdit && rpView) {
-      rpEdit.style.display = staff ? 'block' : 'none';
-      rpView.style.display = staff ? 'none' : 'block';
-      if (staff) {
-        document.getElementById('cfg-pts-easy').value = DIFF_POINTS.easy;
-        document.getElementById('cfg-pts-medium').value = DIFF_POINTS.medium;
-        document.getElementById('cfg-pts-hard').value = DIFF_POINTS.hard;
-      } else {
-        rpView.innerHTML = '<div class="pts-cfg-grid" style="margin-bottom:0;">' +
-          '<div class="pts-cfg-item"><div class="hint">&#128994; Лёгкая</div><div style="font-size:15px;font-weight:800;margin-top:3px;">' + DIFF_POINTS.easy + ' &#11088;</div></div>' +
-          '<div class="pts-cfg-item"><div class="hint">&#128993; Средняя</div><div style="font-size:15px;font-weight:800;margin-top:3px;">' + DIFF_POINTS.medium + ' &#11088;</div></div>' +
-          '<div class="pts-cfg-item"><div class="hint">&#128308; Тяжёлая</div><div style="font-size:15px;font-weight:800;margin-top:3px;">' + DIFF_POINTS.hard + ' &#11088;</div></div>' +
-        '</div>';
-      }
-    }
 
     var roomsSel = document.getElementById('my-rooms-sel');
+    var curRoomSub = document.getElementById('set-cur-room-sub');
     if (roomsSel) {
       roomsSel.innerHTML = '';
       var listToRender = myRoomsList.slice();
@@ -1792,21 +2031,16 @@
         roomsSel.add(new Option('💬 ' + (rm.title || rm.chat_id), rm.chat_id));
       });
       if (String(chatId).indexOf('-') === 0) roomsSel.value = String(chatId);
+      var curObj = listToRender.find(function(x) { return String(x.chat_id) === String(chatId); });
+      if (curRoomSub) curRoomSub.textContent = curObj ? curObj.title : String(chatId);
     }
 
-    var pinEdit = document.getElementById('pin-game-edit-box');
-    var pinView = document.getElementById('pin-game-view-box');
-    var newRosBtn = document.getElementById('open-new-roster-btn');
-
-    if (passCard) {
-      passCard.style.display = staff ? 'block' : 'none';
-      var passInp = document.getElementById('room-guest-pass');
-      if (passInp && staff) passInp.value = roomCfg.guest_password || '';
+    var rowPass = document.getElementById('set-row-pass');
+    var passSub = document.getElementById('set-pass-sub');
+    if (rowPass) {
+      rowPass.style.display = staff ? 'flex' : 'none';
+      if (passSub) passSub.textContent = roomCfg.guest_password ? ('Код: ' + roomCfg.guest_password) : 'Только участники группы';
     }
-    if (addCard) addCard.style.display = staff ? 'block' : 'none';
-    if (pinEdit) pinEdit.style.display = staff ? 'flex' : 'none';
-    if (pinView) pinView.style.display = staff ? 'none' : 'block';
-    if (newRosBtn) newRosBtn.style.display = staff ? 'inline-block' : 'none';
 
     var pinSel = document.getElementById('pin-game-sel');
     if (pinSel) {
@@ -1814,15 +2048,54 @@
       games.forEach(function(g) { pinSel.add(new Option(gameLabel(g), g.id)); });
       pinSel.value = roomCfg.pinned_game_id ? String(roomCfg.pinned_game_id) : '';
     }
-    if (pinView) {
-      var pg = roomCfg.pinned_game_id ? games.find(function(g) { return String(g.id) === String(roomCfg.pinned_game_id); }) : null;
-      pinView.textContent = pg ? gameLabel(pg) : 'Не закреплена';
+    var pg = roomCfg.pinned_game_id ? games.find(function(g) { return String(g.id) === String(roomCfg.pinned_game_id); }) : null;
+    var rowPin = document.getElementById('set-row-pingame');
+    var pinSub = document.getElementById('set-pingame-sub');
+    var pinArr = document.getElementById('set-pingame-arr');
+    if (pinSub) pinSub.textContent = pg ? gameLabel(pg) : 'Не закреплена';
+    if (rowPin) {
+      rowPin.classList.toggle('click', staff);
+      rowPin.onclick = staff ? function() { openCustomSelect(document.getElementById('pin-game-sel')); } : null;
     }
+    if (pinArr) pinArr.style.display = staff ? 'inline' : 'none';
+
+    var rosSub = document.getElementById('set-rosters-sub');
+    if (rosSub) {
+      if (!roomCfg.rosters.length) {
+        rosSub.textContent = 'Составов пока нет';
+      } else {
+        var pinR = roomCfg.pinned_roster_id ? roomCfg.rosters.find(function(x) { return String(x.id) === String(roomCfg.pinned_roster_id); }) : null;
+        rosSub.textContent = 'Всего: ' + roomCfg.rosters.length + (pinR ? (' • Закреплён: ' + pinR.name) : '');
+      }
+    }
+
+    var rowPts = document.getElementById('set-row-pts');
+    var ptsSub = document.getElementById('set-pts-sub');
+    var ptsArr = document.getElementById('set-pts-arr');
+    if (ptsSub) ptsSub.textContent = '🟢 ' + DIFF_POINTS.easy + '  •  🟡 ' + DIFF_POINTS.medium + '  •  🔴 ' + DIFF_POINTS.hard;
+    if (rowPts) {
+      rowPts.classList.toggle('click', staff);
+      rowPts.onclick = staff ? openPtsCfgModal : null;
+    }
+    if (ptsArr) ptsArr.style.display = staff ? 'inline' : 'none';
+
+    var staffPlayersCard = document.getElementById('manage-staff-players-card');
+    var rowArch = document.getElementById('set-row-archive');
+    var archSub = document.getElementById('set-archive-sub');
+    if (staffPlayersCard) staffPlayersCard.style.display = staff ? 'block' : 'none';
+    if (rowArch) {
+      rowArch.style.display = owner ? 'flex' : 'none';
+      var archCnt = players.filter(function(p) { return Boolean(p.is_archived); }).length;
+      if (archSub) archSub.textContent = archCnt > 0 ? ('В архиве: ' + archCnt) : 'В архиве никого нет';
+    }
+
+    var newRosBtn = document.getElementById('open-new-roster-btn');
+    if (newRosBtn) newRosBtn.style.display = staff ? 'block' : 'none';
 
     var rList = document.getElementById('rosters-manage-list');
     if (rList) {
       if (!roomCfg.rosters.length) {
-        rList.innerHTML = '<div class="mng-box muted">Составов пока нет</div>';
+        rList.innerHTML = '<div class="hint" style="text-align:center;padding:12px 0;">Составов пока нет</div>';
       } else {
         var sortedRosters = roomCfg.rosters.slice().sort(function(a, b) {
           var aPin = String(roomCfg.pinned_roster_id) === String(a.id);
@@ -1908,7 +2181,9 @@
       applyRatingPoints(nextRp);
       renderBoard();
       renderPlayersTab();
-      tgAlert('✅ Очки рейтинга обновлены! Таблица пересчитана.');
+      renderRoomManageControls();
+      document.getElementById('pts-cfg-modal').classList.remove('open');
+      tgAlert('✅ Очки рейтинга обновлены!');
     } catch (err) { tgAlert('Ошибка сохранения: ' + err.message); }
   }
 
@@ -2011,7 +2286,9 @@
         await api('room_settings', 'POST', [{ chat_id: chatId, guest_password: val || null }]);
       }
       roomCfg.guest_password = val || '';
-      st.textContent = val ? ('✅ Код сохранён: «' + val + '»') : '✅ Код очищен (вход только для участников группы)';
+      renderRoomManageControls();
+      document.getElementById('pass-modal').classList.remove('open');
+      tgAlert(val ? ('✅ Гостевой код сохранён: «' + val + '»') : '✅ Гостевой вход отключён.');
     } catch (e) { tgAlert('Ошибка сохранения кода: ' + e.message); }
   }
 
@@ -4385,6 +4662,7 @@
     } else {
       await reload();
     }
+    document.getElementById('add-player-modal').classList.remove('open');
   }
 
   function renderAvPicker() {

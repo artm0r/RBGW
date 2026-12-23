@@ -210,8 +210,11 @@
     .drawer-handle::after { content: ''; width: 42px; height: 4px; border-radius: 2px; background: var(--hint); opacity: 0.45; }
     .drawer-handle:active { background: rgba(128,128,128,0.1); }
     .pts-cfg-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 8px; }
-    .pts-cfg-item { background: var(--bg); border: 1px solid var(--brd); border-radius: 10px; padding: 6px 8px; text-align: center; }
+    .pts-cfg-item { background: var(--bg); border: 1px solid var(--brd); border-radius: 10px; padding: 8px 6px; text-align: center; }
     .pts-cfg-item input { width: 100%; border: none; background: transparent; color: var(--txt); font-size: 16px; font-weight: 800; text-align: center; margin-top: 3px; outline: none; }
+    .mng-title { font-size: 13.5px; font-weight: 700; margin-bottom: 8px; display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+    .mng-box { background: var(--bg); border-radius: 10px; padding: 10px 12px; font-size: 13.5px; }
+    .mng-box.muted { color: var(--hint); font-size: 13px; }
     .filter-block { margin-bottom: 10px; }
     .coop-acc-box { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--brd); display: flex; flex-direction: column; gap: 6px; text-align: left; }
     .coop-p-item { background: var(--bg); border-radius: 9px; padding: 7px 10px; }
@@ -397,32 +400,36 @@
   <!-- Приветственный экран для привязки чата и первый таб записи партии -->
   <div id="err" class="err"></div>
   <div id="welcome-screen" style="display:none;max-width:440px;margin:0 auto;">
-    <button type="button" class="small" id="welcome-back-btn" style="display:none;margin-bottom:8px;" onclick="closeWelcomeScreenToRoom()">&larr; Вернуться в комнату</button>
-    <div style="text-align:center;padding:16px 0 12px;">
-    <div style="font-size:44px;margin-bottom:6px;">&#127922;&#127942;</div>
-    <h2 style="margin-bottom:4px;">RBGW — Трекер настолок</h2>
-    <p class="hint">Чтобы вести общий рейтинг и получать отчёты о партиях, привяжите приложение к вашему групповому чату.</p>
-  </div>
-
-  <div class="card">
-    <b>Шаг 1. Добавьте бота в группу</b>
-    <p class="hint" style="margin-top:4px;">Откройте ваш групповой чат с друзьями в Telegram и добавьте туда <b>@rabogawibot</b> как участника.</p>
-  </div>
-
-  <div class="card">
-    <b>Шаг 2. Активируйте чат</b>
-    <p class="hint" style="margin-top:4px;">Отправьте в эту группу любое сообщение (например, <i>«Привет»</i>), чтобы Telegram передал ID чата боту.</p>
-  </div>
-
-  <div class="card">
-    <b>Шаг 3. Получите ссылку для чата</b>
-    <button type="button" class="primary" style="margin:8px 0;" onclick="detectGroupChat()">&#128269; Найти мой чат автоматически</button>
-    <div id="detect-status" class="hint" style="margin-bottom:8px;"></div>
-    <div id="detected-chats-list" style="margin-bottom:8px;"></div>
-    <div class="inline" style="margin-bottom:0;">
-      <input type="text" id="manual-chat-id" placeholder="Или вставьте ID чата (например -100...)" oninput="buildInviteLink(this.value)">
+    <div id="welcome-add-header" class="tab-head" style="display:none;">
+      <div class="head-title-wrap"><span class="head-badge">&#10133;</span><h2>Подключить чат</h2></div>
+      <button type="button" class="small" onclick="closeWelcomeScreenToRoom()">&larr; Назад</button>
     </div>
-  </div>
+
+    <div id="welcome-first-hero" style="text-align:center;padding:16px 0 12px;">
+      <div style="font-size:44px;margin-bottom:6px;">&#127922;&#127942;</div>
+      <h2 style="margin-bottom:4px;">RBGW — Трекер настолок</h2>
+      <p class="hint">Чтобы вести общий рейтинг и получать отчёты о партиях, привяжите приложение к вашему групповому чату.</p>
+    </div>
+
+    <div class="card">
+      <div class="mng-title">1. Подготовьте групповой чат</div>
+      <div class="mng-box" style="margin-bottom:6px;font-size:13px;line-height:1.4;">
+        Добавьте <b>@rabogawibot</b> в нужную группу Telegram как участника.
+      </div>
+      <div class="mng-box" style="font-size:13px;line-height:1.4;">
+        Отправьте в эту группу любое сообщение (например, <i>«Привет»</i>), чтобы бот увидел чат.
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="mng-title">2. Найдите и привяжите чат</div>
+      <button type="button" class="primary" style="margin-bottom:8px;padding:11px;font-size:15px;" onclick="detectGroupChat()">&#128269; Найти мой чат автоматически</button>
+      <div id="detect-status" class="hint" style="margin-bottom:6px;"></div>
+      <div id="detected-chats-list" style="margin-bottom:6px;"></div>
+      <div class="inline" style="margin-bottom:0;">
+        <input type="text" id="manual-chat-id" placeholder="Или вставьте ID чата (например -100...)" oninput="buildInviteLink(this.value)">
+      </div>
+    </div>
 
   <div id="invite-result" class="card" style="display:none;border:1px solid var(--btn);">
     <b>&#9989; Готовая ссылка для вашего чата:</b>
@@ -664,16 +671,15 @@
       <div id="games-manage-list"></div>
     </div>
     <div id="club-sub-manage" style="display:none;">
-      <!-- Блок 1: Комнаты и доступ -->
       <div class="card">
-        <div style="font-size:13.5px;font-weight:700;margin-bottom:8px;">&#127968; Комнаты и приглашение</div>
+        <div class="mng-title"><span>&#127968; Комнаты и доступ</span></div>
         <select id="my-rooms-sel" onchange="switchMyRoom(this.value)" style="margin-bottom:8px;"></select>
         <div style="display:flex;gap:6px;">
-          <button type="button" class="small" style="flex:1;padding:8px;font-weight:600;color:var(--btn);" onclick="openAddNewRoomScreen()">+ Новый чат</button>
-          <button type="button" class="small" style="flex:1;padding:8px;font-weight:600;" onclick="copyRoomInviteLink()">&#128279; Ссылка</button>
+          <button type="button" class="small" style="flex:1;padding:9px;font-weight:600;color:var(--btn);" onclick="openAddNewRoomScreen()">+ Новый чат</button>
+          <button type="button" class="small" style="flex:1;padding:9px;font-weight:600;" onclick="copyRoomInviteLink()">&#128279; Ссылка</button>
         </div>
         <div id="manage-pass-card" style="display:none;margin-top:10px;padding-top:10px;border-top:1px solid var(--brd);">
-          <div style="font-size:13px;font-weight:600;margin-bottom:6px;">&#128273; Гостевой код</div>
+          <div class="hint" style="font-weight:600;margin-bottom:6px;">&#128273; Гостевой код</div>
           <div class="inline" style="margin-bottom:4px;">
             <input type="text" id="room-guest-pass" placeholder="Новый код...">
             <button type="button" class="small" onclick="saveRoomPassword()">Сохранить</button>
@@ -682,39 +688,39 @@
         </div>
       </div>
 
-      <!-- Блок 2: Настройки таблицы и рейтинга -->
       <div class="card">
-        <div style="font-size:13.5px;font-weight:700;margin-bottom:10px;">&#128202; Таблица и рейтинг</div>
-
-        <div class="hint" style="font-weight:600;margin-bottom:5px;">&#128204; Настолка по умолчанию</div>
-        <div class="inline" id="pin-game-edit-box" style="margin-bottom:12px;">
+        <div class="mng-title"><span>&#128204; Настолка по умолчанию</span></div>
+        <div class="inline" id="pin-game-edit-box" style="margin-bottom:0;">
           <select id="pin-game-sel" style="margin-bottom:0;"><option value="">Не закреплена</option></select>
           <button type="button" class="small" onclick="savePinnedGame()">Сохранить</button>
         </div>
-        <div id="pin-game-view-box" class="p-row" style="display:none;margin-bottom:12px;font-weight:600;font-size:13.5px;"></div>
+        <div id="pin-game-view-box" class="mng-box" style="display:none;font-weight:600;"></div>
+      </div>
 
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
-          <span class="hint" style="font-weight:600;">&#128101; Составы клуба</span>
+      <div class="card">
+        <div class="mng-title">
+          <span>&#128101; Составы клуба</span>
           <button type="button" class="small" id="open-new-roster-btn" style="padding:4px 9px;font-weight:600;color:var(--btn);" onclick="openRosterEditModal(null)">+ Новый состав</button>
         </div>
-        <div id="rosters-manage-list" style="margin-bottom:6px;"></div>
-        <div class="hint" style="margin-bottom:12px;">&#128161; Закреплённые игра и состав открываются в таблице при входе в бота.</div>
+        <div id="rosters-manage-list"></div>
+        <div class="hint" style="margin-top:8px;">&#128161; Закреплённые игра и состав открываются в таблице при входе в бота.</div>
+      </div>
 
-        <div class="hint" style="font-weight:600;margin-bottom:6px;">&#11088; Очки за победу по сложности</div>
+      <div class="card">
+        <div class="mng-title"><span>&#11088; Очки за победу по сложности</span></div>
         <div id="rating-pts-edit-box" style="display:none;">
           <div class="pts-cfg-grid">
             <div class="pts-cfg-item"><div class="hint">&#128994; Лёгкая</div><input type="text" inputmode="numeric" id="cfg-pts-easy" value="1"></div>
             <div class="pts-cfg-item"><div class="hint">&#128993; Средняя</div><input type="text" inputmode="numeric" id="cfg-pts-medium" value="2"></div>
             <div class="pts-cfg-item"><div class="hint">&#128308; Тяжёлая</div><input type="text" inputmode="numeric" id="cfg-pts-hard" value="3"></div>
           </div>
-          <button type="button" class="small" style="width:100%;padding:8px;font-weight:600;" onclick="saveRatingPoints()">Сохранить очки рейтинга</button>
+          <button type="button" class="small" style="width:100%;padding:9px;font-weight:600;" onclick="saveRatingPoints()">Сохранить очки</button>
         </div>
         <div id="rating-pts-view-box" style="display:none;"></div>
       </div>
 
-      <!-- Блок 3: Участники и архив (только для админов/владельца) -->
       <div class="card" id="manage-staff-players-card" style="display:none;">
-        <div style="font-size:13.5px;font-weight:700;margin-bottom:8px;">&#128100; Участники вручную и архив</div>
+        <div class="mng-title"><span>&#128100; Игроки вручную и архив</span></div>
         <div id="manage-add-player-card" style="display:none;">
           <div class="inline" style="margin-bottom:0;">
             <input type="text" id="new-player" placeholder="Имя нового друга...">
@@ -722,12 +728,11 @@
           </div>
         </div>
         <div id="manage-archive-card" style="display:none;margin-top:10px;padding-top:10px;border-top:1px solid var(--brd);">
-          <div style="font-size:13px;font-weight:600;margin-bottom:6px;">&#128452;&#65039; Архив игроков</div>
+          <div class="hint" style="font-weight:600;margin-bottom:6px;">&#128452;&#65039; Архив игроков</div>
           <div id="archived-players-list"></div>
         </div>
       </div>
 
-      <!-- Блок 4: Обучение, версия и связь -->
       <div class="card" style="margin-bottom:0;">
         <button type="button" class="small" style="width:100%;padding:9px;font-weight:600;" onclick="openTour()">&#127891; Повторить обучение</button>
         <div class="hint" style="text-align:center;margin-top:10px;padding-top:8px;border-top:1px solid var(--brd);line-height:1.5;">
@@ -1601,8 +1606,10 @@
     closePlayersManageModal();
     document.querySelectorAll('.tab').forEach(function(t) { t.classList.remove('active'); });
     document.querySelector('.nav').style.display = 'none';
-    var backBtn = document.getElementById('welcome-back-btn');
-    if (backBtn) backBtn.style.display = _prevActiveRoomId ? 'inline-block' : 'none';
+    var addHdr = document.getElementById('welcome-add-header');
+    var firstHero = document.getElementById('welcome-first-hero');
+    if (addHdr) addHdr.style.display = _prevActiveRoomId ? 'flex' : 'none';
+    if (firstHero) firstHero.style.display = _prevActiveRoomId ? 'none' : 'block';
     document.getElementById('manual-chat-id').value = '';
     document.getElementById('detect-status').textContent = '';
     document.getElementById('detected-chats-list').innerHTML = '';
@@ -1815,7 +1822,7 @@
     var rList = document.getElementById('rosters-manage-list');
     if (rList) {
       if (!roomCfg.rosters.length) {
-        rList.innerHTML = '<div class="hint">Составов пока нет.</div>';
+        rList.innerHTML = '<div class="mng-box muted">Составов пока нет</div>';
       } else {
         var sortedRosters = roomCfg.rosters.slice().sort(function(a, b) {
           var aPin = String(roomCfg.pinned_roster_id) === String(a.id);
@@ -2092,8 +2099,10 @@
       } else {
         document.querySelectorAll('.tab').forEach(function(t) { t.classList.remove('active'); });
         document.querySelector('.nav').style.display = 'none';
-        var bBtn = document.getElementById('welcome-back-btn');
-        if (bBtn) bBtn.style.display = 'none';
+        var addHdr = document.getElementById('welcome-add-header');
+        var firstHero = document.getElementById('welcome-first-hero');
+        if (addHdr) addHdr.style.display = 'none';
+        if (firstHero) firstHero.style.display = 'block';
         document.getElementById('welcome-screen').style.display = 'block';
         hideSplash();
         return;

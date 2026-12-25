@@ -1276,13 +1276,14 @@
   <div id="player-order-modal" class="modal" style="z-index:240;" onclick="if(event.target===this)this.classList.remove('open')">
     <div class="modal-box" style="max-width:400px;">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
-        <h3 style="margin:0;">&#128290; Порядок в записи</h3>
+        <h3 style="margin:0;">&#128290; Порядок игроков</h3>
         <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
           <button type="button" class="small" id="po-reset-btn" style="display:none;color:var(--hint);" onclick="resetPlayerOrderInputs()">Сбросить</button>
           <button type="button" class="m-close-btn" onclick="document.getElementById('player-order-modal').classList.remove('open')">&#10005;</button>
         </div>
       </div>
-      <div class="hint" style="margin-bottom:10px;line-height:1.4;">Задайте номера (1, 2, 3...) для постоянных участников клуба — они всегда будут отображаться первыми при записи партии. Игроки без номера пойдут ниже по алфавиту. Настраивать порядок могут администраторы и владелец клуба.</div>
+      <div class="hint" style="margin-bottom:10px;line-height:1.4;">Позволяет закрепить постоянных участников клуба первыми (1, 2, 3...) во всех списках — в записи партии, на столе, в калькуляторе и фильтрах. Игроки без номера идут ниже по алфавиту. Настраивать порядок могут администраторы и владелец клуба.</div>
+      <div id="po-staff-tip" class="hint" style="display:none;margin-bottom:6px;font-weight:600;">Нажимайте на игроков по очереди, чтобы задать порядок:</div>
       <div id="po-list"></div>
       <div id="po-foot" class="modal-foot" style="display:none;">
         <button type="button" class="primary" id="po-save-btn" onclick="savePlayerOrder()">Сохранить порядок</button>
@@ -2136,55 +2137,81 @@
     document.getElementById('rosters-list-modal').classList.add('open');
   }
 
+  var _poDraftIds = [];
+
   function openPlayerOrderModal() {
-    var staff = isStaff();
     var ordMap = roomCfg.player_order || {};
+    var actList = activePlayers();
+    var validSet = new Set(actList.map(function(p) { return String(p.id); }));
+    _poDraftIds = Object.keys(ordMap)
+      .filter(function(k) { return validSet.has(k) && Number(ordMap[k]) > 0; })
+      .sort(function(a, b) { return Number(ordMap[a]) - Number(ordMap[b]); })
+      .map(function(k) { return Number(k); });
+
+    renderPlayerOrderList();
+    document.getElementById('player-order-modal').classList.add('open');
+  }
+
+  function togglePlayerOrderPick(pid) {
+    if (!isStaff()) return;
+    hapticTick();
+    var idx = _poDraftIds.indexOf(pid);
+    if (idx === -1) _poDraftIds.push(pid);
+    else _poDraftIds.splice(idx, 1);
+    renderPlayerOrderList();
+  }
+
+  function renderPlayerOrderList() {
+    var staff = isStaff();
     var list = activePlayers().slice().sort(function(a, b) {
-      var oa = Number(ordMap[String(a.id)] || 0);
-      var ob = Number(ordMap[String(b.id)] || 0);
-      if (oa > 0 && ob > 0 && oa !== ob) return oa - ob;
-      if (oa > 0 && ob <= 0) return -1;
-      if (ob > 0 && oa <= 0) return 1;
+      var ia = _poDraftIds.indexOf(a.id);
+      var ib = _poDraftIds.indexOf(b.id);
+      if (ia !== -1 && ib !== -1) return ia - ib;
+      if (ia !== -1) return -1;
+      if (ib !== -1) return 1;
       return String(a.name || '').localeCompare(String(b.name || ''), 'ru');
     });
 
     var foot = document.getElementById('po-foot');
     var rstBtn = document.getElementById('po-reset-btn');
+    var staffTip = document.getElementById('po-staff-tip');
     if (foot) foot.style.display = staff ? 'block' : 'none';
-    if (rstBtn) rstBtn.style.display = (staff && Object.keys(ordMap).some(function(k) { return Number(ordMap[k]) > 0; })) ? 'inline-block' : 'none';
+    if (rstBtn) rstBtn.style.display = (staff && _poDraftIds.length > 0) ? 'inline-block' : 'none';
+    if (staffTip) staffTip.style.display = (staff && list.length > 0) ? 'block' : 'none';
 
     var box = document.getElementById('po-list');
     if (!list.length) {
       box.innerHTML = '<div class="hint" style="text-align:center;padding:12px 0;">В клубе пока нет игроков</div>';
-    } else {
-      box.innerHTML = list.map(function(p) {
-        var curNum = Number(ordMap[String(p.id)] || 0);
-        var rightCtrl = staff
-          ? ('<input type="text" inputmode="numeric" class="po-inp" data-pid="' + p.id + '" value="' + (curNum > 0 ? curNum : '') + '" placeholder="—" oninput="this.value=this.value.replace(/[^0-9]/g,\'\')" style="width:54px;margin:0;padding:6px;text-align:center;font-weight:700;font-size:14px;">')
-          : (curNum > 0 ? ('<span class="badge" style="color:var(--btn);">#' + curNum + '</span>') : '<span class="hint">—</span>');
-        return '<div class="p-row" style="margin-bottom:6px;padding:8px 10px;">' +
-          '<span style="font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-right:8px;">' + esc((p.avatar || '🎲') + ' ' + p.name) + '</span>' +
-          rightCtrl +
-        '</div>';
-      }).join('');
+      return;
     }
-    document.getElementById('player-order-modal').classList.add('open');
+    box.innerHTML = list.map(function(p) {
+      var ordIdx = _poDraftIds.indexOf(p.id);
+      var isPicked = ordIdx !== -1;
+      var rowStyle = 'margin-bottom:6px;padding:9px 11px;' +
+        (staff ? 'cursor:pointer;' : '') +
+        (isPicked ? 'border-color:var(--btn);background:rgba(59,130,246,0.1);' : '');
+      var badgeHtml = isPicked
+        ? '<span class="badge" style="background:var(--btn);color:#fff;min-width:30px;text-align:center;">#' + (ordIdx + 1) + '</span>'
+        : '<span class="badge" style="color:var(--hint);min-width:30px;text-align:center;">—</span>';
+      var clickAttr = staff ? (' onclick="togglePlayerOrderPick(' + p.id + ')"') : '';
+      return '<div class="p-row" style="' + rowStyle + '"' + clickAttr + '>' +
+        '<span style="font-weight:' + (isPicked ? '700' : '500') + ';white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-right:8px;">' + esc((p.avatar || '🎲') + ' ' + p.name) + '</span>' +
+        badgeHtml +
+      '</div>';
+    }).join('');
   }
 
   function resetPlayerOrderInputs() {
-    document.querySelectorAll('#po-list .po-inp').forEach(function(inp) { inp.value = ''; });
-    var rstBtn = document.getElementById('po-reset-btn');
-    if (rstBtn) rstBtn.style.display = 'none';
+    if (!isStaff()) return;
+    hapticTick();
+    _poDraftIds = [];
+    renderPlayerOrderList();
   }
 
   async function savePlayerOrder() {
     if (!isStaff()) return;
     var nextMap = {};
-    document.querySelectorAll('#po-list .po-inp').forEach(function(inp) {
-      var pid = String(inp.dataset.pid || '');
-      var num = Number(String(inp.value || '').replace(/[^0-9]/g, ''));
-      if (pid && num > 0) nextMap[pid] = num;
-    });
+    _poDraftIds.forEach(function(pid, idx) { nextMap[String(pid)] = idx + 1; });
     var btn = document.getElementById('po-save-btn');
     if (btn) { btn.disabled = true; btn.textContent = 'Сохранение...'; }
     try {
@@ -2867,8 +2894,7 @@
       if (oa > 0 && ob > 0 && oa !== ob) return oa - ob;
       if (oa > 0 && ob <= 0) return -1;
       if (ob > 0 && oa <= 0) return 1;
-      var sa = String(a.name || '').toLowerCase(), sb = String(b.name || '').toLowerCase();
-      return sa < sb ? -1 : (sa > sb ? 1 : 0);
+      return String(a.name || '').localeCompare(String(b.name || ''), 'ru');
     });
   }
 
@@ -6656,17 +6682,7 @@
     var topHint = document.getElementById(topHintId);
     if (topHint) topHint.textContent = 'Настольная игра';
 
-    var list = (presetParts ? players.filter(function(p) { return !p.is_archived || presetParts.some(function(x) { return x.player_id === p.id; }); }) : activePlayers()).slice();
-    var pOrd = roomCfg.player_order || {};
-    list.sort(function(a, b) {
-      var oa = Number(pOrd[String(a.id)] || 0);
-      var ob = Number(pOrd[String(b.id)] || 0);
-      if (oa > 0 && ob > 0 && oa !== ob) return oa - ob;
-      if (oa > 0 && ob <= 0) return -1;
-      if (ob > 0 && oa <= 0) return 1;
-      var sa = String(a.name || '').toLowerCase(), sb = String(b.name || '').toLowerCase();
-      return sa < sb ? -1 : (sa > sb ? 1 : 0);
-    });
+    var list = sortPlayersByOrder(presetParts ? players.filter(function(p) { return !p.is_archived || presetParts.some(function(x) { return x.player_id === p.id; }); }) : activePlayers());
     if (!list.length) { box.innerHTML = '<p class="hint">Добавьте игроков во вкладке «Клуб»</p>'; return; }
 
     var head = document.createElement('div');

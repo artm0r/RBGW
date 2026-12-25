@@ -2870,25 +2870,26 @@
         }
 
         if (teamMatches.length > 0) {
-          var maxTm = -Infinity, recTmMatchId = null, recTeamNum = null;
+          var bestTm = lowWinsFlag ? Infinity : -Infinity, recTmMatchId = null, recTeamNum = null;
           teamMatches.forEach(function(m) {
             parts.filter(function(x) { return x.match_id === m.id && x.score != null; }).forEach(function(x) {
               var sc = Number(x.score);
-              if (sc > maxTm) {
-                maxTm = sc;
+              var isBetter = lowWinsFlag ? (sc < bestTm) : (sc > bestTm);
+              if (isBetter) {
+                bestTm = sc;
                 recTmMatchId = m.id;
                 recTeamNum = x.team || 1;
               }
             });
           });
-          if (maxTm > -Infinity && recTmMatchId) {
+          if (((lowWinsFlag && bestTm < Infinity) || (!lowWinsFlag && bestTm > -Infinity)) && recTmMatchId) {
             var tmNames = parts.filter(function(x) { return x.match_id === recTmMatchId && (x.team || 1) === recTeamNum; }).map(function(x) {
               var pl = players.find(function(p) { return p.id === x.player_id; });
               return pl ? esc(pl.name) : '';
             }).filter(Boolean).join(', ');
             tiles.push({
-              lbl: '&#9876;&#65039; Рекорд команды',
-              val: pluralPts(maxTm),
+              lbl: lowWinsFlag ? '&#9876;&#65039; Минимум команды' : '&#9876;&#65039; Рекорд команды',
+              val: pluralPts(bestTm),
               sub: tmNames || esc(getGameTeamMeta(g, recTeamNum).name),
               gold: true
             });
@@ -3096,18 +3097,19 @@
     }
 
     if (g.has_characters) {
-      var cStats = {}, isPtsGame = g.win_type === 'points' && g.track_record !== false;
+      var cStats = {}, isPtsGame = g.win_type === 'points' && g.track_record !== false, lowWChar = isLowWinsGame(g);
+      var initScVal = lowWChar ? Infinity : -Infinity;
       gm.forEach(function(m) {
         parts.filter(function(x) { return x.match_id === m.id && x.character; }).forEach(function(x) {
           var ch = x.character, sc = (isPtsGame && x.score != null && !isNaN(Number(x.score))) ? Number(x.score) : null;
-          if (!cStats[ch]) cStats[ch] = { name: ch, p: 0, w: 0, maxSc: -Infinity, pilots: {} };
+          if (!cStats[ch]) cStats[ch] = { name: ch, p: 0, w: 0, bestSc: initScVal, pilots: {} };
           cStats[ch].p++;
           if (x.is_winner) cStats[ch].w++;
-          if (sc != null && sc > cStats[ch].maxSc) cStats[ch].maxSc = sc;
-          if (!cStats[ch].pilots[x.player_id]) cStats[ch].pilots[x.player_id] = { pid: x.player_id, p: 0, w: 0, maxSc: -Infinity };
+          if (sc != null && (lowWChar ? (sc < cStats[ch].bestSc) : (sc > cStats[ch].bestSc))) cStats[ch].bestSc = sc;
+          if (!cStats[ch].pilots[x.player_id]) cStats[ch].pilots[x.player_id] = { pid: x.player_id, p: 0, w: 0, bestSc: initScVal };
           cStats[ch].pilots[x.player_id].p++;
           if (x.is_winner) cStats[ch].pilots[x.player_id].w++;
-          if (sc != null && sc > cStats[ch].pilots[x.player_id].maxSc) cStats[ch].pilots[x.player_id].maxSc = sc;
+          if (sc != null && (lowWChar ? (sc < cStats[ch].pilots[x.player_id].bestSc) : (sc > cStats[ch].pilots[x.player_id].bestSc))) cStats[ch].pilots[x.player_id].bestSc = sc;
         });
       });
       var cList = Object.keys(cStats).map(function(k) {
@@ -3127,7 +3129,8 @@
               var pl = players.find(function(x) { return x.id === pr.pid; });
               var plNm = pl ? esc((pl.avatar || '🎲') + ' ' + pl.name) : 'Игрок';
               var prWr = pr.p ? Math.round((pr.w / pr.p) * 100) : 0;
-              var scTxt = (isPtsGame && pr.maxSc > -Infinity) ? (' &bull; макс: ' + pr.maxSc) : '';
+              var hasSc = isPtsGame && ((lowWChar && pr.bestSc < Infinity) || (!lowWChar && pr.bestSc > -Infinity));
+              var scTxt = hasSc ? (' &bull; ' + (lowWChar ? 'мин: ' : 'макс: ') + pr.bestSc) : '';
               return '<div class="coop-p-top" style="font-size:12px;margin-bottom:0;"><span>' + plNm + '</span><span><b>' + pr.w + ' из ' + pr.p + '</b> <span class="hint">(' + prWr + '%)' + scTxt + '</span></span></div>';
             }).join('') + '</div>';
           }
@@ -8204,7 +8207,7 @@
       var topSide = Object.keys(sideWins).sort(function(a, b) { return sideWins[b] - sideWins[a]; })[0];
       if (topSide) {
         var sCol = sideColors[topSide] || '#3b82f6';
-        facts.push('<div class="hall-fact"><span class="hint">&#9876;&#65039; Лучшая сторона</span><span style="color:' + sCol + ';font-weight:700;">' + esc(topSide) + ' (' + sideWins[topSide] + ')</span></div>');
+        facts.push('<div class="hall-fact"><span class="hint">&#128681; Лучшая сторона</span><span style="color:' + sCol + ';font-weight:700;">' + esc(topSide) + ' (' + sideWins[topSide] + ')</span></div>');
       }
 
       var showLimit = hallGameExpanded[gr.gid] || 0;

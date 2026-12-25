@@ -415,7 +415,22 @@
     .dp-wheel-pad { height: 36px; }
     .dp-wheel-item { height: 36px; display: flex; align-items: center; justify-content: center; font-size: 19px; font-weight: 600; color: var(--hint); scroll-snap-align: center; font-variant-numeric: tabular-nums; cursor: pointer; user-select: none; }
     .dp-wheel-item.act { font-size: 22px; font-weight: 800; color: var(--txt); }
+    #notes-modal .modal-box { display: flex; flex-direction: column; height: 80vh; max-height: 620px; overflow: hidden; }
+    .gn-top { flex-shrink: 0; }
+    .gn-search-wrap { position: relative; margin-bottom: 8px; }
+    .gn-search-wrap input { margin-bottom: 0; padding: 9px 30px 9px 11px; font-size: 14px; }
+    .gn-search-clr { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); border: none; background: none; color: var(--hint); font-size: 14px; cursor: pointer; padding: 2px 5px; display: none; }
+    .gn-list { flex: 1; min-height: 120px; overflow-y: auto; padding-right: 2px; margin-bottom: 8px; }
+    .gn-card { background: var(--sec); border-radius: 12px; padding: 10px 12px; margin-bottom: 8px; border: 1.5px solid transparent; transition: border-color 0.15s; }
+    .gn-card.editing { border-color: var(--btn); background: rgba(59, 130, 246, 0.08); }
+    .gn-body { font-size: 13.5px; line-height: 1.45; white-space: pre-wrap; word-break: break-word; color: var(--txt); }
+    .gn-body.collapsed { display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+    .gn-more { background: none; border: none; color: var(--btn); font-size: 12px; font-weight: 600; padding: 4px 0 0; cursor: pointer; }
+    .gn-foot { flex-shrink: 0; border-top: 1px solid var(--brd); padding-top: 8px; }
+    .gn-ta { width: 100%; padding: 9px 11px; border-radius: 10px; border: 1px solid var(--brd); background: var(--bg); color: var(--txt); font-size: 14px; line-height: 1.4; resize: none; min-height: 54px; max-height: 130px; margin-bottom: 6px; display: block; }
+    .gn-ta:focus { border-color: var(--btn); }
   </style>
+
 
 </head>
 
@@ -1258,18 +1273,26 @@
         <h3 style="margin:0;">&#128214; Памятка по играм</h3>
         <button type="button" class="m-close-btn" onclick="closeNotesModal()">&#10005;</button>
       </div>
-      <select id="notes-game-sel" onchange="onNotesGameChange()" style="margin-bottom:8px;font-size:14px;font-weight:500;padding:10px 30px 10px 12px;min-height:42px;"></select>
-      <div class="seg-bar" style="margin-bottom:8px;">
-        <button type="button" class="seg-tab active" id="notes-tab-pub" onclick="setNotesSubtab('pub')">Общие</button>
-        <button type="button" class="seg-tab" id="notes-tab-priv" onclick="setNotesSubtab('priv')">Личные</button>
-      </div>
-      <div id="notes-privacy-hint" class="hint" style="margin-bottom:8px;line-height:1.35;">Общие правила, раскладки и хоумрулы — видны всем участникам клуба.</div>
-      <div id="notes-list" style="max-height:42vh;overflow-y:auto;margin-bottom:8px;"></div>
-      <div class="modal-foot">
-        <div class="inline" style="margin-bottom:0;">
-          <input type="text" id="notes-new-inp" placeholder="Добавить заметку..." onkeydown="if(event.key==='Enter'){event.preventDefault();addGameNote();}" style="margin-bottom:0;">
-          <button type="button" class="small" id="notes-add-btn" style="background:var(--btn);color:#fff;border:none;font-weight:700;padding:10px 14px;" onclick="addGameNote()">+</button>
+      <div class="gn-top">
+        <select id="notes-game-sel" onchange="onNotesGameChange()" style="margin-bottom:8px;font-size:14px;font-weight:500;padding:10px 30px 10px 12px;min-height:42px;"></select>
+        <div class="seg-bar" style="margin-bottom:8px;">
+          <button type="button" class="seg-tab active" id="notes-tab-pub" onclick="setNotesSubtab('pub')">Общие</button>
+          <button type="button" class="seg-tab" id="notes-tab-priv" onclick="setNotesSubtab('priv')">Личные</button>
         </div>
+        <div class="gn-search-wrap" id="notes-search-wrap" style="display:none;">
+          <input type="text" id="notes-search-inp" placeholder="Поиск по заметкам..." oninput="onNotesSearchInput()">
+          <button type="button" class="gn-search-clr" id="notes-search-clr" onclick="clearNotesSearch()">&#10005;</button>
+        </div>
+        <div id="notes-privacy-hint" class="hint" style="margin-bottom:8px;line-height:1.35;">Общие правила, раскладки и хоумрулы — видны всем участникам клуба.</div>
+      </div>
+      <div id="notes-list" class="gn-list"></div>
+      <div class="gn-foot" id="notes-form-wrap">
+        <div id="notes-edit-bar" style="display:none;justify-content:space-between;align-items:center;margin-bottom:5px;font-size:12px;">
+          <span style="color:var(--btn);font-weight:600;">&#9999;&#65039; Редактирование заметки</span>
+          <button type="button" class="pill-action" onclick="cancelEditGameNote()">Отмена</button>
+        </div>
+        <textarea id="notes-new-inp" class="gn-ta" rows="2" placeholder="Добавить заметку..." oninput="autoResizeNoteTa(this)"></textarea>
+        <button type="button" class="primary" id="notes-add-btn" style="padding:10px;font-size:14.5px;" onclick="saveGameNote()">&#10133; Добавить заметку</button>
       </div>
     </div>
   </div>
@@ -2928,6 +2951,7 @@
     }
 
     renderTableTab(); renderBoardChips(); renderHistChips(); renderBoard(); renderCheck(); renderHist(); renderPlayersTab(); renderGamesList(); updateClubHeaderBtn(); renderRoomManageControls();
+    loadGameNotes(false);
   }
 
   function sortPlayersByOrder(arr) {
@@ -10784,7 +10808,13 @@
     }
   }
 
-  var _notesSubtab = 'pub', _notesCache = [], _notesLoading = false;
+  var _notesSubtab = 'pub', _notesByRoom = {}, _notesLoading = false, _notesSearch = '', _editingNoteId = null, _notesExpanded = {};
+
+  function autoResizeNoteTa(el) {
+    if (!el) return;
+    el.style.height = 'auto';
+    el.style.height = Math.min(130, Math.max(54, el.scrollHeight)) + 'px';
+  }
 
   function openNotesModal() {
     if (!games.length) return tgAlert('В каталоге клуба пока нет игр! Добавьте первую игру через «+» во вкладке «Запись».');
@@ -10792,53 +10822,67 @@
     var prevVal = sel.value || document.getElementById('match-game').value || (roomCfg.pinned_game_id ? String(roomCfg.pinned_game_id) : '');
     sel.innerHTML = '';
     games.forEach(function(g) { sel.add(new Option(gameLabel(g), g.id)); });
-    if (prevVal && games.some(function(g) { return String(g.id) === String(prevVal); })) {
-      sel.value = prevVal;
-    }
-    _notesSubtab = 'pub';
+    if (prevVal && games.some(function(g) { return String(g.id) === String(prevVal); })) sel.value = prevVal;
+    _notesSearch = '';
+    var sInp = document.getElementById('notes-search-inp');
+    if (sInp) sInp.value = '';
+    cancelEditGameNote(true);
     setNotesSubtab('pub', true);
     document.getElementById('notes-modal').classList.add('open');
-    loadGameNotes();
+    loadGameNotes(!Array.isArray(_notesByRoom[chatId]));
   }
 
   function closeNotesModal() {
+    cancelEditGameNote(true);
     var m = document.getElementById('notes-modal');
     if (m) m.classList.remove('open');
   }
 
   function onNotesGameChange() {
-    loadGameNotes();
+    cancelEditGameNote(true);
+    renderGameNotesList();
+  }
+
+  function onNotesSearchInput() {
+    var sInp = document.getElementById('notes-search-inp');
+    _notesSearch = String((sInp && sInp.value) || '').trim().toLowerCase();
+    var clr = document.getElementById('notes-search-clr');
+    if (clr) clr.style.display = _notesSearch ? 'block' : 'none';
+    renderGameNotesList();
+  }
+
+  function clearNotesSearch() {
+    var sInp = document.getElementById('notes-search-inp');
+    if (sInp) sInp.value = '';
+    onNotesSearchInput();
   }
 
   function setNotesSubtab(sub, skipRender) {
     _notesSubtab = sub;
-    var bPub = document.getElementById('notes-tab-pub');
-    var bPriv = document.getElementById('notes-tab-priv');
-    var hEl = document.getElementById('notes-privacy-hint');
-    var inp = document.getElementById('notes-new-inp');
+    if (_editingNoteId) cancelEditGameNote(true);
+    var bPub = document.getElementById('notes-tab-pub'), bPriv = document.getElementById('notes-tab-priv');
+    var hEl = document.getElementById('notes-privacy-hint'), inp = document.getElementById('notes-new-inp');
+    var formWrap = document.getElementById('notes-form-wrap');
     if (bPub) bPub.classList.toggle('active', sub === 'pub');
     if (bPriv) bPriv.classList.toggle('active', sub === 'priv');
+    var canAdd = (sub === 'priv') || isStaff();
+    if (formWrap) formWrap.style.display = canAdd ? 'block' : 'none';
     if (hEl) {
       hEl.textContent = sub === 'pub'
-        ? 'Общие правила, раскладки и хоумрулы — видны всем участникам клуба.'
-        : 'Личные стратегии и заметки — видны только вам.';
+        ? (isStaff() ? 'Общие правила и хоумрулы — видны всем (править могут админы).' : 'Общие правила клуба — добавляют и меняют админы.')
+        : 'Личные стратегии и шпаргалки — видны только вам.';
     }
-    if (inp) {
-      inp.placeholder = sub === 'pub' ? 'Добавить общее правило или нюанс...' : 'Добавить личную заметку...';
-    }
+    if (inp) inp.placeholder = sub === 'pub' ? 'Текст общего правила (Enter — новый абзац)...' : 'Текст личной заметки (Enter — новый абзац)...';
     if (!skipRender) renderGameNotesList();
   }
 
-  async function loadGameNotes() {
-    var gid = Number(document.getElementById('notes-game-sel').value);
-    if (!gid) return;
-    _notesLoading = true;
-    renderGameNotesList();
+  async function loadGameNotes(showSkel) {
+    if (showSkel) { _notesLoading = true; renderGameNotesList(); }
     try {
-      var rows = await api('game_notes?chat_id=eq.' + encodeURIComponent(chatId) + '&game_id=eq.' + gid + '&order=created_at.desc&limit=200');
-      _notesCache = Array.isArray(rows) ? rows : [];
+      var rows = await api('game_notes?chat_id=eq.' + encodeURIComponent(chatId) + '&order=created_at.desc&limit=500');
+      _notesByRoom[chatId] = Array.isArray(rows) ? rows : [];
     } catch (e) {
-      _notesCache = [];
+      if (!_notesByRoom[chatId]) _notesByRoom[chatId] = [];
     } finally {
       _notesLoading = false;
       renderGameNotesList();
@@ -10846,89 +10890,98 @@
   }
 
   function renderGameNotesList() {
-    var box = document.getElementById('notes-list');
+    var box = document.getElementById('notes-list'), sWrap = document.getElementById('notes-search-wrap');
     if (!box) return;
-    if (_notesLoading) {
-      box.innerHTML = '<div class="skel-row"></div><div class="skel-row"></div>';
-      return;
-    }
-    var wantPriv = _notesSubtab === 'priv';
-    var myTgId = tg.user ? String(tg.user.id) : '';
-    var filtered = _notesCache.filter(function(n) {
-      if (wantPriv) return Boolean(n.is_private) && String(n.author_tg_id) === myTgId;
-      return !n.is_private;
+    if (_notesLoading) { box.innerHTML = '<div class="skel-row"></div><div class="skel-row"></div>'; return; }
+    var gid = Number(document.getElementById('notes-game-sel').value), wantPriv = _notesSubtab === 'priv';
+    var myTgId = tg.user ? String(tg.user.id) : '', roomNotes = _notesByRoom[chatId] || [];
+    var byTab = roomNotes.filter(function(n) {
+      if (Number(n.game_id) !== gid) return false;
+      return wantPriv ? (Boolean(n.is_private) && String(n.author_tg_id) === myTgId) : !n.is_private;
     });
+    if (sWrap) sWrap.style.display = (byTab.length >= 4 || _notesSearch) ? 'block' : 'none';
+    var filtered = _notesSearch ? byTab.filter(function(n) { return String(n.content || '').toLowerCase().indexOf(_notesSearch) !== -1; }) : byTab;
 
     if (!filtered.length) {
-      box.innerHTML = '<div class="hint" style="text-align:center;padding:18px 8px;">' +
-        (wantPriv ? 'Личных заметок по этой игре пока нет' : 'Общих заметок клуба по этой игре пока нет') +
-      '</div>';
+      box.innerHTML = '<div class="hint" style="text-align:center;padding:24px 8px;">' +
+        (_notesSearch ? 'По запросу ничего не найдено' : (wantPriv ? 'Личных заметок по этой игре пока нет' : 'Общих заметок клуба по этой игре пока нет')) + '</div>';
       return;
     }
-
-    var staff = isStaff();
-    var canSendChat = !wantPriv && String(chatId).indexOf('-') === 0;
+    var staff = isStaff(), canSendChat = !wantPriv && String(chatId).indexOf('-') === 0;
     box.innerHTML = filtered.map(function(n) {
-      var isMine = myTgId && String(n.author_tg_id) === myTgId;
-      var canDel = isMine || (!wantPriv && staff);
-      var metaLine = !wantPriv && n.author_name ? ('<div class="hint" style="margin-top:4px;font-size:11px;">✍️ ' + esc(n.author_name) + '</div>') : '';
-      var shareBtn = canSendChat ? ('<button type="button" class="small" style="padding:3px 7px;font-size:11.5px;color:var(--btn);" onclick="shareNoteToChat(' + n.id + ')" title="Отправить в чат">&#128228;</button>') : '';
-      var delBtn = canDel ? ('<button type="button" class="small" style="padding:3px 7px;font-size:11.5px;color:#ef4444;" onclick="deleteGameNote(' + n.id + ')" title="Удалить">&#10005;</button>') : '';
-      var actions = (shareBtn || delBtn) ? ('<div style="display:flex;gap:4px;flex-shrink:0;">' + shareBtn + delBtn + '</div>') : '';
-      return '<div class="card" style="padding:9px 11px;margin-bottom:6px;display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">' +
-        '<div style="min-width:0;flex:1;"><div style="font-size:13.5px;line-height:1.38;white-space:pre-line;word-break:break-word;">' + esc(n.content) + '</div>' + metaLine + '</div>' +
-        actions +
-      '</div>';
+      var canManage = wantPriv ? (myTgId && String(n.author_tg_id) === myTgId) : staff;
+      var isLong = String(n.content || '').length > 220 || (String(n.content || '').match(/\n/g) || []).length >= 4;
+      var isExp = Boolean(_notesExpanded[n.id]);
+      var meta = !wantPriv && n.author_name ? ('<span>&#9997;&#65039; ' + esc(n.author_name) + '</span>') : '<span></span>';
+      var btns = (canSendChat ? '<button type="button" class="m-act-btn" style="color:var(--btn);" onclick="shareNoteToChat(' + n.id + ')" title="В чат">&#128228;</button>' : '') +
+        (canManage ? '<button type="button" class="m-act-btn" onclick="startEditGameNote(' + n.id + ')" title="Изменить">&#9999;&#65039;</button>' : '') +
+        (canManage ? '<button type="button" class="m-act-btn" style="color:#ef4444;" onclick="deleteGameNote(' + n.id + ')" title="Удалить">&#128465;</button>' : '');
+      var moreBtn = isLong ? ('<button type="button" class="gn-more" onclick="_notesExpanded[' + n.id + ']=!_notesExpanded[' + n.id + '];renderGameNotesList();">' + (isExp ? 'Свернуть &#9652;' : 'Развернуть &#9662;') + '</button>') : '';
+      return '<div class="gn-card' + (_editingNoteId === n.id ? ' editing' : '') + '">' +
+        '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:5px;" class="hint">' + meta + '<div style="display:flex;gap:5px;">' + btns + '</div></div>' +
+        '<div class="gn-body' + (isLong && !isExp ? ' collapsed' : '') + '">' + esc(n.content) + '</div>' + moreBtn + '</div>';
     }).join('');
   }
 
-  async function addGameNote() {
-    var gid = Number(document.getElementById('notes-game-sel').value);
-    var inp = document.getElementById('notes-new-inp');
+  function startEditGameNote(nid) {
+    var n = (_notesByRoom[chatId] || []).find(function(x) { return x.id === nid; });
+    if (!n) return;
+    _editingNoteId = nid;
+    var inp = document.getElementById('notes-new-inp'), bar = document.getElementById('notes-edit-bar'), btn = document.getElementById('notes-add-btn');
+    if (bar) bar.style.display = 'flex';
+    if (btn) btn.innerHTML = '&#9989; Сохранить изменения';
+    if (inp) { inp.value = n.content || ''; autoResizeNoteTa(inp); inp.focus(); }
+    renderGameNotesList();
+  }
+
+  function cancelEditGameNote(skipRender) {
+    _editingNoteId = null;
+    var inp = document.getElementById('notes-new-inp'), bar = document.getElementById('notes-edit-bar'), btn = document.getElementById('notes-add-btn');
+    if (bar) bar.style.display = 'none';
+    if (btn) btn.innerHTML = '&#10133; Добавить заметку';
+    if (inp) { inp.value = ''; inp.style.height = '54px'; }
+    if (!skipRender) renderGameNotesList();
+  }
+
+  async function saveGameNote() {
+    var gid = Number(document.getElementById('notes-game-sel').value), inp = document.getElementById('notes-new-inp');
     var txt = String((inp && inp.value) || '').trim();
     if (!gid || !txt) return;
     if (!tg.user) return tgAlert('Откройте приложение внутри Telegram.');
-
+    if (_notesSubtab === 'pub' && !isStaff()) return tgAlert('Общие заметки могут добавлять и менять только админы и владелец.');
     var btn = document.getElementById('notes-add-btn');
     if (btn) btn.disabled = true;
-    var me = mePlayer();
-    var authorNm = me ? me.name : ([tg.user.first_name, tg.user.last_name].filter(Boolean).join(' ') || tg.user.username || 'Игрок');
-    var payload = {
-      chat_id: chatId,
-      game_id: gid,
-      author_tg_id: String(tg.user.id),
-      author_name: authorNm,
-      is_private: _notesSubtab === 'priv',
-      content: txt
-    };
     try {
-      var ins = await api('game_notes', 'POST', [payload]);
-      if (inp) inp.value = '';
-      if (ins && ins.length) _notesCache.unshift(ins[0]);
-      else await loadGameNotes();
-      hapticTick();
-      renderGameNotesList();
-    } catch (e) {
-      tgAlert('Ошибка сохранения заметки: ' + e.message);
-    } finally {
-      if (btn) btn.disabled = false;
-    }
+      if (_editingNoteId) {
+        await api('game_notes?id=eq.' + _editingNoteId, 'PATCH', { content: txt });
+        var target = (_notesByRoom[chatId] || []).find(function(x) { return x.id === _editingNoteId; });
+        if (target) target.content = txt;
+        cancelEditGameNote(true);
+      } else {
+        var me = mePlayer();
+        var authorNm = me ? me.name : ([tg.user.first_name, tg.user.last_name].filter(Boolean).join(' ') || tg.user.username || 'Игрок');
+        var ins = await api('game_notes', 'POST', [{ chat_id: chatId, game_id: gid, author_tg_id: String(tg.user.id), author_name: authorNm, is_private: _notesSubtab === 'priv', content: txt }]);
+        if (inp) { inp.value = ''; inp.style.height = '54px'; }
+        if (!_notesByRoom[chatId]) _notesByRoom[chatId] = [];
+        if (ins && ins.length) _notesByRoom[chatId].unshift(ins[0]);
+      }
+      hapticTick(); renderGameNotesList();
+    } catch (e) { tgAlert('Ошибка сохранения заметки: ' + e.message); } finally { if (btn) btn.disabled = false; }
   }
 
   async function deleteGameNote(nid) {
     if (!(await tgConfirm('Удалить эту заметку?', true))) return;
     try {
       await api('game_notes?id=eq.' + nid, 'DELETE');
-      _notesCache = _notesCache.filter(function(n) { return n.id !== nid; });
+      _notesByRoom[chatId] = (_notesByRoom[chatId] || []).filter(function(n) { return n.id !== nid; });
+      if (_editingNoteId === nid) cancelEditGameNote(true);
       renderGameNotesList();
-    } catch (e) {
-      tgAlert('Ошибка удаления: ' + e.message);
-    }
+    } catch (e) { tgAlert('Ошибка удаления: ' + e.message); }
   }
 
   async function shareNoteToChat(nid) {
     if (String(chatId).indexOf('-') !== 0) return;
-    var n = _notesCache.find(function(x) { return x.id === nid; });
+    var n = (_notesByRoom[chatId] || []).find(function(x) { return x.id === nid; });
     if (!n) return;
     var g = games.find(function(x) { return x.id === n.game_id; });
     var msg = '<b>📖 Памятка по игре' + (g ? (': ' + esc(gameLabel(g))) : '') + '</b>\n\n' +

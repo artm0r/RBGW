@@ -1242,16 +1242,9 @@
         </div>
       </div>
       <div id="poll-pane-games" style="display:none;">
-        <input type="text" id="gpoll-question" value="🎲 Во что сыграем?" placeholder="Вопрос опроса..." style="margin-bottom:8px;font-weight:600;">
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
-          <span class="hint" id="gpoll-cnt-lbl">Выбрано: 0 из 10 (минимум 2)</span>
-          <button type="button" class="small" style="padding:4px 9px;font-size:12px;" onclick="pickRandomPollGames()">&#127922; 3 случайные</button>
-        </div>
-        <div id="gpoll-games-list" style="max-height:210px;overflow-y:auto;margin-bottom:8px;"></div>
-        <label style="display:flex;align-items:center;justify-content:space-between;padding:8px 10px;background:var(--sec);border-radius:10px;cursor:pointer;">
-          <span style="font-size:13px;font-weight:600;">Множественный выбор</span>
-          <input type="checkbox" id="gpoll-multi" class="tg-switch" checked>
-        </label>
+        <input type="text" id="gpoll-question" value="🧩 Во что сыграем?" placeholder="Вопрос опроса..." style="margin-bottom:8px;font-weight:600;">
+        <div class="hint" id="gpoll-cnt-lbl" style="margin-bottom:6px;">Выбрано: 0 из 10 (минимум 2)</div>
+        <div id="gpoll-games-list" style="max-height:250px;overflow-y:auto;margin-bottom:4px;"></div>
       </div>
       <div class="modal-foot">
         <button type="button" class="primary" id="gather-send-btn" onclick="sendGatherPollToChat()">&#128232; Отправить опрос</button>
@@ -10665,7 +10658,7 @@
     var noteInp = document.getElementById('gather-note');
     if (noteInp) noteInp.value = '';
     var gqInp = document.getElementById('gpoll-question');
-    if (gqInp) gqInp.value = '🎲 Во что сыграем?';
+    if (gqInp) gqInp.value = '🧩 Во что сыграем?';
     _pollPickedGids = [];
     setPollSubtab('meet');
     updateGatherPreview();
@@ -10752,13 +10745,13 @@
     var qText = '', opts = [], multi = false;
     if (_pollSubtab === 'games') {
       if (_pollPickedGids.length < 2) return tgAlert('Выберите от 2 до 10 настольных игр!');
-      qText = String((document.getElementById('gpoll-question') && document.getElementById('gpoll-question').value) || '').trim() || '🎲 Во что сыграем?';
+      qText = String((document.getElementById('gpoll-question') && document.getElementById('gpoll-question').value) || '').trim() || '🧩 Во что сыграем?';
       opts = _pollPickedGids.map(function(gid) {
         var g = games.find(function(x) { return x.id === gid; });
         return g ? gameLabel(g) : '';
       }).filter(Boolean);
       if (opts.length < 2) return tgAlert('Выберите минимум 2 игры!');
-      multi = Boolean(document.getElementById('gpoll-multi') && document.getElementById('gpoll-multi').checked);
+      multi = true;
     } else {
       qText = buildGatherQuestionText();
       opts = ['✅ Буду!', '🤔 Пока не точно', '❌ Не смогу'];

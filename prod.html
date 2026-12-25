@@ -756,7 +756,7 @@
           </div>
         </div>
         <div class="hint" style="text-align:center;margin-top:10px;padding-top:8px;border-top:1px solid var(--brd);line-height:1.5;">
-          <span style="cursor:pointer;" onclick="onVersionTap()">Версия: <b>prod12</b></span> &bull; Связь: <span style="color:var(--btn);font-weight:600;cursor:pointer;" onclick="openAuthorTg()">@kfeige</span>
+          <span style="cursor:pointer;" onclick="onVersionTap()">Версия: <b>prod12.1</b></span> &bull; Связь: <span style="color:var(--btn);font-weight:600;cursor:pointer;" onclick="openAuthorTg()">@kfeige</span>
         </div>
       </div>
     </div>
@@ -1572,11 +1572,15 @@
       if (!u) { try { u = JSON.parse(inner.get('user')); } catch (e) {} }
       if (!room) room = inner.get('start_param');
     }
-    var openBoard = false, openClub = false, openProfId = null;
+    var openBoard = false, openCoop = false, openClub = false, openProfId = null;
     var rStr = String(room || '');
     if (rStr.endsWith('_table')) {
       room = rStr.slice(0, -6);
       openBoard = true;
+    } else if (rStr.endsWith('_coop')) {
+      room = rStr.slice(0, -5);
+      openBoard = true;
+      openCoop = true;
     } else if (rStr.endsWith('_club')) {
       room = rStr.slice(0, -5);
       openClub = true;
@@ -1585,7 +1589,7 @@
       openProfId = Number(rStr.slice(pIdx + 6)) || null;
       room = rStr.slice(0, pIdx);
     }
-    return { user: u, chatId: room || 'default_room', openBoard: openBoard, openClub: openClub, openProfId: openProfId };
+    return { user: u, chatId: room || 'default_room', openBoard: openBoard, openCoop: openCoop, openClub: openClub, openProfId: openProfId };
   }
 
   var tg = getTgInfo(), chatId = tg.chatId; var userJwt = '';
@@ -2089,8 +2093,10 @@
     saveLastRoomId(chatId);
     loadUserRoomsList().then(function() { renderRoomManageControls(); });
     await reload();
-    if (tg.openBoard) goTab('leaderboard');
-    else if (tg.openClub) goTab('players');
+    if (tg.openBoard) {
+      goTab('leaderboard');
+      if (tg.openCoop) setBoardMode('coop');
+    } else if (tg.openClub) goTab('players');
     else if (tg.openProfId) {
       goTab('players');
       openModal(tg.openProfId);
@@ -2864,25 +2870,26 @@
         }
 
         if (teamMatches.length > 0) {
-          var maxTm = -Infinity, recTmMatchId = null, recTeamNum = null;
+          var bestTm = lowWinsFlag ? Infinity : -Infinity, recTmMatchId = null, recTeamNum = null;
           teamMatches.forEach(function(m) {
             parts.filter(function(x) { return x.match_id === m.id && x.score != null; }).forEach(function(x) {
               var sc = Number(x.score);
-              if (sc > maxTm) {
-                maxTm = sc;
+              var isBetter = lowWinsFlag ? (sc < bestTm) : (sc > bestTm);
+              if (isBetter) {
+                bestTm = sc;
                 recTmMatchId = m.id;
                 recTeamNum = x.team || 1;
               }
             });
           });
-          if (maxTm > -Infinity && recTmMatchId) {
+          if (((lowWinsFlag && bestTm < Infinity) || (!lowWinsFlag && bestTm > -Infinity)) && recTmMatchId) {
             var tmNames = parts.filter(function(x) { return x.match_id === recTmMatchId && (x.team || 1) === recTeamNum; }).map(function(x) {
               var pl = players.find(function(p) { return p.id === x.player_id; });
               return pl ? esc(pl.name) : '';
             }).filter(Boolean).join(', ');
             tiles.push({
-              lbl: '&#9876;&#65039; Рекорд команды',
-              val: pluralPts(maxTm),
+              lbl: lowWinsFlag ? '&#9876;&#65039; Минимум команды' : '&#9876;&#65039; Рекорд команды',
+              val: pluralPts(bestTm),
               sub: tmNames || esc(getGameTeamMeta(g, recTeamNum).name),
               gold: true
             });
@@ -2913,7 +2920,7 @@
       var validTNames = g.team_cfg.names.map(function(n) { return String(n || '').trim(); }).filter(Boolean);
       if (validTNames.length) {
         extraBoxes.push('<div class="vg-box">' +
-          '<div class="hint" style="margin-bottom:6px;">&#9876;&#65039; Стороны / команды</div>' +
+          '<div class="hint" style="margin-bottom:6px;">&#128681; Стороны / команды</div>' +
           '<div>' + validTNames.map(function(n) { return '<span class="vg-pill" style="margin-bottom:2px;">' + esc(n) + '</span>'; }).join('') + '</div>' +
         '</div>');
       }
@@ -3083,25 +3090,26 @@
             pilotsDetail +
           '</div>';
         }).join('');
-        blocks.push('<div class="vg-box"><div class="hint" style="margin-bottom:6px;">&#9876;&#65039; Рейтинг сторон (' + fList.length + ')</div><div>' + fRowsHtml + '</div></div>');
+        blocks.push('<div class="vg-box"><div class="hint" style="margin-bottom:6px;">&#128681; Рейтинг сторон (' + fList.length + ')</div><div>' + fRowsHtml + '</div></div>');
       } else {
         blocks.push('<div class="vg-box"><div class="hint" style="text-align:center;">Командных партий с этими сторонами пока не было</div></div>');
       }
     }
 
     if (g.has_characters) {
-      var cStats = {}, isPtsGame = g.win_type === 'points' && g.track_record !== false;
+      var cStats = {}, isPtsGame = g.win_type === 'points' && g.track_record !== false, lowWChar = isLowWinsGame(g);
+      var initScVal = lowWChar ? Infinity : -Infinity;
       gm.forEach(function(m) {
         parts.filter(function(x) { return x.match_id === m.id && x.character; }).forEach(function(x) {
           var ch = x.character, sc = (isPtsGame && x.score != null && !isNaN(Number(x.score))) ? Number(x.score) : null;
-          if (!cStats[ch]) cStats[ch] = { name: ch, p: 0, w: 0, maxSc: -Infinity, pilots: {} };
+          if (!cStats[ch]) cStats[ch] = { name: ch, p: 0, w: 0, bestSc: initScVal, pilots: {} };
           cStats[ch].p++;
           if (x.is_winner) cStats[ch].w++;
-          if (sc != null && sc > cStats[ch].maxSc) cStats[ch].maxSc = sc;
-          if (!cStats[ch].pilots[x.player_id]) cStats[ch].pilots[x.player_id] = { pid: x.player_id, p: 0, w: 0, maxSc: -Infinity };
+          if (sc != null && (lowWChar ? (sc < cStats[ch].bestSc) : (sc > cStats[ch].bestSc))) cStats[ch].bestSc = sc;
+          if (!cStats[ch].pilots[x.player_id]) cStats[ch].pilots[x.player_id] = { pid: x.player_id, p: 0, w: 0, bestSc: initScVal };
           cStats[ch].pilots[x.player_id].p++;
           if (x.is_winner) cStats[ch].pilots[x.player_id].w++;
-          if (sc != null && sc > cStats[ch].pilots[x.player_id].maxSc) cStats[ch].pilots[x.player_id].maxSc = sc;
+          if (sc != null && (lowWChar ? (sc < cStats[ch].pilots[x.player_id].bestSc) : (sc > cStats[ch].pilots[x.player_id].bestSc))) cStats[ch].pilots[x.player_id].bestSc = sc;
         });
       });
       var cList = Object.keys(cStats).map(function(k) {
@@ -3121,7 +3129,8 @@
               var pl = players.find(function(x) { return x.id === pr.pid; });
               var plNm = pl ? esc((pl.avatar || '🎲') + ' ' + pl.name) : 'Игрок';
               var prWr = pr.p ? Math.round((pr.w / pr.p) * 100) : 0;
-              var scTxt = (isPtsGame && pr.maxSc > -Infinity) ? (' &bull; макс: ' + pr.maxSc) : '';
+              var hasSc = isPtsGame && ((lowWChar && pr.bestSc < Infinity) || (!lowWChar && pr.bestSc > -Infinity));
+              var scTxt = hasSc ? (' &bull; ' + (lowWChar ? 'мин: ' : 'макс: ') + pr.bestSc) : '';
               return '<div class="coop-p-top" style="font-size:12px;margin-bottom:0;"><span>' + plNm + '</span><span><b>' + pr.w + ' из ' + pr.p + '</b> <span class="hint">(' + prWr + '%)' + scTxt + '</span></span></div>';
             }).join('') + '</div>';
           }
@@ -6725,15 +6734,19 @@
 
     if (mType === 'coop') {
       var isCoopWin = sel.some(function(s) { return s.is_winner; });
-      var coopNames = sel.map(function(s) {
+      var coopHasChars = sel.some(function(s) { return Boolean(s.character); });
+      var coopItems = sel.map(function(s) {
         var p = players.find(function(x) { return x.id === s.player_id; });
         if (!p) return '';
-        var chTxt = s.character ? (' (🎭 ' + esc(s.character) + ')') : '';
+        var chTxt = s.character ? (coopHasChars ? (' — 🎭 ' + esc(s.character)) : (' (🎭 ' + esc(s.character) + ')')) : '';
         var specTag = s.is_special ? (' • ⚡ ' + (specCond || 'спец-условие')) : '';
         return mentionTgPlayer(p) + chTxt + specTag;
-      }).filter(Boolean).join(', ');
+      }).filter(Boolean);
       var outcomeTxt = isCoopWin ? '🏆 <b>Победа команды над игрой!</b>' : '💀 <b>Поражение от игры</b>';
-      txt += '\n<b>Итоги партии:</b>\n' + outcomeTxt + '\nУчастники: ' + coopNames;
+      var coopBody = coopHasChars
+        ? ('\n' + coopItems.map(function(line) { return '└ ' + line; }).join('\n'))
+        : ('\nУчастники: ' + coopItems.join(', '));
+      txt += '\n<b>Итоги партии:</b>\n' + outcomeTxt + coopBody;
     } else if (mType === 'teams') {
       var teamsMap = {};
       sel.forEach(function(s) {
@@ -6755,24 +6768,29 @@
         var isTeamSpec = members.some(function(s) { return s.is_special; });
         var teamSpecTag = isTeamSpec ? (' • ⚡ ' + (specCond || 'спец-условие')) : '';
         var tPlace = members[0].place || 1;
-        var mNames = members.map(function(s) {
+        var teamHasChars = members.some(function(s) { return Boolean(s.character); });
+        var mItems = members.map(function(s) {
           var p = players.find(function(x) { return x.id === s.player_id; });
           if (!p) return '';
           var m = mentionTgPlayer(p);
           if (isTeamWin) m = '<b>' + m + '</b>';
-          var chTxt = s.character ? (' (🎭 ' + esc(s.character) + ')') : '';
+          var chTxt = s.character ? (teamHasChars ? (' — 🎭 ' + esc(s.character)) : (' (🎭 ' + esc(s.character) + ')')) : '';
           var pSc = (isPoints && members.length > 1 && members[0].score !== members[1].score) ? (' — ' + s.score) : '';
           return m + chTxt + pSc;
-        }).filter(Boolean).join(', ');
+        }).filter(Boolean);
+
+        var membersBlock = teamHasChars
+          ? mItems.map(function(line) { return '\n└ ' + line; }).join('')
+          : ('\n└ ' + mItems.join(', '));
 
         if (isPoints) {
           var isSharedScore = members.length > 1 && members.every(function(x) { return x.score === members[0].score; });
           var totalSc = isSharedScore ? (members[0].score || 0) : members.reduce(function(acc, x) { return acc + (x.score || 0); }, 0);
           var headPts = placeMedal(tPlace) + ' ' + (isTeamWin ? '<b>' + esc(tMeta.name) + ' (' + pluralPts(totalSc) + ')</b>' : (esc(tMeta.name) + ' (' + pluralPts(totalSc) + ')')) + teamSpecTag;
-          return headPts + '\n└ ' + mNames;
+          return headPts + membersBlock;
         }
         var headWl = (isTeamWin ? '🏆 <b>' : '💀 ') + esc(tMeta.name) + (isTeamWin ? '</b>' : '') + teamSpecTag;
-        return headWl + '\n└ ' + mNames;
+        return headWl + membersBlock;
       });
       txt += '\n<b>Итоги партии:</b>\n' + teamBlocks.join('\n');
     } else if (isPoints) {
@@ -6831,7 +6849,14 @@
       var res = await fetch(SUPABASE_URL.trim() + '/functions/v1/tg-proxy', {
         method: 'POST',
         headers: { 'apikey': SUPABASE_KEY.trim(), 'Authorization': 'Bearer ' + SUPABASE_KEY.trim(), 'Content-Type': 'application/json' },
-        body: JSON.stringify({ action: 'sendMessage', chat_id: chatId, text: txt, initData: getInitData(), with_table_btn: true })
+        body: JSON.stringify({
+          action: 'sendMessage',
+          chat_id: chatId,
+          text: txt,
+          initData: getInitData(),
+          with_table_btn: true,
+          btn_param: mode === 'coop' ? '_coop' : '_table'
+        })
       });
       var data = await res.json();
       if (data.migrated_to && data.migrated_to !== chatId) {
@@ -6861,7 +6886,15 @@
       await fetch(SUPABASE_URL.trim() + '/functions/v1/tg-proxy', {
         method: 'POST',
         headers: { 'apikey': SUPABASE_KEY.trim(), 'Authorization': 'Bearer ' + SUPABASE_KEY.trim(), 'Content-Type': 'application/json' },
-        body: JSON.stringify({ action: 'editMessage', chat_id: chatId, message_id: matchRec.tg_message_id, text: txt, initData: getInitData(), with_table_btn: true })
+        body: JSON.stringify({
+          action: 'editMessage',
+          chat_id: chatId,
+          message_id: matchRec.tg_message_id,
+          text: txt,
+          initData: getInitData(),
+          with_table_btn: true,
+          btn_param: mode === 'coop' ? '_coop' : '_table'
+        })
       });
     } catch (e) {}
   }
@@ -8183,7 +8216,7 @@
       var topSide = Object.keys(sideWins).sort(function(a, b) { return sideWins[b] - sideWins[a]; })[0];
       if (topSide) {
         var sCol = sideColors[topSide] || '#3b82f6';
-        facts.push('<div class="hall-fact"><span class="hint">&#9876;&#65039; Лучшая сторона</span><span style="color:' + sCol + ';font-weight:700;">' + esc(topSide) + ' (' + sideWins[topSide] + ')</span></div>');
+        facts.push('<div class="hall-fact"><span class="hint">&#128681; Лучшая сторона</span><span style="color:' + sCol + ';font-weight:700;">' + esc(topSide) + ' (' + sideWins[topSide] + ')</span></div>');
       }
 
       var showLimit = hallGameExpanded[gr.gid] || 0;
@@ -8263,10 +8296,12 @@
       vmPills.push((g && g.win_type === 'points') ? '&#128290; Очки' : '&#127937; Победа');
     }
     if (m.scenario) {
-      vmPills.push(esc(getGameScenarioLabel(g)) + ': ' + esc(m.scenario));
+      vmPills.push(esc(getGameScenarioIcon(g)) + ' ' + esc(getGameScenarioLabel(g)) + ': ' + esc(m.scenario));
+    }
+    if (mp.some(function(x) { return Boolean(x.is_special); })) {
+      vmPills.push('&#9889; Спец-условие' + (g && g.special_cond ? (': ' + esc(g.special_cond)) : ''));
     }
     if (mp.some(function(x) { return Boolean(x.character); })) vmPills.push('&#127917; Персонажи');
-    if (mp.some(function(x) { return Boolean(x.is_special); })) vmPills.push('&#9889; Спец-условие');
     var vmExps = Array.isArray(m.expansions) ? m.expansions.slice() : [];
     if (g && Array.isArray(g.expansions) && g.expansions.length) {
       vmExps.sort(function(a, b) {
@@ -8293,7 +8328,8 @@
       var membersHtml = mp.map(function(x) {
         var pl = players.find(function(p) { return p.id === x.player_id; });
         var nm = pl ? esc((pl.avatar || '🎲') + ' ' + pl.name) : 'Игрок';
-        return '<span class="badge" style="margin:0 6px 6px 0;display:inline-block;padding:6px 10px;">' + nm + '</span>';
+        var chTag = x.character ? (' <span style="color:#a855f7;">&bull; &#127917; ' + esc(x.character) + '</span>') : '';
+        return '<span class="badge" style="margin:0 6px 6px 0;display:inline-block;padding:6px 10px;">' + nm + chTag + '</span>';
       }).join('');
       pBox.innerHTML = '<div style="' + bannerStyle + '">' + bannerTxt + '</div>' +
         '<div class="hint" style="margin-bottom:6px;">Участники (' + mp.length + '):</div>' +
@@ -8311,9 +8347,7 @@
         var tNum = Number(tKey), mem = tMap[tKey], tMeta = getGameTeamMeta(g, tNum);
         var isW = mem[0].is_winner;
         var hasTeamSpec = mem.some(function(x) { return x.is_special; });
-        var specNote = (hasTeamSpec && g && g.special_cond)
-          ? ('<div class="hint" style="color:#a855f7;margin-top:4px;">&#9889; ' + esc(g.special_cond) + '</div>')
-          : (hasTeamSpec ? '<div class="hint" style="color:#a855f7;margin-top:4px;">&#9889; Спец-условие</div>' : '');
+        var tSpecIc = hasTeamSpec ? ' <span title="Победа по спец-условию">&#9889;</span>' : '';
 
         var rightBadge = '';
         if (hasScores) {
@@ -8336,9 +8370,8 @@
 
         var cardBorder = isW ? 'outline:1.5px solid #eab308;background:rgba(234,179,8,0.08);' : '';
         return '<div class="team-card" style="border-left-color:' + tMeta.color + ';' + cardBorder + '">' +
-          '<div class="team-head"><b>' + esc(tMeta.name) + '</b>' + rightBadge + '</div>' +
+          '<div class="team-head"><div><b>' + esc(tMeta.name) + '</b>' + tSpecIc + '</div>' + rightBadge + '</div>' +
           '<div>' + mPills + '</div>' +
-          specNote +
         '</div>';
       }).join('');
     } else {
@@ -8346,16 +8379,16 @@
         var pl = players.find(function(p) { return p.id === x.player_id; });
         var nm = pl ? esc((pl.avatar || '🎲') + ' ' + pl.name) : 'Игрок';
         var charNote = x.character ? ('<div class="hint" style="color:#a855f7;font-weight:600;">&#127917; ' + esc(x.character) + '</div>') : '';
-        var specNote = (x.is_special && g && g.special_cond) ? ('<div class="hint" style="color:#a855f7;">&#9889; ' + esc(g.special_cond) + '</div>') : (x.is_special ? '<div class="hint" style="color:#a855f7;">&#9889; Спец-условие</div>' : '');
+        var specIc = x.is_special ? ' <span title="Победа по спец-условию">&#9889;</span>' : '';
         var rightCol = '';
         if (hasScores) {
           var med = placeMedal(x.place || 4);
-          rightCol = '<div style="text-align:right;"><span style="font-size:18px;">' + med + '</span><div class="hint">' + pluralPts(x.score || 0) + '</div></div>';
+          rightCol = '<div style="text-align:center;flex-shrink:0;"><span style="font-size:18px;">' + med + '</span><div class="hint">' + pluralPts(x.score || 0) + '</div></div>';
         } else {
-          rightCol = '<span style="font-size:18px;">' + (x.is_winner ? '&#127942;' : '&#128128;') + '</span>';
+          rightCol = '<span style="font-size:18px;flex-shrink:0;">' + (x.is_winner ? '&#127942;' : '&#128128;') + '</span>';
         }
         var rowHighlight = x.is_winner ? 'border:1.5px solid #eab308;background:rgba(234,179,8,0.08);' : '';
-        return '<div class="row" style="margin-bottom:6px;' + rowHighlight + '"><div>' + (x.is_winner ? '<b>' + nm + '</b>' : nm) + charNote + specNote + '</div>' + rightCol + '</div>';
+        return '<div class="row" style="margin-bottom:6px;' + rowHighlight + '"><div>' + (x.is_winner ? '<b>' + nm + '</b>' : nm) + specIc + charNote + '</div>' + rightCol + '</div>';
       }).join('');
     }
 
@@ -8431,14 +8464,13 @@
       var availEdExps = getGameExpansions(g);
       var edExps = availEdExps.filter(function(ex) { return rawEdExps.indexOf(ex) !== -1; });
       var edScen = (g && g.has_scenarios && checkState['em-players'].scenario) ? String(checkState['em-players'].scenario).trim() : null;
-      await api('matches?id=eq.' + editingMatchId, 'PATCH', {
+      var updMatchRows = await api('matches?id=eq.' + editingMatchId, 'PATCH', {
         game_id: Number(gid),
         game_mode: mode,
         expansions: edExps,
         scenario: edScen || null,
         played_at: new Date(document.getElementById('em-date').value).toISOString(),
         notes: document.getElementById('em-notes').value.trim() || null,
-        updated_at: new Date().toISOString(),
         updated_by: editorName || null
       });
       var oldPartIds = parts.filter(function(mp) { return mp.match_id === editingMatchId; }).map(function(mp) { return mp.id; });
@@ -8450,14 +8482,18 @@
       }
       var mObj = matches.find(function(x) { return x.id === editingMatchId; });
       if (mObj) {
-        mObj.game_id = Number(gid);
-        mObj.game_mode = mode;
-        mObj.expansions = edExps;
-        mObj.scenario = edScen || null;
-        mObj.played_at = new Date(document.getElementById('em-date').value).toISOString();
-        mObj.notes = document.getElementById('em-notes').value.trim() || null;
-        mObj.updated_at = new Date().toISOString();
-        mObj.updated_by = editorName || null;
+        if (updMatchRows && updMatchRows.length) {
+          Object.assign(mObj, updMatchRows[0]);
+        } else {
+          mObj.game_id = Number(gid);
+          mObj.game_mode = mode;
+          mObj.expansions = edExps;
+          mObj.scenario = edScen || null;
+          mObj.played_at = new Date(document.getElementById('em-date').value).toISOString();
+          mObj.notes = document.getElementById('em-notes').value.trim() || null;
+          mObj.updated_at = new Date().toISOString();
+          mObj.updated_by = editorName || null;
+        }
       }
       matches.sort(function(a, b) { return new Date(b.played_at) - new Date(a.played_at); });
       parts = parts.filter(function(mp) { return mp.match_id !== editingMatchId; }).concat(newParts || []);
@@ -9755,7 +9791,7 @@
       { k: '✍️ Объём летописи', v: chronicleStr },
       { k: '🔢 Сумма всех очков', v: totalScoreSum.toLocaleString('ru-RU') },
       { k: '🏅 Выдано трофеев', v: String(totalUnlockedAchs) },
-      { k: '⚙️ Сборка', v: 'prod12' }
+      { k: '⚙️ Сборка', v: 'prod12.1' }
     ];
 
     var listHtml = rows.map(function(r) {

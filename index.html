@@ -1572,11 +1572,15 @@
       if (!u) { try { u = JSON.parse(inner.get('user')); } catch (e) {} }
       if (!room) room = inner.get('start_param');
     }
-    var openBoard = false, openClub = false, openProfId = null;
+    var openBoard = false, openCoop = false, openClub = false, openProfId = null;
     var rStr = String(room || '');
     if (rStr.endsWith('_table')) {
       room = rStr.slice(0, -6);
       openBoard = true;
+    } else if (rStr.endsWith('_coop')) {
+      room = rStr.slice(0, -5);
+      openBoard = true;
+      openCoop = true;
     } else if (rStr.endsWith('_club')) {
       room = rStr.slice(0, -5);
       openClub = true;
@@ -1585,7 +1589,7 @@
       openProfId = Number(rStr.slice(pIdx + 6)) || null;
       room = rStr.slice(0, pIdx);
     }
-    return { user: u, chatId: room || 'default_room', openBoard: openBoard, openClub: openClub, openProfId: openProfId };
+    return { user: u, chatId: room || 'default_room', openBoard: openBoard, openCoop: openCoop, openClub: openClub, openProfId: openProfId };
   }
 
   var tg = getTgInfo(), chatId = tg.chatId; var userJwt = '';
@@ -2089,8 +2093,10 @@
     saveLastRoomId(chatId);
     loadUserRoomsList().then(function() { renderRoomManageControls(); });
     await reload();
-    if (tg.openBoard) goTab('leaderboard');
-    else if (tg.openClub) goTab('players');
+    if (tg.openBoard) {
+      goTab('leaderboard');
+      if (tg.openCoop) setBoardMode('coop');
+    } else if (tg.openClub) goTab('players');
     else if (tg.openProfId) {
       goTab('players');
       openModal(tg.openProfId);
@@ -2913,7 +2919,7 @@
       var validTNames = g.team_cfg.names.map(function(n) { return String(n || '').trim(); }).filter(Boolean);
       if (validTNames.length) {
         extraBoxes.push('<div class="vg-box">' +
-          '<div class="hint" style="margin-bottom:6px;">&#9876;&#65039; Стороны / команды</div>' +
+          '<div class="hint" style="margin-bottom:6px;">&#128681; Стороны / команды</div>' +
           '<div>' + validTNames.map(function(n) { return '<span class="vg-pill" style="margin-bottom:2px;">' + esc(n) + '</span>'; }).join('') + '</div>' +
         '</div>');
       }
@@ -3083,7 +3089,7 @@
             pilotsDetail +
           '</div>';
         }).join('');
-        blocks.push('<div class="vg-box"><div class="hint" style="margin-bottom:6px;">&#9876;&#65039; Рейтинг сторон (' + fList.length + ')</div><div>' + fRowsHtml + '</div></div>');
+        blocks.push('<div class="vg-box"><div class="hint" style="margin-bottom:6px;">&#128681; Рейтинг сторон (' + fList.length + ')</div><div>' + fRowsHtml + '</div></div>');
       } else {
         blocks.push('<div class="vg-box"><div class="hint" style="text-align:center;">Командных партий с этими сторонами пока не было</div></div>');
       }
@@ -6831,7 +6837,14 @@
       var res = await fetch(SUPABASE_URL.trim() + '/functions/v1/tg-proxy', {
         method: 'POST',
         headers: { 'apikey': SUPABASE_KEY.trim(), 'Authorization': 'Bearer ' + SUPABASE_KEY.trim(), 'Content-Type': 'application/json' },
-        body: JSON.stringify({ action: 'sendMessage', chat_id: chatId, text: txt, initData: getInitData(), with_table_btn: true })
+        body: JSON.stringify({
+          action: 'sendMessage',
+          chat_id: chatId,
+          text: txt,
+          initData: getInitData(),
+          with_table_btn: true,
+          btn_param: mode === 'coop' ? '_coop' : '_table'
+        })
       });
       var data = await res.json();
       if (data.migrated_to && data.migrated_to !== chatId) {
@@ -6861,7 +6874,15 @@
       await fetch(SUPABASE_URL.trim() + '/functions/v1/tg-proxy', {
         method: 'POST',
         headers: { 'apikey': SUPABASE_KEY.trim(), 'Authorization': 'Bearer ' + SUPABASE_KEY.trim(), 'Content-Type': 'application/json' },
-        body: JSON.stringify({ action: 'editMessage', chat_id: chatId, message_id: matchRec.tg_message_id, text: txt, initData: getInitData(), with_table_btn: true })
+        body: JSON.stringify({
+          action: 'editMessage',
+          chat_id: chatId,
+          message_id: matchRec.tg_message_id,
+          text: txt,
+          initData: getInitData(),
+          with_table_btn: true,
+          btn_param: mode === 'coop' ? '_coop' : '_table'
+        })
       });
     } catch (e) {}
   }
@@ -8263,10 +8284,12 @@
       vmPills.push((g && g.win_type === 'points') ? '&#128290; Очки' : '&#127937; Победа');
     }
     if (m.scenario) {
-      vmPills.push(esc(getGameScenarioLabel(g)) + ': ' + esc(m.scenario));
+      vmPills.push(esc(getGameScenarioIcon(g)) + ' ' + esc(getGameScenarioLabel(g)) + ': ' + esc(m.scenario));
     }
     if (mp.some(function(x) { return Boolean(x.character); })) vmPills.push('&#127917; Персонажи');
-    if (mp.some(function(x) { return Boolean(x.is_special); })) vmPills.push('&#9889; Спец-условие');
+    if (mp.some(function(x) { return Boolean(x.is_special); })) {
+      vmPills.push('&#9889; Спец-условие' + (g && g.special_cond ? (': ' + esc(g.special_cond)) : ''));
+    }
     var vmExps = Array.isArray(m.expansions) ? m.expansions.slice() : [];
     if (g && Array.isArray(g.expansions) && g.expansions.length) {
       vmExps.sort(function(a, b) {
@@ -8311,19 +8334,18 @@
         var tNum = Number(tKey), mem = tMap[tKey], tMeta = getGameTeamMeta(g, tNum);
         var isW = mem[0].is_winner;
         var hasTeamSpec = mem.some(function(x) { return x.is_special; });
-        var specNote = (hasTeamSpec && g && g.special_cond)
-          ? ('<div class="hint" style="color:#a855f7;margin-top:4px;">&#9889; ' + esc(g.special_cond) + '</div>')
-          : (hasTeamSpec ? '<div class="hint" style="color:#a855f7;margin-top:4px;">&#9889; Спец-условие</div>' : '');
+        var specNote = '';
+        var tSpecIc = hasTeamSpec ? ' &#9889;' : '';
 
         var rightBadge = '';
         if (hasScores) {
           var isSh = mem.length > 1 && mem.every(function(x) { return x.score === mem[0].score; });
           var sc = isSh ? (mem[0].score || 0) : mem.reduce(function(a, x) { return a + (x.score || 0); }, 0);
           var med = placeMedal(mem[0].place || 4);
-          rightBadge = '<span class="badge">' + med + ' ' + pluralPts(sc) + '</span>';
+          rightBadge = '<span class="badge">' + med + tSpecIc + ' ' + pluralPts(sc) + '</span>';
         } else {
           rightBadge = isW
-            ? '<span class="badge" style="color:#eab308;">&#127942; Победа</span>'
+            ? '<span class="badge" style="color:#eab308;">&#127942;' + tSpecIc + ' Победа</span>'
             : '<span class="badge" style="color:var(--hint);">&#128128; Поражение</span>';
         }
 
@@ -8346,16 +8368,16 @@
         var pl = players.find(function(p) { return p.id === x.player_id; });
         var nm = pl ? esc((pl.avatar || '🎲') + ' ' + pl.name) : 'Игрок';
         var charNote = x.character ? ('<div class="hint" style="color:#a855f7;font-weight:600;">&#127917; ' + esc(x.character) + '</div>') : '';
-        var specNote = (x.is_special && g && g.special_cond) ? ('<div class="hint" style="color:#a855f7;">&#9889; ' + esc(g.special_cond) + '</div>') : (x.is_special ? '<div class="hint" style="color:#a855f7;">&#9889; Спец-условие</div>' : '');
+        var specIc = x.is_special ? ' <span style="font-size:15px;" title="Победа по спец-условию">&#9889;</span>' : '';
         var rightCol = '';
         if (hasScores) {
           var med = placeMedal(x.place || 4);
-          rightCol = '<div style="text-align:right;"><span style="font-size:18px;">' + med + '</span><div class="hint">' + pluralPts(x.score || 0) + '</div></div>';
+          rightCol = '<div style="text-align:right;flex-shrink:0;"><span style="font-size:18px;">' + med + specIc + '</span><div class="hint">' + pluralPts(x.score || 0) + '</div></div>';
         } else {
-          rightCol = '<span style="font-size:18px;">' + (x.is_winner ? '&#127942;' : '&#128128;') + '</span>';
+          rightCol = '<span style="font-size:18px;flex-shrink:0;">' + (x.is_winner ? '&#127942;' : '&#128128;') + specIc + '</span>';
         }
         var rowHighlight = x.is_winner ? 'border:1.5px solid #eab308;background:rgba(234,179,8,0.08);' : '';
-        return '<div class="row" style="margin-bottom:6px;' + rowHighlight + '"><div>' + (x.is_winner ? '<b>' + nm + '</b>' : nm) + charNote + specNote + '</div>' + rightCol + '</div>';
+        return '<div class="row" style="margin-bottom:6px;' + rowHighlight + '"><div>' + (x.is_winner ? '<b>' + nm + '</b>' : nm) + charNote + '</div>' + rightCol + '</div>';
       }).join('');
     }
 
@@ -8431,14 +8453,13 @@
       var availEdExps = getGameExpansions(g);
       var edExps = availEdExps.filter(function(ex) { return rawEdExps.indexOf(ex) !== -1; });
       var edScen = (g && g.has_scenarios && checkState['em-players'].scenario) ? String(checkState['em-players'].scenario).trim() : null;
-      await api('matches?id=eq.' + editingMatchId, 'PATCH', {
+      var updMatchRows = await api('matches?id=eq.' + editingMatchId, 'PATCH', {
         game_id: Number(gid),
         game_mode: mode,
         expansions: edExps,
         scenario: edScen || null,
         played_at: new Date(document.getElementById('em-date').value).toISOString(),
         notes: document.getElementById('em-notes').value.trim() || null,
-        updated_at: new Date().toISOString(),
         updated_by: editorName || null
       });
       var oldPartIds = parts.filter(function(mp) { return mp.match_id === editingMatchId; }).map(function(mp) { return mp.id; });
@@ -8450,14 +8471,18 @@
       }
       var mObj = matches.find(function(x) { return x.id === editingMatchId; });
       if (mObj) {
-        mObj.game_id = Number(gid);
-        mObj.game_mode = mode;
-        mObj.expansions = edExps;
-        mObj.scenario = edScen || null;
-        mObj.played_at = new Date(document.getElementById('em-date').value).toISOString();
-        mObj.notes = document.getElementById('em-notes').value.trim() || null;
-        mObj.updated_at = new Date().toISOString();
-        mObj.updated_by = editorName || null;
+        if (updMatchRows && updMatchRows.length) {
+          Object.assign(mObj, updMatchRows[0]);
+        } else {
+          mObj.game_id = Number(gid);
+          mObj.game_mode = mode;
+          mObj.expansions = edExps;
+          mObj.scenario = edScen || null;
+          mObj.played_at = new Date(document.getElementById('em-date').value).toISOString();
+          mObj.notes = document.getElementById('em-notes').value.trim() || null;
+          mObj.updated_at = new Date().toISOString();
+          mObj.updated_by = editorName || null;
+        }
       }
       matches.sort(function(a, b) { return new Date(b.played_at) - new Date(a.played_at); });
       parts = parts.filter(function(mp) { return mp.match_id !== editingMatchId; }).concat(newParts || []);

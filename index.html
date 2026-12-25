@@ -6734,15 +6734,19 @@
 
     if (mType === 'coop') {
       var isCoopWin = sel.some(function(s) { return s.is_winner; });
-      var coopNames = sel.map(function(s) {
+      var coopHasChars = sel.some(function(s) { return Boolean(s.character); });
+      var coopItems = sel.map(function(s) {
         var p = players.find(function(x) { return x.id === s.player_id; });
         if (!p) return '';
-        var chTxt = s.character ? (' (🎭 ' + esc(s.character) + ')') : '';
+        var chTxt = s.character ? (coopHasChars ? (' — 🎭 ' + esc(s.character)) : (' (🎭 ' + esc(s.character) + ')')) : '';
         var specTag = s.is_special ? (' • ⚡ ' + (specCond || 'спец-условие')) : '';
         return mentionTgPlayer(p) + chTxt + specTag;
-      }).filter(Boolean).join(', ');
+      }).filter(Boolean);
       var outcomeTxt = isCoopWin ? '🏆 <b>Победа команды над игрой!</b>' : '💀 <b>Поражение от игры</b>';
-      txt += '\n<b>Итоги партии:</b>\n' + outcomeTxt + '\nУчастники: ' + coopNames;
+      var coopBody = coopHasChars
+        ? ('\n' + coopItems.map(function(line) { return '└ ' + line; }).join('\n'))
+        : ('\nУчастники: ' + coopItems.join(', '));
+      txt += '\n<b>Итоги партии:</b>\n' + outcomeTxt + coopBody;
     } else if (mType === 'teams') {
       var teamsMap = {};
       sel.forEach(function(s) {
@@ -6764,24 +6768,29 @@
         var isTeamSpec = members.some(function(s) { return s.is_special; });
         var teamSpecTag = isTeamSpec ? (' • ⚡ ' + (specCond || 'спец-условие')) : '';
         var tPlace = members[0].place || 1;
-        var mNames = members.map(function(s) {
+        var teamHasChars = members.some(function(s) { return Boolean(s.character); });
+        var mItems = members.map(function(s) {
           var p = players.find(function(x) { return x.id === s.player_id; });
           if (!p) return '';
           var m = mentionTgPlayer(p);
           if (isTeamWin) m = '<b>' + m + '</b>';
-          var chTxt = s.character ? (' (🎭 ' + esc(s.character) + ')') : '';
+          var chTxt = s.character ? (teamHasChars ? (' — 🎭 ' + esc(s.character)) : (' (🎭 ' + esc(s.character) + ')')) : '';
           var pSc = (isPoints && members.length > 1 && members[0].score !== members[1].score) ? (' — ' + s.score) : '';
           return m + chTxt + pSc;
-        }).filter(Boolean).join(', ');
+        }).filter(Boolean);
+
+        var membersBlock = teamHasChars
+          ? mItems.map(function(line) { return '\n└ ' + line; }).join('')
+          : ('\n└ ' + mItems.join(', '));
 
         if (isPoints) {
           var isSharedScore = members.length > 1 && members.every(function(x) { return x.score === members[0].score; });
           var totalSc = isSharedScore ? (members[0].score || 0) : members.reduce(function(acc, x) { return acc + (x.score || 0); }, 0);
           var headPts = placeMedal(tPlace) + ' ' + (isTeamWin ? '<b>' + esc(tMeta.name) + ' (' + pluralPts(totalSc) + ')</b>' : (esc(tMeta.name) + ' (' + pluralPts(totalSc) + ')')) + teamSpecTag;
-          return headPts + '\n└ ' + mNames;
+          return headPts + membersBlock;
         }
         var headWl = (isTeamWin ? '🏆 <b>' : '💀 ') + esc(tMeta.name) + (isTeamWin ? '</b>' : '') + teamSpecTag;
-        return headWl + '\n└ ' + mNames;
+        return headWl + membersBlock;
       });
       txt += '\n<b>Итоги партии:</b>\n' + teamBlocks.join('\n');
     } else if (isPoints) {
@@ -8289,10 +8298,10 @@
     if (m.scenario) {
       vmPills.push(esc(getGameScenarioIcon(g)) + ' ' + esc(getGameScenarioLabel(g)) + ': ' + esc(m.scenario));
     }
-    if (mp.some(function(x) { return Boolean(x.character); })) vmPills.push('&#127917; Персонажи');
     if (mp.some(function(x) { return Boolean(x.is_special); })) {
       vmPills.push('&#9889; Спец-условие' + (g && g.special_cond ? (': ' + esc(g.special_cond)) : ''));
     }
+    if (mp.some(function(x) { return Boolean(x.character); })) vmPills.push('&#127917; Персонажи');
     var vmExps = Array.isArray(m.expansions) ? m.expansions.slice() : [];
     if (g && Array.isArray(g.expansions) && g.expansions.length) {
       vmExps.sort(function(a, b) {
@@ -8319,7 +8328,8 @@
       var membersHtml = mp.map(function(x) {
         var pl = players.find(function(p) { return p.id === x.player_id; });
         var nm = pl ? esc((pl.avatar || '🎲') + ' ' + pl.name) : 'Игрок';
-        return '<span class="badge" style="margin:0 6px 6px 0;display:inline-block;padding:6px 10px;">' + nm + '</span>';
+        var chTag = x.character ? (' <span style="color:#a855f7;">&bull; &#127917; ' + esc(x.character) + '</span>') : '';
+        return '<span class="badge" style="margin:0 6px 6px 0;display:inline-block;padding:6px 10px;">' + nm + chTag + '</span>';
       }).join('');
       pBox.innerHTML = '<div style="' + bannerStyle + '">' + bannerTxt + '</div>' +
         '<div class="hint" style="margin-bottom:6px;">Участники (' + mp.length + '):</div>' +
@@ -8337,18 +8347,17 @@
         var tNum = Number(tKey), mem = tMap[tKey], tMeta = getGameTeamMeta(g, tNum);
         var isW = mem[0].is_winner;
         var hasTeamSpec = mem.some(function(x) { return x.is_special; });
-        var specNote = '';
-        var tSpecIc = hasTeamSpec ? ' &#9889;' : '';
+        var tSpecIc = hasTeamSpec ? ' <span title="Победа по спец-условию">&#9889;</span>' : '';
 
         var rightBadge = '';
         if (hasScores) {
           var isSh = mem.length > 1 && mem.every(function(x) { return x.score === mem[0].score; });
           var sc = isSh ? (mem[0].score || 0) : mem.reduce(function(a, x) { return a + (x.score || 0); }, 0);
           var med = placeMedal(mem[0].place || 4);
-          rightBadge = '<span class="badge">' + med + tSpecIc + ' ' + pluralPts(sc) + '</span>';
+          rightBadge = '<span class="badge">' + med + ' ' + pluralPts(sc) + '</span>';
         } else {
           rightBadge = isW
-            ? '<span class="badge" style="color:#eab308;">&#127942;' + tSpecIc + ' Победа</span>'
+            ? '<span class="badge" style="color:#eab308;">&#127942; Победа</span>'
             : '<span class="badge" style="color:var(--hint);">&#128128; Поражение</span>';
         }
 
@@ -8361,9 +8370,8 @@
 
         var cardBorder = isW ? 'outline:1.5px solid #eab308;background:rgba(234,179,8,0.08);' : '';
         return '<div class="team-card" style="border-left-color:' + tMeta.color + ';' + cardBorder + '">' +
-          '<div class="team-head"><b>' + esc(tMeta.name) + '</b>' + rightBadge + '</div>' +
+          '<div class="team-head"><div><b>' + esc(tMeta.name) + '</b>' + tSpecIc + '</div>' + rightBadge + '</div>' +
           '<div>' + mPills + '</div>' +
-          specNote +
         '</div>';
       }).join('');
     } else {

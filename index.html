@@ -116,6 +116,7 @@
     @keyframes modalPopIn { from { opacity: 0; transform: scale(0.95) translateY(6px); } to { opacity: 1; transform: scale(1) translateY(0); } }
     .modal-box { background: var(--bg); width: 100%; max-width: 420px; border-radius: 16px; padding: 0 16px 16px; max-height: 85vh; overflow-y: auto; }
     .modal-box > div:first-child { position: sticky; top: 0; background: var(--bg); z-index: 15; padding: 14px 0 8px; margin-top: 0 !important; }
+    .modal-foot { position: sticky; bottom: -16px; background: var(--bg); z-index: 15; padding: 10px 0 16px; margin: 8px 0 -16px; border-top: 1px solid var(--brd); }
     .ach { display: flex; align-items: center; gap: 10px; padding: 10px; border-radius: 10px; background: var(--sec); opacity: 0.55; margin-top: 8px; }
     .ach.tier-open { opacity: 0.86; }
     .ach.ok { opacity: 1; border: 1px solid #eab308; }
@@ -160,7 +161,7 @@
     .sc-qbtn:active { transform: scale(0.94); opacity: 0.8; }
     .sc-val-pill { min-width: 62px; height: 34px; padding: 0 10px; border-radius: 9px; background: var(--bg); border: 1.5px solid var(--btn); color: var(--txt); font-size: 15px; font-weight: 800; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; font-variant-numeric: tabular-nums; }
     .chess-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 10px 0 12px; }
-    .chess-tile { position: relative; background: var(--sec); border: 1.5px solid transparent; border-radius: 14px; padding: 16px 10px; min-height: 112px; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; cursor: pointer; transition: all 0.15s ease; min-width: 0; }
+    .chess-tile { position: relative; background: var(--sec); border: 1.5px solid transparent; border-radius: 14px; padding: 22px 10px 14px; min-height: 112px; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; cursor: pointer; transition: all 0.15s ease; min-width: 0; }
     .chess-tile:active { transform: scale(0.97); }
     .chess-tile.span-2 { grid-column: span 2; }
     .chess-tile.active { border-color: var(--btn); background: rgba(59, 130, 246, 0.15); box-shadow: 0 4px 14px rgba(59, 130, 246, 0.22); }
@@ -308,7 +309,7 @@
     .cdeal-chip { display: inline-block; padding: 5px 9px; border-radius: 12px; border: 1px solid rgba(168, 85, 247, 0.45); background: rgba(168, 85, 247, 0.12); color: #9333ea; font-size: 12px; font-weight: 600; margin: 0 5px 5px 0; cursor: pointer; transition: all 0.15s; user-select: none; }
     @media (prefers-color-scheme: dark) { .cdeal-chip { color: #d8b4fe; } }
     .cdeal-chip.banned { opacity: 0.42; text-decoration: line-through; background: var(--bg); border-color: var(--brd); color: var(--hint); }
-    .cdeal-res-row { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 9px 11px; background: var(--sec); border-radius: 10px; margin-bottom: 6px; border: 1.5px solid rgba(168, 85, 247, 0.35); }
+    .cdeal-res-row { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 10px 12px; background: var(--sec); border-radius: 11px; margin-bottom: 6px; border: none; }
     .cdeal-pick-pill { display: inline-flex; align-items: center; gap: 4px; padding: 4px 8px; border-radius: 8px; font-size: 12px; font-weight: 600; border: 1px solid var(--brd); background: var(--bg); color: var(--hint); cursor: pointer; margin: 4px 5px 0 0; }
     .cdeal-pick-pill.active { border-color: #a855f7; background: rgba(168, 85, 247, 0.16); color: #9333ea; font-weight: 700; }
     @media (prefers-color-scheme: dark) { .cdeal-pick-pill.active { color: #d8b4fe; } }
@@ -348,7 +349,7 @@
     @keyframes eeFlashFire { 0%, 100% { box-shadow: none; } 25% { box-shadow: 0 0 0 2px #ef4444, 0 0 20px rgba(239, 68, 68, 0.6); background: rgba(239, 68, 68, 0.18); } }
     .timer-disp.magic42 { background: linear-gradient(90deg, #3b82f6, #a855f7, #ec4899, #eab308); -webkit-background-clip: text; -webkit-text-fill-color: transparent; transform: scale(1.06); transition: transform 0.2s; }
     body.ee-table-flip { animation: eeTableFlip 1.45s cubic-bezier(0.25, 0.9, 0.3, 1); }
-    .ee-boom-shake { animation: eeBoomShake 0.55s ease !important; }
+    .ee-boom-shake { animation: eeBoomShake 0.55s ease; }
     @keyframes eeBoomShake { 0%, 100% { transform: translate(0, 0); } 15% { transform: translate(-6px, 4px); } 30% { transform: translate(6px, -4px); } 45% { transform: translate(-5px, -3px); } 60% { transform: translate(5px, 3px); } 75% { transform: translate(-3px, 2px); } }
     @keyframes eeTableFlip { 0% { transform: rotate(0deg); } 18% { transform: rotate(184deg); } 30% { transform: rotate(177deg); } 75% { transform: rotate(180deg); } 100% { transform: rotate(0deg); } }
     .ee-vignette-666 { position: fixed; inset: 0; pointer-events: none; z-index: 9300; box-shadow: inset 0 0 90px 28px rgba(220, 38, 38, 0.65); animation: eeVigFade 1.6s ease forwards; }
@@ -846,7 +847,7 @@
         </div>
       </div>
       <div id="table-scores-list"></div>
-      <div id="table-transfer-box" style="display:none;margin-top:10px;padding-top:10px;border-top:1px solid var(--brd);">
+      <div id="table-transfer-box" class="modal-foot" style="display:none;">
         <div class="inline" style="margin-bottom:0;">
           <select id="table-points-game" style="margin-bottom:0;font-size:14px;padding:10px 30px 10px 12px;min-height:42px;"></select>
           <button type="button" class="small" style="background:var(--btn);color:#fff;border:none;font-weight:600;padding:10px 12px;" onclick="transferTableScores()">&#128229; В партию</button>
@@ -862,49 +863,53 @@
         <h3 style="margin:0;">&#9201;&#65039; Время</h3>
         <button type="button" class="m-close-btn" onclick="closeTimeModal()">&#10005;</button>
       </div>
-      <div class="seg-bar" style="margin-bottom:10px;">
-        <button type="button" class="seg-tab active" id="btn-mode-sw" onclick="setClockMode('sw')">Секундомер</button>
-        <button type="button" class="seg-tab" id="btn-mode-tm" onclick="setClockMode('tm')">Таймер</button>
-        <button type="button" class="seg-tab" id="btn-mode-ch" onclick="setClockMode('ch')">Часы</button>
-      </div>
-      <div id="tm-presets" style="display:none;margin-bottom:6px;">
-        <div style="display:flex;gap:5px;">
-          <button type="button" class="small" style="flex:1;padding:7px 4px;" onclick="setTimerSec(30)">30с</button>
-          <button type="button" class="small" style="flex:1;padding:7px 4px;" onclick="setTimerSec(60)">1м</button>
-          <button type="button" class="small" style="flex:1;padding:7px 4px;" onclick="setTimerSec(120)">2м</button>
-          <button type="button" class="small" style="flex:1;padding:7px 4px;" onclick="setTimerSec(180)">3м</button>
-          <button type="button" class="small" style="flex:1.2;padding:7px 4px;font-weight:600;" onclick="toggleCustomTimerRow()">Своё</button>
+      <div id="time-shake-wrap">
+        <div class="seg-bar" style="margin-bottom:10px;">
+          <button type="button" class="seg-tab active" id="btn-mode-sw" onclick="setClockMode('sw')">Секундомер</button>
+          <button type="button" class="seg-tab" id="btn-mode-tm" onclick="setClockMode('tm')">Таймер</button>
+          <button type="button" class="seg-tab" id="btn-mode-ch" onclick="setClockMode('ch')">Часы</button>
         </div>
-        <div id="tm-custom-row" style="display:none;gap:6px;align-items:center;margin-top:6px;">
-          <input type="text" inputmode="numeric" id="tm-custom-min" placeholder="Мин" style="margin:0;padding:8px;text-align:center;font-size:14px;">
-          <b>:</b>
-          <input type="text" inputmode="numeric" id="tm-custom-sec" placeholder="Сек" style="margin:0;padding:8px;text-align:center;font-size:14px;">
-          <button type="button" class="small" style="padding:9px 12px;font-weight:600;" onclick="applyCustomTimer()">Задать</button>
+        <div id="tm-presets" style="display:none;margin-bottom:6px;">
+          <div style="display:flex;gap:5px;">
+            <button type="button" class="small" style="flex:1;padding:7px 4px;" onclick="setTimerSec(30)">30с</button>
+            <button type="button" class="small" style="flex:1;padding:7px 4px;" onclick="setTimerSec(60)">1м</button>
+            <button type="button" class="small" style="flex:1;padding:7px 4px;" onclick="setTimerSec(120)">2м</button>
+            <button type="button" class="small" style="flex:1;padding:7px 4px;" onclick="setTimerSec(180)">3м</button>
+            <button type="button" class="small" style="flex:1.2;padding:7px 4px;font-weight:600;" onclick="toggleCustomTimerRow()">Своё</button>
+          </div>
+          <div id="tm-custom-row" style="display:none;gap:6px;align-items:center;margin-top:6px;">
+            <input type="text" inputmode="numeric" id="tm-custom-min" placeholder="Мин" style="margin:0;padding:8px;text-align:center;font-size:14px;">
+            <b>:</b>
+            <input type="text" inputmode="numeric" id="tm-custom-sec" placeholder="Сек" style="margin:0;padding:8px;text-align:center;font-size:14px;">
+            <button type="button" class="small" style="padding:9px 12px;font-weight:600;" onclick="applyCustomTimer()">Задать</button>
+          </div>
         </div>
-      </div>
-      <div id="ch-presets" style="display:none;margin-bottom:6px;">
-        <div style="display:flex;gap:5px;">
-          <button type="button" class="small" style="flex:1;padding:7px 4px;" onclick="setChessSec(180)">3м</button>
-          <button type="button" class="small" style="flex:1;padding:7px 4px;" onclick="setChessSec(300)">5м</button>
-          <button type="button" class="small" style="flex:1;padding:7px 4px;" onclick="setChessSec(600)">10м</button>
-          <button type="button" class="small" style="flex:1;padding:7px 4px;" onclick="setChessSec(900)">15м</button>
-          <button type="button" class="small" style="flex:1.2;padding:7px 4px;font-weight:600;" onclick="toggleCustomChessRow()">Своё</button>
+        <div id="ch-presets" style="display:none;margin-bottom:6px;">
+          <div style="display:flex;gap:5px;">
+            <button type="button" class="small" style="flex:1;padding:7px 4px;" onclick="setChessSec(180)">3м</button>
+            <button type="button" class="small" style="flex:1;padding:7px 4px;" onclick="setChessSec(300)">5м</button>
+            <button type="button" class="small" style="flex:1;padding:7px 4px;" onclick="setChessSec(600)">10м</button>
+            <button type="button" class="small" style="flex:1;padding:7px 4px;" onclick="setChessSec(900)">15м</button>
+            <button type="button" class="small" style="flex:1.2;padding:7px 4px;font-weight:600;" onclick="toggleCustomChessRow()">Своё</button>
+          </div>
+          <div id="ch-custom-row" style="display:none;gap:6px;align-items:center;margin-top:6px;">
+            <input type="text" inputmode="numeric" id="ch-custom-min" placeholder="Мин" style="margin:0;padding:8px;text-align:center;font-size:14px;">
+            <b>:</b>
+            <input type="text" inputmode="numeric" id="ch-custom-sec" placeholder="Сек" style="margin:0;padding:8px;text-align:center;font-size:14px;">
+            <button type="button" class="small" style="padding:9px 12px;font-weight:600;" onclick="applyCustomChess()">Задать</button>
+          </div>
         </div>
-        <div id="ch-custom-row" style="display:none;gap:6px;align-items:center;margin-top:6px;">
-          <input type="text" inputmode="numeric" id="ch-custom-min" placeholder="Минуты на игрока" style="margin:0;padding:8px;text-align:center;font-size:14px;flex:1;">
-          <button type="button" class="small" style="padding:9px 14px;font-weight:600;" onclick="applyCustomChess()">Задать</button>
+        <div id="clock-disp" class="timer-disp">00:00</div>
+        <div id="tm-loop-wrap" style="display:none;margin-bottom:10px;">
+          <label style="display:flex;align-items:center;justify-content:space-between;padding:9px 12px;background:var(--sec);border-radius:11px;cursor:pointer;">
+            <span style="font-size:13px;font-weight:600;">&#128260; Автоповтор (песочные часы)</span>
+            <input type="checkbox" id="tm-auto-loop" class="tg-switch">
+          </label>
         </div>
+        <div id="sw-laps-box" style="display:none;max-height:140px;overflow-y:auto;margin-bottom:10px;"></div>
+        <div id="chess-box" style="display:none;"></div>
       </div>
-      <div id="clock-disp" class="timer-disp">00:00</div>
-      <div id="tm-loop-wrap" style="display:none;margin-bottom:10px;">
-        <label style="display:flex;align-items:center;justify-content:space-between;padding:9px 12px;background:var(--sec);border-radius:11px;cursor:pointer;">
-          <span style="font-size:13px;font-weight:600;">&#128260; Автоповтор (песочные часы)</span>
-          <input type="checkbox" id="tm-auto-loop" class="tg-switch">
-        </label>
-      </div>
-      <div id="sw-laps-box" style="display:none;max-height:140px;overflow-y:auto;margin-bottom:10px;"></div>
-      <div id="chess-box" style="display:none;"></div>
-      <div style="display:flex;gap:8px;">
+      <div class="modal-foot" style="display:flex;gap:8px;">
         <button type="button" class="small" id="clock-reset-btn" style="display:none;flex:1;padding:12px 8px;font-size:14px;font-weight:600;" onclick="resetClock()">Сброс</button>
         <button type="button" class="small" id="sw-lap-btn" style="display:none;flex:1;padding:12px 8px;font-size:14px;font-weight:600;" onclick="recordSwLap()">&#128681; Круг</button>
         <button type="button" class="primary" id="clock-toggle" style="flex:2;" onclick="toggleClock()">Старт</button>
@@ -1030,10 +1035,10 @@
         <div style="display:flex;gap:6px;">
           <button type="button" class="small" id="wheel-dec-btn" onclick="changeWheelCount(-1)">&#8722;</button>
           <button type="button" class="small" id="wheel-inc-btn" onclick="changeWheelCount(1)">+</button>
-          <button type="button" class="small" onclick="resetWheelState()">Сбросить</button>
+          <button type="button" class="small" onclick="resetWheelState()">Сброс</button>
         </div>
       </div>
-      <div class="hint" style="text-align:center;margin-top:6px;">Нажмите на сектор, чтобы сменить цвет &bull; Нажмите на игрока, чтобы крутить</div>
+      <div class="hint" style="margin-top:6px;">Нажмите на сектор для смены цвета или на игрока для вращения</div>
       <div class="wheel-wrap">
         <div class="wheel-ptr">
           <svg viewBox="0 0 32 36" width="32" height="36" fill="none">
@@ -1044,7 +1049,9 @@
         <svg id="wheel-svg" class="wheel-svg" viewBox="0 0 200 200"></svg>
       </div>
       <div id="wheel-players-list"></div>
-      <button type="button" class="primary" id="wheel-all-btn" style="display:none;margin-top:10px;padding:11px;font-size:15px;" onclick="spinWheelForAll()">&#127922; Раздать всем сразу</button>
+      <div id="wheel-foot-wrap" class="modal-foot" style="display:none;">
+        <button type="button" class="primary" id="wheel-all-btn" onclick="spinWheelForAll()">&#127922; Раздать всем</button>
+      </div>
     </div>
   </div>
 
@@ -1065,40 +1072,44 @@
         </div>
       </div>
       <div id="teams-slots-box" style="margin-bottom:10px;"></div>
-      <button type="button" class="primary" style="margin-bottom:10px;" onclick="shuffleTeamsModal()">&#127922; Сформировать команды</button>
       <div id="teams-result-box"></div>
+      <div class="modal-foot">
+        <button type="button" class="primary" id="teams-gen-btn" onclick="shuffleTeamsModal()">&#127922; Сформировать</button>
+      </div>
     </div>
   </div>
 
   <div id="elim-modal" class="modal" onclick="if(event.target===this)closeElimModal()">
     <div class="modal-box">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
-        <h3 style="margin:0;">&#128165; Арена выбывания</h3>
+        <h3 style="margin:0;">&#128165; Выбывание</h3>
         <button type="button" class="small" onclick="closeElimModal()">X</button>
       </div>
-      <div id="elim-status-lbl" class="hint" style="margin-bottom:10px;font-weight:600;">Нажмите «Выбить игрока» или коснитесь карточки</div>
-      <div id="elim-ctrl-row" style="display:flex;gap:6px;margin-bottom:10px;">
-        <button type="button" class="primary" id="elim-spin-btn" style="flex:2;padding:10px 4px;font-size:13.5px;" onclick="spinElimModal(false)">&#128165; По одному</button>
-        <button type="button" class="primary" id="elim-auto-btn" style="flex:2.5;padding:10px 4px;font-size:13.5px;" onclick="spinElimModal(true)">&#9889; Всех по очереди</button>
-        <button type="button" class="small" id="elim-reset-btn" style="flex:0.8;padding:10px 4px;" onclick="resetElimModal()">&#128260;</button>
-      </div>
-      <button type="button" class="primary" id="elim-restart-btn" style="display:none;margin-bottom:10px;padding:11px;font-size:15px;" onclick="resetElimModal()">&#128260; Начать заново</button>
+      <div id="elim-status-lbl" class="hint" style="margin-bottom:10px;font-weight:600;">Нажмите кнопку внизу или коснитесь карточки</div>
       <div id="elim-players-list" class="elim-grid"></div>
+      <div class="modal-foot">
+        <div id="elim-ctrl-row" style="display:flex;gap:6px;">
+          <button type="button" class="small" id="elim-reset-btn" style="padding:11px 10px;font-weight:600;" onclick="resetElimModal()">Сброс</button>
+          <button type="button" class="small" id="elim-spin-btn" style="flex:1;padding:11px 6px;font-weight:600;" onclick="spinElimModal(false)">&#128165; По одному</button>
+          <button type="button" class="primary" id="elim-auto-btn" style="flex:1.4;padding:11px 6px;font-size:14px;" onclick="spinElimModal(true)">&#9889; До финала</button>
+        </div>
+        <button type="button" class="primary" id="elim-restart-btn" style="display:none;" onclick="resetElimModal()">Начать заново</button>
+      </div>
     </div>
   </div>
 
   <div id="first-modal" class="modal" onclick="if(event.target===this)closeFirstModal()">
     <div class="modal-box">
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
         <h3>&#127922; Кто ходит первым</h3>
         <button type="button" class="small" onclick="closeFirstModal()">X</button>
       </div>
-      <div id="first-status-hint" class="hint" style="margin-bottom:10px;">Бросьте кубик d20, чтобы определить очерёдность хода.</div>
-      <div style="display:flex;gap:8px;margin-bottom:10px;">
-        <button type="button" class="primary" id="first-roll-btn" style="flex:2;" onclick="rollFirstDice(false)">&#127922; Бросить кубики</button>
-        <button type="button" class="small" id="first-tie-btn" style="display:none;flex:1;border-color:var(--btn);color:var(--btn);font-weight:600;" onclick="rollFirstDice(true)">&#9876;&#65039; Ничья</button>
-      </div>
+      <div id="first-status-hint" class="hint" style="margin-bottom:10px;">Бросьте кубик d20, чтобы определить очерёдность хода</div>
       <div id="first-players-list"></div>
+      <div class="modal-foot" style="display:flex;gap:8px;">
+        <button type="button" class="small" id="first-tie-btn" style="display:none;flex:1;padding:12px 8px;color:var(--btn);font-weight:700;" onclick="rollFirstDice(true)">&#9876;&#65039; Ничья</button>
+        <button type="button" class="primary" id="first-roll-btn" style="flex:2;" onclick="rollFirstDice(false)">&#127922; Бросить кубики</button>
+      </div>
     </div>
   </div>
 
@@ -1124,9 +1135,11 @@
           <button type="button" class="small" style="padding:3px 8px;font-size:11.5px;" onclick="resetCharDealBans()">Вернуть всех</button>
         </div>
         <div id="cd-pool-chips" style="max-height:135px;overflow-y:auto;margin-bottom:10px;padding:6px;background:var(--sec);border-radius:10px;"></div>
-        <button type="button" class="primary" id="cd-spin-btn" style="margin-bottom:10px;" onclick="dealCharacters()">&#127922; Раздать персонажей</button>
         <div id="cd-result-list"></div>
-        <button type="button" class="primary" id="cd-transfer-btn" style="display:none;margin-top:8px;padding:11px;font-size:15px;" onclick="transferDealtChars()">&#128229; В партию</button>
+        <div class="modal-foot" style="display:flex;gap:8px;">
+          <button type="button" class="primary" id="cd-spin-btn" style="flex:1;" onclick="dealCharacters()">&#127922; Раздать</button>
+          <button type="button" class="primary" id="cd-transfer-btn" style="display:none;flex:1.4;padding:11px;font-size:15px;" onclick="transferDealtChars()">&#128229; В партию</button>
+        </div>
       </div>
     </div>
   </div>
@@ -1163,8 +1176,8 @@
       </div>
       <div id="coin-hist-bar" style="margin-bottom:10px;"></div>
       <div style="display:flex;gap:8px;">
-        <button type="button" class="primary" id="coin-flip-btn" style="flex:2;padding:11px;font-size:15px;" onclick="flipCoin()">&#129689; Подбросить</button>
-        <button type="button" class="small" id="coin-reset-btn" style="display:none;flex:1;" onclick="resetCoinHist()">Сброс</button>
+        <button type="button" class="small" id="coin-reset-btn" style="display:none;flex:1;padding:11px;font-size:14px;font-weight:600;" onclick="resetCoinHist()">Сброс</button>
+        <button type="button" class="primary" id="coin-flip-btn" style="flex:2;padding:11px;font-size:15px;" onclick="flipCoin()">Подбросить</button>
       </div>
     </div>
   </div>
@@ -1187,8 +1200,8 @@
       <div id="gp-hint" class="hint" style="margin-bottom:4px;">Выберите одну из тайных коробок на столе:</div>
       <div id="gp-cards-grid" class="gpick-grid"></div>
       <div style="display:flex;gap:8px;margin-top:10px;">
-        <button type="button" class="small" style="flex:1;padding:10px;font-weight:600;" onclick="shuffleGamePickCards()">&#128260; Перетасовать</button>
-        <button type="button" class="primary" id="gp-to-match-btn" style="display:none;flex:1.5;padding:10px;font-size:14.5px;" onclick="transferPickedGameToMatch()">&#9997;&#65039; В партию</button>
+        <button type="button" class="small" style="flex:1;padding:11px;font-size:14px;font-weight:600;" onclick="shuffleGamePickCards()">Перетасовать</button>
+        <button type="button" class="primary" id="gp-to-match-btn" style="display:none;flex:1.5;padding:11px;font-size:15px;" onclick="transferPickedGameToMatch()">&#128229; В партию</button>
       </div>
     </div>
   </div>
@@ -1207,7 +1220,7 @@
         <div class="hint" style="margin-bottom:4px;">Предпросмотр опроса в чате:</div>
         <div id="gather-preview" style="font-size:13.5px;font-weight:700;line-height:1.35;"></div>
       </div>
-      <button type="button" class="primary" id="gather-send-btn" onclick="sendGatherPollToChat()">&#128232; Отправить опрос в чат</button>
+      <button type="button" class="primary" id="gather-send-btn" onclick="sendGatherPollToChat()">&#128232; Отправить опрос</button>
     </div>
   </div>
 
@@ -4052,14 +4065,18 @@
       return '<span class="cdeal-chip' + (isBan ? ' banned' : '') + '" onclick="toggleCharBan(\'' + esc(ch).replace(/'/g, "\\'") + '\')">' + esc(ch) + '</span>';
     }).join('');
 
+    var hasRes = Object.keys(cdAssigned).length > 0;
     var spinBtn = document.getElementById('cd-spin-btn');
     spinBtn.disabled = cdSpinning;
-    spinBtn.textContent = cdSpinning ? 'Раздаём...' : (Object.keys(cdAssigned).length ? '🎲 Перераздать всем' : '🎲 Раздать персонажей');
+    spinBtn.className = (hasRes && !isAnim) ? 'small' : 'primary';
+    spinBtn.style.padding = '11px 8px';
+    spinBtn.style.fontSize = (hasRes && !isAnim) ? '14px' : '15px';
+    spinBtn.style.fontWeight = '600';
+    spinBtn.textContent = cdSpinning ? 'Раздаём...' : (hasRes ? 'Перераздать' : '🎲 Раздать');
 
-    var hasRes = Object.keys(cdAssigned).length > 0;
     var emptyMsg = availCnt < need
-      ? ('<p class="hint" style="text-align:center;padding:6px 0;color:#ef4444;font-weight:600;">Не хватает персонажей: доступно ' + availCnt + ', а нужно ' + need + '</p>')
-      : '<p class="hint" style="text-align:center;padding:6px 0;">Исключите ненужных персонажей и нажмите кнопку выше</p>';
+      ? ('<p class="hint" style="text-align:center;padding:8px 0;color:#ef4444;font-weight:600;">Не хватает персонажей: доступно ' + availCnt + ', а нужно ' + need + '</p>')
+      : '<p class="hint" style="text-align:center;padding:8px 0;">Исключите лишних персонажей и нажмите «Раздать»</p>';
     document.getElementById('cd-result-list').innerHTML = !hasRes ? emptyMsg : pool.map(function(p) {
       var arr = cdAssigned[p.id] || [], selIdx = cdPickedIdx[p.id] || 0;
       var bodyHtml = arr.length <= 1
@@ -4068,7 +4085,7 @@
             var isAct = idx === selIdx;
             return '<span class="cdeal-pick-pill' + (isAct ? ' active' : '') + '" onclick="selectDealtOption(' + p.id + ',' + idx + ')">' + (isAct ? '✓ ' : '') + esc(cName) + '</span>';
           }).join('') + '</div>');
-      var reBtn = !isAnim ? ('<button type="button" class="small" style="padding:4px 8px;flex-shrink:0;" onclick="rerollSingleChar(' + p.id + ')" title="Перетянуть">&#128260;</button>') : '';
+      var reBtn = !isAnim ? ('<button type="button" class="small" style="padding:5px 9px;flex-shrink:0;" onclick="rerollSingleChar(' + p.id + ')" title="Перетянуть">&#128260;</button>') : '';
       return '<div class="cdeal-res-row"><div style="min-width:0;"><b>' + (p.avatar || '🎲') + ' ' + esc(p.name) + '</b>' + bodyHtml + '</div>' + reBtn + '</div>';
     }).join('');
 
@@ -4210,7 +4227,12 @@
         if (v > maxVal) maxVal = v;
       });
       if (!isAnimating) {
-        pool.sort(function(a, b) { return (firstRolls[b.id] || 0) - (firstRolls[a.id] || 0); });
+        pool.sort(function(a, b) {
+          var tA = firstTieIds.indexOf(a.id) !== -1 ? 1 : 0;
+          var tB = firstTieIds.indexOf(b.id) !== -1 ? 1 : 0;
+          if (tA !== tB) return tB - tA;
+          return (firstRolls[b.id] || 0) - (firstRolls[a.id] || 0);
+        });
       }
     }
 
@@ -4220,7 +4242,7 @@
 
     if (rollBtn) {
       rollBtn.disabled = firstRolling;
-      rollBtn.textContent = firstRolling ? 'Бросаем...' : (hasRolls ? '🎲 Перебросить все' : '🎲 Бросить кубики');
+      rollBtn.textContent = firstRolling ? 'Бросаем...' : (hasRolls ? 'Перебросить все' : '🎲 Бросить кубики');
     }
     if (tieBtn) {
       tieBtn.style.display = (!firstRolling && firstTieIds.length > 1) ? 'inline-block' : 'none';
@@ -4365,10 +4387,10 @@
       btn.classList.toggle('active', teamsCount === n);
     });
 
-    var shufBtn = document.querySelector('#teams-modal button.primary');
+    var shufBtn = document.getElementById('teams-gen-btn');
     if (shufBtn) {
       shufBtn.disabled = teamsShuffling;
-      shufBtn.textContent = teamsShuffling ? 'Перемешиваем...' : (teamsResult.length ? '🎲 Перемешать снова' : '🎲 Сформировать команды');
+      shufBtn.textContent = teamsShuffling ? 'Перемешиваем...' : (teamsResult.length ? 'Перемешать' : '🎲 Сформировать');
     }
 
     var slotsBox = document.getElementById('teams-slots-box');
@@ -4690,21 +4712,22 @@
         '</div>';
       }
       var canSpin = !wheelSpinning && wheelSlices.length > 0;
-      var hintTxt = wheelSlices.length > 0 ? '<span class="hint" style="color:var(--btn);font-weight:600;">Крутить &#127905;</span>' : '<span class="hint">Нет цветов</span>';
+      var hintTxt = wheelSlices.length > 0 ? '<span class="hint" style="color:var(--btn);font-weight:600;">Крутить</span>' : '<span class="hint">Нет цветов</span>';
       return '<div class="wheel-p-row" onclick="' + (canSpin ? ('spinWheelForPlayer(' + p.id + ')') : '') + '">' +
         '<span>' + (p.avatar || '🎲') + ' ' + esc(p.name) + '</span>' + hintTxt +
       '</div>';
     }).join('');
 
     var unassigned = pool.filter(function(p) { return !wheelAssigned.hasOwnProperty(p.id); });
+    var footWrap = document.getElementById('wheel-foot-wrap');
     var allBtn = document.getElementById('wheel-all-btn');
-    if (allBtn) {
+    if (footWrap && allBtn) {
       if (unassigned.length > 0 && wheelSlices.length > 0) {
-        allBtn.style.display = 'block';
+        footWrap.style.display = 'block';
         allBtn.disabled = wheelSpinning;
-        allBtn.textContent = wheelSpinning ? 'Крутим колесо...' : '🎲 Раздать всем сразу';
+        allBtn.textContent = wheelSpinning ? 'Крутим...' : '🎲 Раздать всем';
       } else {
-        allBtn.style.display = 'none';
+        footWrap.style.display = 'none';
       }
     }
   }
@@ -4847,7 +4870,7 @@
     box.innerHTML = pool.map(function(p) {
       var sc = tableScores[p.id] || 0;
       var isLead = hasAnyScore && sc === bestVal;
-      var leadStyle = isLead ? 'background:rgba(234,179,8,0.12);border-color:#eab308;' : '';
+      var leadStyle = isLead ? 'background:rgba(234,179,8,0.13);' : '';
       return '<div class="p-row" style="' + leadStyle + '">' +
         '<div style="min-width:0;padding-right:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' +
           (isLead ? '<b>' : '') + (p.avatar || '🎲') + ' ' + esc(p.name) + (isLead ? '</b>' : '') +
@@ -5032,8 +5055,8 @@
       var sideCode = isHeads ? 'H' : 'T';
       coinHistory.push(sideCode);
       lbl.innerHTML = isHeads
-        ? '<span style="color:#eab308;">&#128081; ОРЁЛ</span>'
-        : '<span style="color:var(--btn);">&#128142; РЕШКА</span>';
+        ? '<span style="color:#eab308;">ОРЁЛ</span>'
+        : '<span style="color:var(--btn);">РЕШКА</span>';
       if (sdk && sdk.HapticFeedback) sdk.HapticFeedback.impactOccurred('medium');
       var streak = 0;
       for (var ci = coinHistory.length - 1; ci >= 0; ci--) {
@@ -5120,10 +5143,12 @@
 
   function applyCustomChess() {
     var m = Number(String(document.getElementById('ch-custom-min').value || '').replace(/[^0-9]/g, '')) || 0;
-    if (m <= 0) return tgAlert('Укажите количество минут!');
+    var s = Number(String(document.getElementById('ch-custom-sec').value || '').replace(/[^0-9]/g, '')) || 0;
+    var total = m * 60 + s;
+    if (total <= 0) return tgAlert('Укажите минуты или секунды!');
     var r = document.getElementById('ch-custom-row');
     if (r) r.style.display = 'none';
-    setChessSec(m * 60);
+    setChessSec(total);
   }
 
   function getOrderedChessPool() {
@@ -5357,11 +5382,13 @@
           dEl.classList.add('alarm');
           setTimeout(function() { updateClockView(); }, 1350);
         }
-        var shakeBox = document.querySelector('#time-modal .modal-box') || document.body;
-        shakeBox.classList.remove('ee-boom-shake');
-        void shakeBox.offsetWidth;
-        shakeBox.classList.add('ee-boom-shake');
-        setTimeout(function() { shakeBox.classList.remove('ee-boom-shake'); }, 600);
+        var shakeBox = document.getElementById('time-shake-wrap');
+        if (shakeBox) {
+          shakeBox.classList.remove('ee-boom-shake');
+          void shakeBox.offsetWidth;
+          shakeBox.classList.add('ee-boom-shake');
+          setTimeout(function() { shakeBox.classList.remove('ee-boom-shake'); }, 600);
+        }
         var sdk = window.Telegram && window.Telegram.WebApp;
         if (sdk && sdk.HapticFeedback) { try { sdk.HapticFeedback.notificationOccurred('error'); } catch (e) {} }
       }
@@ -8021,7 +8048,7 @@
         '<div class="card" style="margin-bottom:0;padding:9px 8px;text-align:center;">' +
           '<div class="hint">&#129309; Партий</div>' +
           '<div style="font-weight:800;font-size:13.5px;margin-top:2px;">' + cm.length + '</div>' +
-          '<div class="hint">кооператив</div>' +
+          '<div class="hint">всего</div>' +
         '</div>' +
         '<div class="card" style="margin-bottom:0;padding:9px 8px;text-align:center;">' +
           '<div class="hint">&#9876;&#65039; Счёт</div>' +
@@ -10163,7 +10190,8 @@
 
     grid.classList.remove('shuffling');
     grid.style.display = 'grid';
-    grid.style.gridTemplateColumns = 'repeat(' + gpPoolCards.length + ', minmax(0, 1fr))';
+    grid.style.gridTemplateColumns = 'repeat(' + gpPoolCards.length + ', minmax(0, 128px))';
+    grid.style.justifyContent = 'center';
     hintEl.textContent = gpPickedIdx === -1 ? 'Нажмите на любую из закрытых карт:' : 'Выбор сделан! Сегодня играем в:';
 
     grid.innerHTML = gpPoolCards.map(function(g, idx) {

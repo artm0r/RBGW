@@ -565,12 +565,17 @@
           <span class="tool-tile-lbl" style="font-size:13px;font-weight:600;">Выбор игры</span>
         </button>
         <button type="button" class="tool-tile" style="flex-direction:row;justify-content:flex-start;padding:11px 12px;gap:9px;" onclick="openGatherModal()">
-          <span class="tool-tile-ic">&#128197;</span>
-          <span class="tool-tile-lbl" style="font-size:13px;font-weight:600;">Сбор</span>
+          <span class="tool-tile-ic">&#128499;&#65039;</span>
+          <span class="tool-tile-lbl" style="font-size:13px;font-weight:600;">Опрос в чат</span>
+        </button>
+        <button type="button" class="tool-tile" style="grid-column:span 2;flex-direction:row;justify-content:center;padding:11px 12px;gap:9px;" onclick="openNotesModal()">
+          <span class="tool-tile-ic">&#128214;</span>
+          <span class="tool-tile-lbl" style="font-size:13px;font-weight:600;">Памятка по играм</span>
         </button>
       </div>
     </div>
   </div>
+
   <div id="tab-leaderboard" class="tab">
     <div class="tab-head">
       <div class="head-title-wrap"><span class="head-badge">&#128202;</span><h2>Таблица</h2></div>
@@ -1217,20 +1222,62 @@
   </div>
 
   <div id="gather-modal" class="modal" style="z-index:240;" onclick="if(event.target===this)closeGatherModal()">
-    <div class="modal-box" style="max-width:400px;">
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
-        <h3 style="margin:0;">&#128197; Сбор на игру</h3>
-        <button type="button" class="small" onclick="closeGatherModal()">X</button>
+    <div class="modal-box" style="max-width:410px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+        <h3 style="margin:0;">&#128499;&#65039; Опрос в чат</h3>
+        <button type="button" class="m-close-btn" onclick="closeGatherModal()">&#10005;</button>
       </div>
-      <div class="hint" style="margin-bottom:5px;">Дата и время встречи:</div>
-      <input type="datetime-local" id="gather-date" onchange="updateGatherPreview()">
-      <div class="hint" style="margin-bottom:5px;">Комментарий или место (необязательно):</div>
-      <input type="text" id="gather-note" placeholder="Например: у Никитоса, берём Дюну" oninput="updateGatherPreview()" style="margin-bottom:10px;">
-      <div class="card" style="padding:10px;margin-bottom:12px;">
-        <div class="hint" style="margin-bottom:4px;">Предпросмотр опроса в чате:</div>
-        <div id="gather-preview" style="font-size:13.5px;font-weight:700;line-height:1.35;"></div>
+      <div class="seg-bar" style="margin-bottom:10px;">
+        <button type="button" class="seg-tab active" id="poll-tab-meet" onclick="setPollSubtab('meet')">Сбор на игру</button>
+        <button type="button" class="seg-tab" id="poll-tab-games" onclick="setPollSubtab('games')">Выбор игры</button>
       </div>
-      <button type="button" class="primary" id="gather-send-btn" onclick="sendGatherPollToChat()">&#128232; Отправить опрос</button>
+      <div id="poll-pane-meet">
+        <div class="hint" style="margin-bottom:5px;">Дата и время встречи:</div>
+        <input type="datetime-local" id="gather-date" onchange="updateGatherPreview()">
+        <div class="hint" style="margin-bottom:5px;">Комментарий или место (необязательно):</div>
+        <input type="text" id="gather-note" placeholder="Например: у Никитоса, берём Дюну" oninput="updateGatherPreview()" style="margin-bottom:10px;">
+        <div class="card" style="padding:10px;margin-bottom:0;">
+          <div class="hint" style="margin-bottom:4px;">Предпросмотр опроса:</div>
+          <div id="gather-preview" style="font-size:13.5px;font-weight:700;line-height:1.35;"></div>
+        </div>
+      </div>
+      <div id="poll-pane-games" style="display:none;">
+        <input type="text" id="gpoll-question" value="🎲 Во что сыграем?" placeholder="Вопрос опроса..." style="margin-bottom:8px;font-weight:600;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+          <span class="hint" id="gpoll-cnt-lbl">Выбрано: 0 из 10 (минимум 2)</span>
+          <button type="button" class="small" style="padding:4px 9px;font-size:12px;" onclick="pickRandomPollGames()">&#127922; 3 случайные</button>
+        </div>
+        <div id="gpoll-games-list" style="max-height:210px;overflow-y:auto;margin-bottom:8px;"></div>
+        <label style="display:flex;align-items:center;justify-content:space-between;padding:8px 10px;background:var(--sec);border-radius:10px;cursor:pointer;">
+          <span style="font-size:13px;font-weight:600;">Множественный выбор</span>
+          <input type="checkbox" id="gpoll-multi" class="tg-switch" checked>
+        </label>
+      </div>
+      <div class="modal-foot">
+        <button type="button" class="primary" id="gather-send-btn" onclick="sendGatherPollToChat()">&#128232; Отправить опрос</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="notes-modal" class="modal" style="z-index:240;" onclick="if(event.target===this)closeNotesModal()">
+    <div class="modal-box" style="max-width:410px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+        <h3 style="margin:0;">&#128214; Памятка по играм</h3>
+        <button type="button" class="m-close-btn" onclick="closeNotesModal()">&#10005;</button>
+      </div>
+      <select id="notes-game-sel" onchange="onNotesGameChange()" style="margin-bottom:8px;font-size:14px;font-weight:500;padding:10px 30px 10px 12px;min-height:42px;"></select>
+      <div class="seg-bar" style="margin-bottom:8px;">
+        <button type="button" class="seg-tab active" id="notes-tab-pub" onclick="setNotesSubtab('pub')">Общие</button>
+        <button type="button" class="seg-tab" id="notes-tab-priv" onclick="setNotesSubtab('priv')">Личные</button>
+      </div>
+      <div id="notes-privacy-hint" class="hint" style="margin-bottom:8px;line-height:1.35;">Общие правила, раскладки и хоумрулы — видны всем участникам клуба.</div>
+      <div id="notes-list" style="max-height:42vh;overflow-y:auto;margin-bottom:8px;"></div>
+      <div class="modal-foot">
+        <div class="inline" style="margin-bottom:0;">
+          <input type="text" id="notes-new-inp" placeholder="Добавить заметку..." onkeydown="if(event.key==='Enter'){event.preventDefault();addGameNote();}" style="margin-bottom:0;">
+          <button type="button" class="small" id="notes-add-btn" style="background:var(--btn);color:#fff;border:none;font-weight:700;padding:10px 14px;" onclick="addGameNote()">+</button>
+        </div>
+      </div>
     </div>
   </div>
 
@@ -9651,6 +9698,7 @@
     'em-game': '🧩 Выберите игру',
     'cd-game-sel': '🎭 Игра для раздачи',
     'table-points-game': '🧮 Игра для переноса очков',
+    'notes-game-sel': '📖 Игра для памятки',
     'filter-season': '📅 Период',
     'filter-diff': '⚖️ Сложность',
     'filter-game': '🧩 Настольная игра',
@@ -9979,6 +10027,7 @@
     if (topM.id === 'coin-modal') { closeCoinModal(); return true; }
     if (topM.id === 'gamepick-modal') { closeGamePickModal(); return true; }
     if (topM.id === 'gather-modal') { closeGatherModal(); return true; }
+    if (topM.id === 'notes-modal') { closeNotesModal(); return true; }
     if (topM.id === 'player-order-modal') { topM.classList.remove('open'); return true; }
     if (topM.id === 'game-wizard-modal') { closeGameWizard(); return true; }
     if (topM.id === 'roster-edit-modal') { closeRosterEditModal(); return true; }
@@ -10589,6 +10638,21 @@
     if (saveBtn) saveBtn.disabled = false;
   }
 
+  var _pollSubtab = 'meet', _pollPickedGids = [];
+
+  function setPollSubtab(sub) {
+    _pollSubtab = sub;
+    var bMeet = document.getElementById('poll-tab-meet');
+    var bGames = document.getElementById('poll-tab-games');
+    var pMeet = document.getElementById('poll-pane-meet');
+    var pGames = document.getElementById('poll-pane-games');
+    if (bMeet) bMeet.classList.toggle('active', sub === 'meet');
+    if (bGames) bGames.classList.toggle('active', sub === 'games');
+    if (pMeet) pMeet.style.display = sub === 'meet' ? 'block' : 'none';
+    if (pGames) pGames.style.display = sub === 'games' ? 'block' : 'none';
+    if (sub === 'games') renderGamePollList();
+  }
+
   function openGatherModal() {
     if (String(chatId).indexOf('-') !== 0) {
       return tgAlert('Опросы можно отправлять только в привязанный групповой чат.');
@@ -10600,6 +10664,10 @@
     if (inp) inp.value = defVal;
     var noteInp = document.getElementById('gather-note');
     if (noteInp) noteInp.value = '';
+    var gqInp = document.getElementById('gpoll-question');
+    if (gqInp) gqInp.value = '🎲 Во что сыграем?';
+    _pollPickedGids = [];
+    setPollSubtab('meet');
     updateGatherPreview();
     document.getElementById('gather-modal').classList.add('open');
   }
@@ -10607,6 +10675,50 @@
   function closeGatherModal() {
     var m = document.getElementById('gather-modal');
     if (m) m.classList.remove('open');
+  }
+
+  function toggleGamePollPick(gid) {
+    hapticTick();
+    var idx = _pollPickedGids.indexOf(gid);
+    if (idx !== -1) {
+      _pollPickedGids.splice(idx, 1);
+    } else {
+      if (_pollPickedGids.length >= 10) return tgAlert('В опросе Telegram можно выбрать максимум 10 игр!');
+      _pollPickedGids.push(gid);
+    }
+    renderGamePollList();
+  }
+
+  function pickRandomPollGames() {
+    if (games.length < 2) return tgAlert('Добавьте в каталог хотя бы 2 игры!');
+    hapticTick();
+    var arr = games.slice();
+    for (var i = arr.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1));
+      var t = arr[i]; arr[i] = arr[j]; arr[j] = t;
+    }
+    _pollPickedGids = arr.slice(0, Math.min(3, arr.length)).map(function(g) { return g.id; });
+    renderGamePollList();
+  }
+
+  function renderGamePollList() {
+    var box = document.getElementById('gpoll-games-list');
+    var lbl = document.getElementById('gpoll-cnt-lbl');
+    var validSet = new Set(games.map(function(g) { return g.id; }));
+    _pollPickedGids = _pollPickedGids.filter(function(id) { return validSet.has(id); });
+    if (lbl) lbl.textContent = 'Выбрано: ' + _pollPickedGids.length + ' из 10 (минимум 2)';
+    if (!box) return;
+    if (games.length < 2) {
+      box.innerHTML = '<div class="hint" style="text-align:center;padding:12px 0;">Добавьте в каталог хотя бы 2 игры для опроса</div>';
+      return;
+    }
+    box.innerHTML = games.map(function(g) {
+      var isSel = _pollPickedGids.indexOf(g.id) !== -1;
+      return '<div class="csel-opt' + (isSel ? ' sel' : '') + '" onclick="toggleGamePollPick(' + g.id + ')">' +
+        '<span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + esc(gameLabel(g)) + '</span>' +
+        (isSel ? '<span class="csel-check">✓</span>' : '') +
+      '</div>';
+    }).join('');
   }
 
   function buildGatherQuestionText() {
@@ -10637,7 +10749,20 @@
 
   async function sendGatherPollToChat() {
     if (String(chatId).indexOf('-') !== 0) return;
-    var qText = buildGatherQuestionText();
+    var qText = '', opts = [], multi = false;
+    if (_pollSubtab === 'games') {
+      if (_pollPickedGids.length < 2) return tgAlert('Выберите от 2 до 10 настольных игр!');
+      qText = String((document.getElementById('gpoll-question') && document.getElementById('gpoll-question').value) || '').trim() || '🎲 Во что сыграем?';
+      opts = _pollPickedGids.map(function(gid) {
+        var g = games.find(function(x) { return x.id === gid; });
+        return g ? gameLabel(g) : '';
+      }).filter(Boolean);
+      if (opts.length < 2) return tgAlert('Выберите минимум 2 игры!');
+      multi = Boolean(document.getElementById('gpoll-multi') && document.getElementById('gpoll-multi').checked);
+    } else {
+      qText = buildGatherQuestionText();
+      opts = ['✅ Буду!', '🤔 Пока не точно', '❌ Не смогу'];
+    }
     var btn = document.getElementById('gather-send-btn');
     if (btn) { btn.disabled = true; btn.textContent = 'Отправка...'; }
     try {
@@ -10648,7 +10773,8 @@
           action: 'sendPoll',
           chat_id: chatId,
           question: qText,
-          options: ['✅ Буду!', '🤔 Пока не точно', '❌ Не смогу'],
+          options: opts,
+          allows_multiple_answers: multi,
           initData: getInitData()
         })
       });
@@ -10657,11 +10783,183 @@
       var sdk = window.Telegram && window.Telegram.WebApp;
       if (sdk && sdk.HapticFeedback) { try { sdk.HapticFeedback.notificationOccurred('success'); } catch (e) {} }
       closeGatherModal();
-      tgAlert('✅ Опрос о сборе отправлен в групповой чат!');
+      tgAlert('✅ Опрос отправлен в групповой чат!');
     } catch (e) {
       tgAlert('Ошибка отправки опроса: ' + e.message);
     } finally {
       if (btn) { btn.disabled = false; btn.innerHTML = '&#128232; Отправить опрос'; }
+    }
+  }
+
+  var _notesSubtab = 'pub', _notesCache = [], _notesLoading = false;
+
+  function openNotesModal() {
+    if (!games.length) return tgAlert('В каталоге клуба пока нет игр! Добавьте первую игру через «+» во вкладке «Запись».');
+    var sel = document.getElementById('notes-game-sel');
+    var prevVal = sel.value || document.getElementById('match-game').value || (roomCfg.pinned_game_id ? String(roomCfg.pinned_game_id) : '');
+    sel.innerHTML = '';
+    games.forEach(function(g) { sel.add(new Option(gameLabel(g), g.id)); });
+    if (prevVal && games.some(function(g) { return String(g.id) === String(prevVal); })) {
+      sel.value = prevVal;
+    }
+    _notesSubtab = 'pub';
+    setNotesSubtab('pub', true);
+    document.getElementById('notes-modal').classList.add('open');
+    loadGameNotes();
+  }
+
+  function closeNotesModal() {
+    var m = document.getElementById('notes-modal');
+    if (m) m.classList.remove('open');
+  }
+
+  function onNotesGameChange() {
+    loadGameNotes();
+  }
+
+  function setNotesSubtab(sub, skipRender) {
+    _notesSubtab = sub;
+    var bPub = document.getElementById('notes-tab-pub');
+    var bPriv = document.getElementById('notes-tab-priv');
+    var hEl = document.getElementById('notes-privacy-hint');
+    var inp = document.getElementById('notes-new-inp');
+    if (bPub) bPub.classList.toggle('active', sub === 'pub');
+    if (bPriv) bPriv.classList.toggle('active', sub === 'priv');
+    if (hEl) {
+      hEl.textContent = sub === 'pub'
+        ? 'Общие правила, раскладки и хоумрулы — видны всем участникам клуба.'
+        : 'Личные стратегии и заметки — видны только вам.';
+    }
+    if (inp) {
+      inp.placeholder = sub === 'pub' ? 'Добавить общее правило или нюанс...' : 'Добавить личную заметку...';
+    }
+    if (!skipRender) renderGameNotesList();
+  }
+
+  async function loadGameNotes() {
+    var gid = Number(document.getElementById('notes-game-sel').value);
+    if (!gid) return;
+    _notesLoading = true;
+    renderGameNotesList();
+    try {
+      var rows = await api('game_notes?chat_id=eq.' + encodeURIComponent(chatId) + '&game_id=eq.' + gid + '&order=created_at.desc&limit=200');
+      _notesCache = Array.isArray(rows) ? rows : [];
+    } catch (e) {
+      _notesCache = [];
+    } finally {
+      _notesLoading = false;
+      renderGameNotesList();
+    }
+  }
+
+  function renderGameNotesList() {
+    var box = document.getElementById('notes-list');
+    if (!box) return;
+    if (_notesLoading) {
+      box.innerHTML = '<div class="skel-row"></div><div class="skel-row"></div>';
+      return;
+    }
+    var wantPriv = _notesSubtab === 'priv';
+    var myTgId = tg.user ? String(tg.user.id) : '';
+    var filtered = _notesCache.filter(function(n) {
+      if (wantPriv) return Boolean(n.is_private) && String(n.author_tg_id) === myTgId;
+      return !n.is_private;
+    });
+
+    if (!filtered.length) {
+      box.innerHTML = '<div class="hint" style="text-align:center;padding:18px 8px;">' +
+        (wantPriv ? 'Личных заметок по этой игре пока нет' : 'Общих заметок клуба по этой игре пока нет') +
+      '</div>';
+      return;
+    }
+
+    var staff = isStaff();
+    var canSendChat = !wantPriv && String(chatId).indexOf('-') === 0;
+    box.innerHTML = filtered.map(function(n) {
+      var isMine = myTgId && String(n.author_tg_id) === myTgId;
+      var canDel = isMine || (!wantPriv && staff);
+      var metaLine = !wantPriv && n.author_name ? ('<div class="hint" style="margin-top:4px;font-size:11px;">✍️ ' + esc(n.author_name) + '</div>') : '';
+      var shareBtn = canSendChat ? ('<button type="button" class="small" style="padding:3px 7px;font-size:11.5px;color:var(--btn);" onclick="shareNoteToChat(' + n.id + ')" title="Отправить в чат">&#128228;</button>') : '';
+      var delBtn = canDel ? ('<button type="button" class="small" style="padding:3px 7px;font-size:11.5px;color:#ef4444;" onclick="deleteGameNote(' + n.id + ')" title="Удалить">&#10005;</button>') : '';
+      var actions = (shareBtn || delBtn) ? ('<div style="display:flex;gap:4px;flex-shrink:0;">' + shareBtn + delBtn + '</div>') : '';
+      return '<div class="card" style="padding:9px 11px;margin-bottom:6px;display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">' +
+        '<div style="min-width:0;flex:1;"><div style="font-size:13.5px;line-height:1.38;white-space:pre-line;word-break:break-word;">' + esc(n.content) + '</div>' + metaLine + '</div>' +
+        actions +
+      '</div>';
+    }).join('');
+  }
+
+  async function addGameNote() {
+    var gid = Number(document.getElementById('notes-game-sel').value);
+    var inp = document.getElementById('notes-new-inp');
+    var txt = String((inp && inp.value) || '').trim();
+    if (!gid || !txt) return;
+    if (!tg.user) return tgAlert('Откройте приложение внутри Telegram.');
+
+    var btn = document.getElementById('notes-add-btn');
+    if (btn) btn.disabled = true;
+    var me = mePlayer();
+    var authorNm = me ? me.name : ([tg.user.first_name, tg.user.last_name].filter(Boolean).join(' ') || tg.user.username || 'Игрок');
+    var payload = {
+      chat_id: chatId,
+      game_id: gid,
+      author_tg_id: String(tg.user.id),
+      author_name: authorNm,
+      is_private: _notesSubtab === 'priv',
+      content: txt
+    };
+    try {
+      var ins = await api('game_notes', 'POST', [payload]);
+      if (inp) inp.value = '';
+      if (ins && ins.length) _notesCache.unshift(ins[0]);
+      else await loadGameNotes();
+      hapticTick();
+      renderGameNotesList();
+    } catch (e) {
+      tgAlert('Ошибка сохранения заметки: ' + e.message);
+    } finally {
+      if (btn) btn.disabled = false;
+    }
+  }
+
+  async function deleteGameNote(nid) {
+    if (!(await tgConfirm('Удалить эту заметку?', true))) return;
+    try {
+      await api('game_notes?id=eq.' + nid, 'DELETE');
+      _notesCache = _notesCache.filter(function(n) { return n.id !== nid; });
+      renderGameNotesList();
+    } catch (e) {
+      tgAlert('Ошибка удаления: ' + e.message);
+    }
+  }
+
+  async function shareNoteToChat(nid) {
+    if (String(chatId).indexOf('-') !== 0) return;
+    var n = _notesCache.find(function(x) { return x.id === nid; });
+    if (!n) return;
+    var g = games.find(function(x) { return x.id === n.game_id; });
+    var msg = '<b>📖 Памятка по игре' + (g ? (': ' + esc(gameLabel(g))) : '') + '</b>\n\n' +
+      esc(n.content) +
+      (n.author_name ? ('\n\n<i>✍️ ' + esc(n.author_name) + '</i>') : '');
+    try {
+      var res = await fetch(SUPABASE_URL.trim() + '/functions/v1/tg-proxy', {
+        method: 'POST',
+        headers: { 'apikey': SUPABASE_KEY.trim(), 'Authorization': 'Bearer ' + SUPABASE_KEY.trim(), 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'sendMessage',
+          chat_id: chatId,
+          text: msg,
+          initData: getInitData(),
+          with_table_btn: false
+        })
+      });
+      var data = await res.json();
+      if (!data.ok) throw new Error(data.description || 'Ошибка отправки');
+      var sdk = window.Telegram && window.Telegram.WebApp;
+      if (sdk && sdk.HapticFeedback) { try { sdk.HapticFeedback.notificationOccurred('success'); } catch (e) {} }
+      tgAlert('✅ Памятка отправлена в групповой чат!');
+    } catch (e) {
+      tgAlert('Не удалось отправить: ' + e.message);
     }
   }
 

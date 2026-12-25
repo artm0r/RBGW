@@ -8368,16 +8368,16 @@
         var pl = players.find(function(p) { return p.id === x.player_id; });
         var nm = pl ? esc((pl.avatar || '🎲') + ' ' + pl.name) : 'Игрок';
         var charNote = x.character ? ('<div class="hint" style="color:#a855f7;font-weight:600;">&#127917; ' + esc(x.character) + '</div>') : '';
-        var specIc = x.is_special ? ' <span style="font-size:15px;" title="Победа по спец-условию">&#9889;</span>' : '';
+        var specIc = x.is_special ? ' <span title="Победа по спец-условию">&#9889;</span>' : '';
         var rightCol = '';
         if (hasScores) {
           var med = placeMedal(x.place || 4);
-          rightCol = '<div style="text-align:right;flex-shrink:0;"><span style="font-size:18px;">' + med + specIc + '</span><div class="hint">' + pluralPts(x.score || 0) + '</div></div>';
+          rightCol = '<div style="text-align:center;flex-shrink:0;"><span style="font-size:18px;">' + med + '</span><div class="hint">' + pluralPts(x.score || 0) + '</div></div>';
         } else {
-          rightCol = '<span style="font-size:18px;flex-shrink:0;">' + (x.is_winner ? '&#127942;' : '&#128128;') + specIc + '</span>';
+          rightCol = '<span style="font-size:18px;flex-shrink:0;">' + (x.is_winner ? '&#127942;' : '&#128128;') + '</span>';
         }
         var rowHighlight = x.is_winner ? 'border:1.5px solid #eab308;background:rgba(234,179,8,0.08);' : '';
-        return '<div class="row" style="margin-bottom:6px;' + rowHighlight + '"><div>' + (x.is_winner ? '<b>' + nm + '</b>' : nm) + charNote + '</div>' + rightCol + '</div>';
+        return '<div class="row" style="margin-bottom:6px;' + rowHighlight + '"><div>' + (x.is_winner ? '<b>' + nm + '</b>' : nm) + specIc + charNote + '</div>' + rightCol + '</div>';
       }).join('');
     }
 

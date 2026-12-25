@@ -156,15 +156,17 @@
     .roulette.done { border: 2px solid #eab308; }
     .timer-disp { text-align: center; font-size: 38px; font-weight: 800; font-variant-numeric: tabular-nums; padding: 10px 0; letter-spacing: 1px; }
     .timer-disp.alarm { color: #ef4444; }
-    .sc-qbtn { padding: 5px 8px; border-radius: 8px; border: 1px solid var(--brd); background: var(--bg); color: var(--txt); font-size: 12.5px; font-weight: 700; cursor: pointer; min-width: 34px; text-align: center; }
+    .sc-qbtn { width: 38px; height: 34px; border-radius: 9px; border: 1px solid var(--brd); background: var(--bg); color: var(--txt); font-size: 17px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0; }
     .sc-qbtn:active { transform: scale(0.94); opacity: 0.8; }
-    .sc-val-pill { min-width: 48px; padding: 5px 8px; border-radius: 8px; background: var(--bg); border: 1.5px solid var(--btn); color: var(--txt); font-size: 14px; font-weight: 800; text-align: center; cursor: pointer; font-variant-numeric: tabular-nums; }
+    .sc-val-pill { min-width: 62px; height: 34px; padding: 0 10px; border-radius: 9px; background: var(--bg); border: 1.5px solid var(--btn); color: var(--txt); font-size: 15px; font-weight: 800; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; font-variant-numeric: tabular-nums; }
     .chess-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 10px 0 12px; }
-    .chess-tile { background: var(--sec); border: 1.5px solid transparent; border-radius: 14px; padding: 16px 10px; min-height: 112px; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; cursor: pointer; transition: all 0.15s ease; min-width: 0; }
+    .chess-tile { position: relative; background: var(--sec); border: 1.5px solid transparent; border-radius: 14px; padding: 16px 10px; min-height: 112px; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; cursor: pointer; transition: all 0.15s ease; min-width: 0; }
     .chess-tile:active { transform: scale(0.97); }
     .chess-tile.span-2 { grid-column: span 2; }
     .chess-tile.active { border-color: var(--btn); background: rgba(59, 130, 246, 0.15); box-shadow: 0 4px 14px rgba(59, 130, 246, 0.22); }
+    .chess-tile.swap-src { border-color: #eab308; background: rgba(234, 179, 8, 0.14); }
     .chess-tile.out { border-color: #ef4444; background: rgba(239, 68, 68, 0.14); color: #ef4444; }
+    .chess-ord-badge { position: absolute; top: 8px; left: 9px; font-size: 11px; font-weight: 700; color: var(--hint); background: var(--bg); padding: 2px 6px; border-radius: 6px; }
     .chess-time { font-family: 'Unbounded', 'Golos Text', sans-serif; font-size: 26px; font-weight: 800; font-variant-numeric: tabular-nums; margin-top: 6px; letter-spacing: 0.5px; }
     .calc-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 8px 0 12px; }
     .calc-btn { padding: 12px; border-radius: 10px; border: 1px solid var(--brd); background: var(--sec); color: var(--txt); font-size: 18px; font-weight: 600; cursor: pointer; }
@@ -346,7 +348,7 @@
     @keyframes eeFlashFire { 0%, 100% { box-shadow: none; } 25% { box-shadow: 0 0 0 2px #ef4444, 0 0 20px rgba(239, 68, 68, 0.6); background: rgba(239, 68, 68, 0.18); } }
     .timer-disp.magic42 { background: linear-gradient(90deg, #3b82f6, #a855f7, #ec4899, #eab308); -webkit-background-clip: text; -webkit-text-fill-color: transparent; transform: scale(1.06); transition: transform 0.2s; }
     body.ee-table-flip { animation: eeTableFlip 1.45s cubic-bezier(0.25, 0.9, 0.3, 1); }
-    body.ee-boom-shake { animation: eeBoomShake 0.55s ease; }
+    .ee-boom-shake { animation: eeBoomShake 0.55s ease !important; }
     @keyframes eeBoomShake { 0%, 100% { transform: translate(0, 0); } 15% { transform: translate(-6px, 4px); } 30% { transform: translate(6px, -4px); } 45% { transform: translate(-5px, -3px); } 60% { transform: translate(5px, 3px); } 75% { transform: translate(-3px, 2px); } }
     @keyframes eeTableFlip { 0% { transform: rotate(0deg); } 18% { transform: rotate(184deg); } 30% { transform: rotate(177deg); } 75% { transform: rotate(180deg); } 100% { transform: rotate(0deg); } }
     .ee-vignette-666 { position: fixed; inset: 0; pointer-events: none; z-index: 9300; box-shadow: inset 0 0 90px 28px rgba(220, 38, 38, 0.65); animation: eeVigFade 1.6s ease forwards; }
@@ -836,16 +838,12 @@
 
   <div id="scores-modal" class="modal" onclick="if(event.target===this)closeScoresModal()">
     <div class="modal-box" style="max-width:410px;">
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
         <h3 style="margin:0;">&#129518; Счётчик очков</h3>
         <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
           <button type="button" class="small" id="table-scores-reset-btn" style="display:none;color:var(--hint);" onclick="resetTableScores()">Обнулить</button>
           <button type="button" class="m-close-btn" onclick="closeScoresModal()">&#10005;</button>
         </div>
-      </div>
-      <div class="seg-bar" style="margin-bottom:10px;">
-        <button type="button" class="seg-tab active" id="sc-dir-high" onclick="setTableScoreDir(false)">Больше = лучше</button>
-        <button type="button" class="seg-tab" id="sc-dir-low" onclick="setTableScoreDir(true)">Меньше = лучше</button>
       </div>
       <div id="table-scores-list"></div>
       <div id="table-transfer-box" style="display:none;margin-top:10px;padding-top:10px;border-top:1px solid var(--brd);">
@@ -870,42 +868,40 @@
         <button type="button" class="seg-tab" id="btn-mode-ch" onclick="setClockMode('ch')">Часы</button>
       </div>
       <div id="tm-presets" style="display:none;margin-bottom:6px;">
-        <div style="display:flex;gap:6px;margin-bottom:6px;">
-          <button type="button" class="small" style="flex:1;" onclick="setTimerSec(30)">30с</button>
-          <button type="button" class="small" style="flex:1;" onclick="setTimerSec(60)">1м</button>
-          <button type="button" class="small" style="flex:1;" onclick="setTimerSec(120)">2м</button>
-          <button type="button" class="small" style="flex:1;" onclick="setTimerSec(180)">3м</button>
+        <div style="display:flex;gap:5px;">
+          <button type="button" class="small" style="flex:1;padding:7px 4px;" onclick="setTimerSec(30)">30с</button>
+          <button type="button" class="small" style="flex:1;padding:7px 4px;" onclick="setTimerSec(60)">1м</button>
+          <button type="button" class="small" style="flex:1;padding:7px 4px;" onclick="setTimerSec(120)">2м</button>
+          <button type="button" class="small" style="flex:1;padding:7px 4px;" onclick="setTimerSec(180)">3м</button>
+          <button type="button" class="small" style="flex:1.2;padding:7px 4px;font-weight:600;" onclick="toggleCustomTimerRow()">Своё</button>
         </div>
-        <div style="display:flex;gap:6px;align-items:center;">
+        <div id="tm-custom-row" style="display:none;gap:6px;align-items:center;margin-top:6px;">
           <input type="text" inputmode="numeric" id="tm-custom-min" placeholder="Мин" style="margin:0;padding:8px;text-align:center;font-size:14px;">
           <b>:</b>
           <input type="text" inputmode="numeric" id="tm-custom-sec" placeholder="Сек" style="margin:0;padding:8px;text-align:center;font-size:14px;">
           <button type="button" class="small" style="padding:9px 12px;font-weight:600;" onclick="applyCustomTimer()">Задать</button>
         </div>
-        <label style="display:flex;align-items:center;justify-content:space-between;padding:8px 10px;background:var(--sec);border-radius:10px;margin-top:6px;cursor:pointer;">
+      </div>
+      <div id="ch-presets" style="display:none;margin-bottom:6px;">
+        <div style="display:flex;gap:5px;">
+          <button type="button" class="small" style="flex:1;padding:7px 4px;" onclick="setChessSec(180)">3м</button>
+          <button type="button" class="small" style="flex:1;padding:7px 4px;" onclick="setChessSec(300)">5м</button>
+          <button type="button" class="small" style="flex:1;padding:7px 4px;" onclick="setChessSec(600)">10м</button>
+          <button type="button" class="small" style="flex:1;padding:7px 4px;" onclick="setChessSec(900)">15м</button>
+          <button type="button" class="small" style="flex:1.2;padding:7px 4px;font-weight:600;" onclick="toggleCustomChessRow()">Своё</button>
+        </div>
+        <div id="ch-custom-row" style="display:none;gap:6px;align-items:center;margin-top:6px;">
+          <input type="text" inputmode="numeric" id="ch-custom-min" placeholder="Минуты на игрока" style="margin:0;padding:8px;text-align:center;font-size:14px;flex:1;">
+          <button type="button" class="small" style="padding:9px 14px;font-weight:600;" onclick="applyCustomChess()">Задать</button>
+        </div>
+      </div>
+      <div id="clock-disp" class="timer-disp">00:00</div>
+      <div id="tm-loop-wrap" style="display:none;margin-bottom:10px;">
+        <label style="display:flex;align-items:center;justify-content:space-between;padding:9px 12px;background:var(--sec);border-radius:11px;cursor:pointer;">
           <span style="font-size:13px;font-weight:600;">&#128260; Автоповтор (песочные часы)</span>
           <input type="checkbox" id="tm-auto-loop" class="tg-switch">
         </label>
       </div>
-      <div id="ch-presets" style="display:none;margin-bottom:6px;">
-        <div style="display:flex;gap:6px;margin-bottom:6px;">
-          <button type="button" class="small" style="flex:1;" onclick="setChessSec(180)">3м</button>
-          <button type="button" class="small" style="flex:1;" onclick="setChessSec(300)">5м</button>
-          <button type="button" class="small" style="flex:1;" onclick="setChessSec(600)">10м</button>
-          <button type="button" class="small" style="flex:1;" onclick="setChessSec(900)">15м</button>
-        </div>
-        <div style="display:flex;gap:6px;align-items:center;">
-          <input type="text" inputmode="numeric" id="ch-custom-min" placeholder="Свои мин." style="margin:0;padding:8px;text-align:center;font-size:14px;flex:1;">
-          <select id="ch-inc-sel" style="margin:0;padding:8px 26px 8px 8px;font-size:13px;min-height:36px;flex:1;">
-            <option value="0">Без добавки</option>
-            <option value="5">+5 сек / ход</option>
-            <option value="10">+10 сек / ход</option>
-            <option value="15">+15 сек / ход</option>
-          </select>
-          <button type="button" class="small" style="padding:9px 12px;font-weight:600;" onclick="applyCustomChess()">Ок</button>
-        </div>
-      </div>
-      <div id="clock-disp" class="timer-disp">00:00</div>
       <div id="sw-laps-box" style="display:none;max-height:140px;overflow-y:auto;margin-bottom:10px;"></div>
       <div id="chess-box" style="display:none;"></div>
       <div style="display:flex;gap:8px;">
@@ -4806,8 +4802,6 @@
     }, 2450);
   }
 
-  var tableScoreLowWins = false;
-
   function openScoresModal() {
     var pool = getTableList();
     if (!pool.length) return tgAlert('Сначала выберите игроков за столом!');
@@ -4817,11 +4811,6 @@
 
   function closeScoresModal() {
     document.getElementById('scores-modal').classList.remove('open');
-  }
-
-  function setTableScoreDir(isLow) {
-    tableScoreLowWins = Boolean(isLow);
-    renderTableScores();
   }
 
   function quickDeltaScore(pid, delta) {
@@ -4838,9 +4827,6 @@
     var box = document.getElementById('table-scores-list'), pool = getTableList();
     var trBox = document.getElementById('table-transfer-box');
     var resetBtn = document.getElementById('table-scores-reset-btn');
-    var bHigh = document.getElementById('sc-dir-high'), bLow = document.getElementById('sc-dir-low');
-    if (bHigh) bHigh.classList.toggle('active', !tableScoreLowWins);
-    if (bLow) bLow.classList.toggle('active', tableScoreLowWins);
 
     var hasAnyScore = pool.some(function(p) { return (tableScores[p.id] || 0) !== 0; });
     if (resetBtn) resetBtn.style.display = hasAnyScore ? 'inline-block' : 'none';
@@ -4850,11 +4836,11 @@
       return;
     }
 
-    var bestVal = tableScoreLowWins ? Infinity : -Infinity;
+    var bestVal = -Infinity;
     if (hasAnyScore) {
       pool.forEach(function(p) {
         var s = tableScores[p.id] || 0;
-        if (tableScoreLowWins ? (s < bestVal) : (s > bestVal)) bestVal = s;
+        if (s > bestVal) bestVal = s;
       });
     }
 
@@ -4863,14 +4849,13 @@
       var isLead = hasAnyScore && sc === bestVal;
       var leadStyle = isLead ? 'background:rgba(234,179,8,0.12);border-color:#eab308;' : '';
       return '<div class="p-row" style="' + leadStyle + '">' +
-        '<div style="min-width:0;padding-right:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' +
+        '<div style="min-width:0;padding-right:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' +
           (isLead ? '<b>' : '') + (p.avatar || '🎲') + ' ' + esc(p.name) + (isLead ? '</b>' : '') +
         '</div>' +
-        '<div style="display:flex;align-items:center;gap:4px;flex-shrink:0;">' +
-          '<button type="button" class="sc-qbtn" onclick="quickDeltaScore(' + p.id + ',-1)">&minus;1</button>' +
+        '<div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">' +
+          '<button type="button" class="sc-qbtn" onclick="quickDeltaScore(' + p.id + ',-1)">&minus;</button>' +
           '<div class="sc-val-pill" onclick="openCalc(' + p.id + ')" title="Открыть калькулятор">' + sc + '</div>' +
-          '<button type="button" class="sc-qbtn" onclick="quickDeltaScore(' + p.id + ',1)">+1</button>' +
-          '<button type="button" class="sc-qbtn" onclick="quickDeltaScore(' + p.id + ',5)">+5</button>' +
+          '<button type="button" class="sc-qbtn" onclick="quickDeltaScore(' + p.id + ',1)">+</button>' +
         '</div>' +
       '</div>';
     }).join('');
@@ -5111,18 +5096,34 @@
     updateClockView();
   }
 
+  var chessSwapPid = null;
+
+  function toggleCustomTimerRow() {
+    var r = document.getElementById('tm-custom-row');
+    if (r) r.style.display = r.style.display === 'flex' ? 'none' : 'flex';
+  }
+
+  function toggleCustomChessRow() {
+    var r = document.getElementById('ch-custom-row');
+    if (r) r.style.display = r.style.display === 'flex' ? 'none' : 'flex';
+  }
+
   function applyCustomTimer() {
     var m = Number(String(document.getElementById('tm-custom-min').value || '').replace(/[^0-9]/g, '')) || 0;
     var s = Number(String(document.getElementById('tm-custom-sec').value || '').replace(/[^0-9]/g, '')) || 0;
     var total = m * 60 + s;
     if (total <= 0) return tgAlert('Укажите минуты или секунды!');
+    var r = document.getElementById('tm-custom-row');
+    if (r) r.style.display = 'none';
     setTimerSec(total);
   }
 
   function applyCustomChess() {
     var m = Number(String(document.getElementById('ch-custom-min').value || '').replace(/[^0-9]/g, '')) || 0;
-    if (m > 0) setChessSec(m * 60);
-    else updateClockView();
+    if (m <= 0) return tgAlert('Укажите количество минут!');
+    var r = document.getElementById('ch-custom-row');
+    if (r) r.style.display = 'none';
+    setChessSec(m * 60);
   }
 
   function getOrderedChessPool() {
@@ -5134,21 +5135,9 @@
     return ordered;
   }
 
-  function moveChessOrder(idx, dir) {
-    if (chessStarted || clockTimer) return;
-    var pool = getOrderedChessPool();
-    var target = idx + dir;
-    if (target < 0 || target >= pool.length) return;
-    var ids = pool.map(function(p) { return p.id; });
-    var tmp = ids[idx]; ids[idx] = ids[target]; ids[target] = tmp;
-    chessOrderIds = ids;
-    chessActivePid = chessOrderIds[0] || null;
-    hapticTick();
-    updateClockView();
-  }
-
   function shuffleChessOrder() {
     if (chessStarted || clockTimer) return;
+    chessSwapPid = null;
     var ids = getOrderedChessPool().map(function(p) { return p.id; });
     for (var i = ids.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = ids[i]; ids[i] = ids[j]; ids[j] = t; }
     chessOrderIds = ids;
@@ -5160,7 +5149,10 @@
   function syncChessPlayers(forceReset) {
     var pool = getOrderedChessPool();
     chessOrderIds = pool.map(function(p) { return p.id; });
-    if (forceReset) chessStarted = false;
+    if (forceReset) {
+      chessStarted = false;
+      chessSwapPid = null;
+    }
     var nextTimes = {};
     pool.forEach(function(p) {
       nextTimes[p.id] = (!forceReset && chessTimes.hasOwnProperty(p.id)) ? chessTimes[p.id] : chessInitSec;
@@ -5182,6 +5174,25 @@
   function tapChessPlayer(pid) {
     var pool = getOrderedChessPool();
     if (pool.length < 2) return;
+    if (!chessStarted && !clockTimer) {
+      hapticTick();
+      if (!chessSwapPid) {
+        chessSwapPid = pid;
+      } else if (chessSwapPid === pid) {
+        chessSwapPid = null;
+      } else {
+        var ids = pool.map(function(p) { return p.id; });
+        var i1 = ids.indexOf(chessSwapPid), i2 = ids.indexOf(pid);
+        if (i1 !== -1 && i2 !== -1) {
+          var tmp = ids[i1]; ids[i1] = ids[i2]; ids[i2] = tmp;
+          chessOrderIds = ids;
+          chessActivePid = chessOrderIds[0] || null;
+        }
+        chessSwapPid = null;
+      }
+      updateClockView();
+      return;
+    }
     if (!clockTimer) {
       chessActivePid = pid;
       toggleClock();
@@ -5193,8 +5204,6 @@
       updateClockView();
       return;
     }
-    var incSec = Number((document.getElementById('ch-inc-sel') && document.getElementById('ch-inc-sel').value) || 0);
-    if (incSec > 0 && (chessTimes[pid] || 0) > 0) chessTimes[pid] += incSec;
     var curIdx = pool.findIndex(function(p) { return p.id === pid; });
     for (var step = 1; step <= pool.length; step++) {
       var cand = pool[(curIdx + step) % pool.length];
@@ -5216,32 +5225,25 @@
       return;
     }
     syncChessPlayers(false);
-    var orderHtml = '';
+    var topBarHtml = '';
     if (!chessStarted && !clockTimer) {
-      orderHtml = '<div class="card" style="padding:8px 10px;margin-bottom:8px;">' +
-        '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">' +
-          '<span class="hint" style="font-weight:600;">Очерёдность хода по кругу:</span>' +
-          '<button type="button" class="small" style="padding:3px 8px;font-size:11.5px;" onclick="shuffleChessOrder()">&#127922; Случайно</button>' +
-        '</div>' +
-        pool.map(function(p, idx) {
-          return '<div class="coop-p-item" style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;padding:5px 8px;">' +
-            '<span style="font-size:13px;"><b>' + (idx + 1) + '.</b> ' + esc((p.avatar || '🎲') + ' ' + p.name) + '</span>' +
-            '<div style="display:flex;gap:4px;">' +
-              '<button type="button" class="small" style="padding:2px 7px;" onclick="moveChessOrder(' + idx + ',-1)"' + (idx === 0 ? ' disabled' : '') + '>&uarr;</button>' +
-              '<button type="button" class="small" style="padding:2px 7px;" onclick="moveChessOrder(' + idx + ',1)"' + (idx === pool.length - 1 ? ' disabled' : '') + '>&darr;</button>' +
-            '</div>' +
-          '</div>';
-        }).join('') +
+      var hintStr = chessSwapPid ? 'Выберите игрока для замены' : 'Тап по 2 плиткам меняет порядок';
+      topBarHtml = '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-top:8px;">' +
+        '<span class="hint">' + hintStr + '</span>' +
+        '<button type="button" class="small" style="padding:4px 9px;font-size:12px;" onclick="shuffleChessOrder()">&#127922; Перемешать</button>' +
       '</div>';
     }
-    box.innerHTML = orderHtml + '<div class="chess-grid">' + pool.map(function(p, idx) {
+    box.innerHTML = topBarHtml + '<div class="chess-grid">' + pool.map(function(p, idx) {
       var sec = chessTimes.hasOwnProperty(p.id) ? chessTimes[p.id] : chessInitSec;
       var isOut = sec <= 0;
       var isAct = !isOut && chessActivePid === p.id && Boolean(clockTimer);
+      var isSwap = !chessStarted && !clockTimer && chessSwapPid === p.id;
       var isSpan2 = (pool.length % 2 === 1) && (idx === pool.length - 1);
-      var cls = 'chess-tile' + (isSpan2 ? ' span-2' : '') + (isOut ? ' out' : (isAct ? ' active' : ''));
-      var statusTxt = isOut ? 'Время вышло' : (isAct ? 'Ход идёт • нажми' : 'Ждёт хода');
+      var cls = 'chess-tile' + (isSpan2 ? ' span-2' : '') + (isOut ? ' out' : (isAct ? ' active' : (isSwap ? ' swap-src' : '')));
+      var statusTxt = isOut ? 'Время вышло' : (isAct ? 'Ход идёт • нажми' : (isSwap ? 'Выбран' : (!chessStarted ? 'Нажми для замены' : 'Ждёт хода')));
+      var ordBadge = (!chessStarted && !clockTimer) ? ('<span class="chess-ord-badge">#' + (idx + 1) + '</span>') : '';
       return '<div class="' + cls + '" onclick="tapChessPlayer(' + p.id + ')">' +
+        ordBadge +
         '<div style="font-size:13.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;">' + esc((p.avatar || '🎲') + ' ' + p.name) + '</div>' +
         '<div class="chess-time">' + fmtClock(sec) + '</div>' +
         '<div class="hint" style="font-size:11.5px;margin-top:3px;">' + statusTxt + '</div>' +
@@ -5253,11 +5255,14 @@
     var d = document.getElementById('clock-disp');
     var chBox = document.getElementById('chess-box');
     var chPr = document.getElementById('ch-presets');
+    var loopWrap = document.getElementById('tm-loop-wrap');
     var lapsBox = document.getElementById('sw-laps-box');
     var lapBtn = document.getElementById('sw-lap-btn');
     var tog = document.getElementById('clock-toggle');
     var cReset = document.getElementById('clock-reset-btn');
     var pool = getTableList();
+
+    if (loopWrap) loopWrap.style.display = clockMode === 'tm' ? 'block' : 'none';
 
     if (lapsBox) {
       if (clockMode === 'sw' && swLaps.length > 0) {
@@ -5352,10 +5357,11 @@
           dEl.classList.add('alarm');
           setTimeout(function() { updateClockView(); }, 1350);
         }
-        document.body.classList.remove('ee-boom-shake');
-        void document.body.offsetWidth;
-        document.body.classList.add('ee-boom-shake');
-        setTimeout(function() { document.body.classList.remove('ee-boom-shake'); }, 600);
+        var shakeBox = document.querySelector('#time-modal .modal-box') || document.body;
+        shakeBox.classList.remove('ee-boom-shake');
+        void shakeBox.offsetWidth;
+        shakeBox.classList.add('ee-boom-shake');
+        setTimeout(function() { shakeBox.classList.remove('ee-boom-shake'); }, 600);
         var sdk = window.Telegram && window.Telegram.WebApp;
         if (sdk && sdk.HapticFeedback) { try { sdk.HapticFeedback.notificationOccurred('error'); } catch (e) {} }
       }

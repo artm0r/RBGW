@@ -513,9 +513,6 @@
         <input type="datetime-local" id="match-date">
         <input type="text" id="match-notes" placeholder="Заметка" style="margin-bottom:0;">
       </div>
-      <div style="position:fixed;left:0;right:0;bottom:calc(62px + env(safe-area-inset-bottom, 0px));padding:8px 14px;background:linear-gradient(to top, var(--bg) 78%, rgba(255,255,255,0));z-index:90;">
-        <button type="button" class="primary" id="save-btn" style="box-shadow:0 4px 16px rgba(37,99,235,0.28);" onclick="saveMatch()">Сохранить партию</button>
-      </div>
     </div>
   </div>
 
@@ -1283,7 +1280,6 @@
         </div>
       </div>
       <div class="hint" style="margin-bottom:10px;line-height:1.4;">Позволяет закрепить постоянных участников клуба первыми (1, 2, 3...) во всех списках — в записи партии, на столе, в калькуляторе и фильтрах. Игроки без номера идут ниже по алфавиту. Настраивать порядок могут администраторы и владелец клуба.</div>
-      <div id="po-staff-tip" class="hint" style="display:none;margin-bottom:6px;font-weight:600;">Нажимайте на игроков по очереди, чтобы задать порядок:</div>
       <div id="po-list"></div>
       <div id="po-foot" class="modal-foot" style="display:none;">
         <button type="button" class="primary" id="po-save-btn" onclick="savePlayerOrder()">Сохранить порядок</button>
@@ -1587,6 +1583,10 @@
     </div>
   </div>
 
+  <div id="add-save-bar" style="display:none;position:fixed;left:0;right:0;bottom:calc(62px + env(safe-area-inset-bottom, 0px));padding:8px 14px;background:linear-gradient(to top, var(--bg) 78%, rgba(255,255,255,0));z-index:90;">
+    <button type="button" class="primary" id="save-btn" style="box-shadow:0 4px 16px rgba(37,99,235,0.28);" onclick="saveMatch()">Сохранить партию</button>
+  </div>
+
   <div class="nav">
     <div class="nav-item active" id="nav-add" onclick="goTab('add')">&#9997;&#65039;<br>Запись</div>
     <div class="nav-item" id="nav-table" onclick="goTab('table')">&#127922;<br>Стол</div>
@@ -1614,6 +1614,9 @@
     document.querySelectorAll('.nav-item').forEach(function(n) { n.classList.remove('active'); });
     document.getElementById('tab-' + name).classList.add('active');
     document.getElementById('nav-' + name).classList.add('active');
+    var saveBar = document.getElementById('add-save-bar');
+    var formAdd = document.getElementById('add-form-wrap');
+    if (saveBar) saveBar.style.display = (name === 'add' && formAdd && formAdd.style.display !== 'none') ? 'block' : 'none';
     if (name === 'add' && !_matchDateTouched) {
       var nowD = new Date();
       nowD.setMinutes(nowD.getMinutes() - nowD.getTimezoneOffset());
@@ -1988,9 +1991,11 @@
     var skelAdd = document.getElementById('add-skeleton-wrap');
     var emptyAdd = document.getElementById('add-empty-card');
     var formAdd = document.getElementById('add-form-wrap');
+    var saveBar = document.getElementById('add-save-bar');
     if (skelAdd) skelAdd.style.display = 'block';
     if (emptyAdd) emptyAdd.style.display = 'none';
     if (formAdd) formAdd.style.display = 'none';
+    if (saveBar) saveBar.style.display = 'none';
   }
 
   var myRoomsList = [];
@@ -2169,15 +2174,14 @@
       if (ia !== -1 && ib !== -1) return ia - ib;
       if (ia !== -1) return -1;
       if (ib !== -1) return 1;
-      return String(a.name || '').localeCompare(String(b.name || ''), 'ru');
+      var sa = String(a.name || '').toLowerCase(), sb = String(b.name || '').toLowerCase();
+      return sa < sb ? -1 : (sa > sb ? 1 : 0);
     });
 
     var foot = document.getElementById('po-foot');
     var rstBtn = document.getElementById('po-reset-btn');
-    var staffTip = document.getElementById('po-staff-tip');
     if (foot) foot.style.display = staff ? 'block' : 'none';
     if (rstBtn) rstBtn.style.display = (staff && _poDraftIds.length > 0) ? 'inline-block' : 'none';
-    if (staffTip) staffTip.style.display = (staff && list.length > 0) ? 'block' : 'none';
 
     var box = document.getElementById('po-list');
     if (!list.length) {
@@ -2894,7 +2898,8 @@
       if (oa > 0 && ob > 0 && oa !== ob) return oa - ob;
       if (oa > 0 && ob <= 0) return -1;
       if (ob > 0 && oa <= 0) return 1;
-      return String(a.name || '').localeCompare(String(b.name || ''), 'ru');
+      var sa = String(a.name || '').toLowerCase(), sb = String(b.name || '').toLowerCase();
+      return sa < sb ? -1 : (sa > sb ? 1 : 0);
     });
   }
 
@@ -6603,6 +6608,9 @@
         var hasGames = games.length > 0;
         emptyAdd.style.display = hasGames ? 'none' : 'block';
         formAdd.style.display = hasGames ? 'block' : 'none';
+        var saveBar2 = document.getElementById('add-save-bar');
+        var addTabAct = document.getElementById('tab-add') && document.getElementById('tab-add').classList.contains('active');
+        if (saveBar2) saveBar2.style.display = (hasGames && addTabAct) ? 'block' : 'none';
         if (!hasGames) return;
       }
     }
@@ -9261,14 +9269,15 @@
 
       var isMe = me && me.id === p.id;
       var seasonStr = seasonCount > 0 ? ' &bull; &#127942; Сезонов: ' + seasonCount : '';
-      var rowStyle = isMe
-        ? 'cursor:pointer;border-left:3.5px solid var(--btn);'
-        : 'cursor:pointer;';
+      var avWrapStyle = isMe
+        ? 'width:36px;height:36px;border-radius:50%;background:rgba(59,130,246,0.14);border:1.5px solid var(--btn);display:inline-flex;align-items:center;justify-content:center;font-size:19px;flex-shrink:0;'
+        : 'width:36px;height:36px;border-radius:50%;background:var(--bg);display:inline-flex;align-items:center;justify-content:center;font-size:19px;flex-shrink:0;';
+      var nameColor = isMe ? 'color:var(--btn);' : '';
 
-      return '<div class="row" style="' + rowStyle + '" onclick="openModal(' + p.id + ')">' +
+      return '<div class="row" style="cursor:pointer;" onclick="openModal(' + p.id + ')">' +
         '<div style="display:flex;align-items:center;gap:10px;min-width:0;padding-right:8px;">' +
-          '<span style="font-size:20px;flex-shrink:0;">' + (p.avatar || '🎲') + '</span>' +
-          '<div style="min-width:0;"><div style="font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + esc(p.name) + '</div>' +
+          '<span style="' + avWrapStyle + '">' + (p.avatar || '🎲') + '</span>' +
+          '<div style="min-width:0;"><div style="font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;' + nameColor + '">' + esc(p.name) + '</div>' +
           '<div class="hint">Достижений: ' + opened + '/' + totalAchsCount + seasonStr + '</div></div>' +
         '</div>' +
         '<span class="set-row-r">&rarr;</span>' +

@@ -156,6 +156,13 @@
     .roulette.done { border: 2px solid #eab308; }
     .timer-disp { text-align: center; font-size: 38px; font-weight: 800; font-variant-numeric: tabular-nums; padding: 10px 0; letter-spacing: 1px; }
     .timer-disp.alarm { color: #ef4444; }
+    .chess-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 10px 0 12px; }
+    .chess-tile { background: var(--bg); border: 1.5px solid var(--brd); border-radius: 12px; padding: 10px 8px; text-align: center; cursor: pointer; transition: all 0.15s ease; min-width: 0; }
+    .chess-tile:active { transform: scale(0.97); }
+    .chess-tile.span-2 { grid-column: span 2; }
+    .chess-tile.active { border-color: var(--btn); background: rgba(59, 130, 246, 0.14); box-shadow: 0 2px 10px rgba(59, 130, 246, 0.2); }
+    .chess-tile.out { border-color: #ef4444; background: rgba(239, 68, 68, 0.14); color: #ef4444; }
+    .chess-time { font-family: 'Unbounded', 'Golos Text', sans-serif; font-size: 22px; font-weight: 800; font-variant-numeric: tabular-nums; margin-top: 4px; letter-spacing: 0.5px; }
     .calc-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 8px 0 12px; }
     .calc-btn { padding: 12px; border-radius: 10px; border: 1px solid var(--brd); background: var(--sec); color: var(--txt); font-size: 18px; font-weight: 600; cursor: pointer; }
     .team-card { background: var(--sec); border-radius: 12px; padding: 10px 12px; margin-bottom: 8px; border-left: 4px solid var(--btn); }
@@ -567,21 +574,29 @@
     </div>
 
     <div class="card">
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px;">
-        <div class="seg-bar" style="margin-bottom:0;background:var(--bg);flex:1;max-width:210px;">
-          <button type="button" class="seg-tab active" id="btn-mode-sw" style="padding:5px 8px;font-size:12.5px;" onclick="setClockMode('sw')">Секундомер</button>
-          <button type="button" class="seg-tab" id="btn-mode-tm" style="padding:5px 8px;font-size:12.5px;" onclick="setClockMode('tm')">Таймер</button>
-        </div>
-        <button type="button" class="small" id="clock-reset-btn" style="display:none;" onclick="resetClock()">Сброс</button>
+      <div class="seg-bar" style="margin-bottom:8px;background:var(--bg);">
+        <button type="button" class="seg-tab active" id="btn-mode-sw" style="padding:6px 4px;font-size:12.5px;" onclick="setClockMode('sw')">Секундомер</button>
+        <button type="button" class="seg-tab" id="btn-mode-tm" style="padding:6px 4px;font-size:12.5px;" onclick="setClockMode('tm')">Таймер</button>
+        <button type="button" class="seg-tab" id="btn-mode-ch" style="padding:6px 4px;font-size:12.5px;" onclick="setClockMode('ch')">Часы</button>
       </div>
-      <div id="tm-presets" style="display:none;gap:6px;margin-top:8px;">
+      <div id="tm-presets" style="display:none;gap:6px;margin-bottom:4px;">
         <button type="button" class="small" style="flex:1;" onclick="setTimerSec(30)">30с</button>
         <button type="button" class="small" style="flex:1;" onclick="setTimerSec(60)">1м</button>
         <button type="button" class="small" style="flex:1;" onclick="setTimerSec(120)">2м</button>
         <button type="button" class="small" style="flex:1;" onclick="setTimerSec(180)">3м</button>
       </div>
+      <div id="ch-presets" style="display:none;gap:6px;margin-bottom:4px;">
+        <button type="button" class="small" style="flex:1;" onclick="setChessSec(180)">3м</button>
+        <button type="button" class="small" style="flex:1;" onclick="setChessSec(300)">5м</button>
+        <button type="button" class="small" style="flex:1;" onclick="setChessSec(600)">10м</button>
+        <button type="button" class="small" style="flex:1;" onclick="setChessSec(900)">15м</button>
+      </div>
       <div id="clock-disp" class="timer-disp">00:00</div>
-      <button type="button" class="primary" id="clock-toggle" onclick="toggleClock()">Старт</button>
+      <div id="chess-box" style="display:none;"></div>
+      <div style="display:flex;gap:8px;">
+        <button type="button" class="small" id="clock-reset-btn" style="display:none;flex:1;padding:12px 8px;font-size:14px;font-weight:600;" onclick="resetClock()">Сброс</button>
+        <button type="button" class="primary" id="clock-toggle" style="flex:2;" onclick="toggleClock()">Старт</button>
+      </div>
     </div>
   </div>
   <div id="tab-leaderboard" class="tab">
@@ -4050,6 +4065,11 @@
       tBtn.textContent = cnt > 0 ? ('Сбросить (' + cnt + ')') : 'Выбрать всех';
     }
     renderTableScores();
+    if (clockMode === 'ch') {
+      stopClock();
+      syncChessPlayers();
+      updateClockView();
+    }
   }
 
   function toggleTableAllPlayers() {
@@ -4966,11 +4986,104 @@
     var m = Math.floor(sec / 60), s = sec % 60;
     return (m < 10 ? '0' : '') + m + ':' + (s < 10 ? '0' : '') + s;
   }
+  var chessInitSec = 300, chessTimes = {}, chessActivePid = null;
+
+  function syncChessPlayers(forceReset) {
+    var pool = getTableList();
+    var nextTimes = {};
+    pool.forEach(function(p) {
+      nextTimes[p.id] = (!forceReset && chessTimes.hasOwnProperty(p.id)) ? chessTimes[p.id] : chessInitSec;
+    });
+    chessTimes = nextTimes;
+    if (!pool.some(function(p) { return p.id === chessActivePid; })) {
+      chessActivePid = pool.length ? pool[0].id : null;
+    }
+  }
+
+  function setChessSec(sec) {
+    _tmResetTapCnt = 0;
+    stopClock();
+    chessInitSec = sec;
+    syncChessPlayers(true);
+    updateClockView();
+  }
+
+  function tapChessPlayer(pid) {
+    var pool = getTableList();
+    if (pool.length < 2) return;
+    if (!clockTimer) {
+      chessActivePid = pid;
+      toggleClock();
+      return;
+    }
+    if (chessActivePid !== pid) {
+      chessActivePid = pid;
+      hapticTick();
+      updateClockView();
+      return;
+    }
+    var curIdx = pool.findIndex(function(p) { return p.id === pid; });
+    for (var step = 1; step <= pool.length; step++) {
+      var cand = pool[(curIdx + step) % pool.length];
+      if ((chessTimes[cand.id] || 0) > 0) {
+        chessActivePid = cand.id;
+        break;
+      }
+    }
+    hapticTick();
+    updateClockView();
+  }
+
+  function renderChessBox() {
+    var box = document.getElementById('chess-box');
+    if (!box) return;
+    var pool = getTableList();
+    if (pool.length < 2) {
+      box.innerHTML = '<div class="hint" style="text-align:center;padding:18px 8px;">Выберите минимум 2 игроков за столом сверху</div>';
+      return;
+    }
+    syncChessPlayers(false);
+    box.innerHTML = '<div class="chess-grid">' + pool.map(function(p, idx) {
+      var sec = chessTimes.hasOwnProperty(p.id) ? chessTimes[p.id] : chessInitSec;
+      var isOut = sec <= 0;
+      var isAct = !isOut && chessActivePid === p.id && Boolean(clockTimer);
+      var isSpan2 = (pool.length % 2 === 1) && (idx === pool.length - 1);
+      var cls = 'chess-tile' + (isSpan2 ? ' span-2' : '') + (isOut ? ' out' : (isAct ? ' active' : ''));
+      var statusTxt = isOut ? 'Время вышло' : (isAct ? 'Ход идёт • нажми' : 'Ждёт хода');
+      return '<div class="' + cls + '" onclick="tapChessPlayer(' + p.id + ')">' +
+        '<div style="font-size:12.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + esc((p.avatar || '🎲') + ' ' + p.name) + '</div>' +
+        '<div class="chess-time">' + fmtClock(sec) + '</div>' +
+        '<div class="hint" style="font-size:11px;margin-top:2px;">' + statusTxt + '</div>' +
+      '</div>';
+    }).join('') + '</div>';
+  }
+
   function updateClockView() {
     var d = document.getElementById('clock-disp');
-    d.textContent = fmtClock(clockSec);
-    d.classList.toggle('alarm', clockMode === 'tm' && clockSec === 0);
+    var chBox = document.getElementById('chess-box');
+    var tog = document.getElementById('clock-toggle');
     var cReset = document.getElementById('clock-reset-btn');
+    var pool = getTableList();
+
+    if (clockMode === 'ch') {
+      if (d) d.style.display = 'none';
+      if (chBox) { chBox.style.display = 'block'; renderChessBox(); }
+      var hasChanged = pool.some(function(p) { return (chessTimes[p.id] != null) && chessTimes[p.id] !== chessInitSec; });
+      if (cReset) cReset.style.display = (hasChanged || Boolean(clockTimer)) ? 'inline-block' : 'none';
+      if (tog) {
+        tog.disabled = pool.length < 2;
+        tog.textContent = clockTimer ? 'Пауза' : 'Старт';
+      }
+      return;
+    }
+
+    if (d) {
+      d.style.display = 'block';
+      d.textContent = fmtClock(clockSec);
+      d.classList.toggle('alarm', clockMode === 'tm' && clockSec === 0);
+    }
+    if (chBox) chBox.style.display = 'none';
+    if (tog) tog.disabled = false;
     if (cReset) {
       var showReset = clockMode === 'tm' || clockSec > 0 || Boolean(clockTimer);
       cReset.style.display = showReset ? 'inline-block' : 'none';
@@ -4992,11 +5105,16 @@
   function setClockMode(m) {
     _tmResetTapCnt = 0;
     stopClock(); clockMode = m;
-    var bSw = document.getElementById('btn-mode-sw'), bTm = document.getElementById('btn-mode-tm'), pr = document.getElementById('tm-presets');
+    var bSw = document.getElementById('btn-mode-sw'), bTm = document.getElementById('btn-mode-tm'), bCh = document.getElementById('btn-mode-ch');
+    var pr = document.getElementById('tm-presets'), chPr = document.getElementById('ch-presets');
     if (bSw) bSw.classList.toggle('active', m === 'sw');
     if (bTm) bTm.classList.toggle('active', m === 'tm');
-    if (m === 'sw') { pr.style.display = 'none'; clockSec = 0; }
-    else { pr.style.display = 'flex'; clockSec = clockInitSec; }
+    if (bCh) bCh.classList.toggle('active', m === 'ch');
+    if (pr) pr.style.display = m === 'tm' ? 'flex' : 'none';
+    if (chPr) chPr.style.display = m === 'ch' ? 'flex' : 'none';
+    if (m === 'sw') clockSec = 0;
+    else if (m === 'tm') clockSec = clockInitSec;
+    else syncChessPlayers(false);
     updateClockView();
   }
 
@@ -5004,6 +5122,12 @@
 
   function resetClock() {
     stopClock();
+    if (clockMode === 'ch') {
+      syncChessPlayers(true);
+      updateClockView();
+      _tmResetTapCnt = 0;
+      return;
+    }
     clockSec = clockMode === 'sw' ? 0 : clockInitSec;
     updateClockView();
     if (clockMode === 'tm') {
@@ -5034,6 +5158,7 @@
     _tmResetTapCnt = 0;
     if (clockTimer) {
       stopClock();
+      if (clockMode === 'ch') { updateClockView(); return; }
       var dispEl = document.getElementById('clock-disp');
       if (clockMode === 'sw' && clockSec === 42) {
         if (dispEl) dispEl.classList.add('magic42');
@@ -5042,6 +5167,33 @@
       } else if (dispEl) {
         dispEl.classList.remove('magic42');
       }
+      return;
+    }
+    if (clockMode === 'ch') {
+      var pool = getTableList();
+      if (pool.length < 2) return;
+      syncChessPlayers(false);
+      if (!chessActivePid || (chessTimes[chessActivePid] || 0) <= 0) {
+        var firstAlive = pool.find(function(p) { return (chessTimes[p.id] || 0) > 0; });
+        if (!firstAlive) { syncChessPlayers(true); firstAlive = pool[0]; }
+        chessActivePid = firstAlive.id;
+      }
+      var togCh = document.getElementById('clock-toggle');
+      if (togCh) togCh.textContent = 'Пауза';
+      updateClockView();
+      clockTimer = setInterval(function() {
+        if (!chessActivePid || !chessTimes.hasOwnProperty(chessActivePid)) return;
+        if (chessTimes[chessActivePid] > 0) {
+          chessTimes[chessActivePid]--;
+          updateClockView();
+        }
+        if (chessTimes[chessActivePid] <= 0) {
+          stopClock();
+          updateClockView();
+          var sdk = window.Telegram && window.Telegram.WebApp;
+          if (sdk && sdk.HapticFeedback) { try { sdk.HapticFeedback.notificationOccurred('warning'); } catch (e) {} }
+        }
+      }, 1000);
       return;
     }
     var dClean = document.getElementById('clock-disp');

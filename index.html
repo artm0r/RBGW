@@ -691,7 +691,7 @@
             <div class="set-row-l">
               <span class="set-row-ic">&#128290;</span>
               <div style="min-width:0;">
-                <div class="set-row-t">Порядок игроков в записи</div>
+                <div class="set-row-t">Порядок игроков</div>
                 <div class="set-row-s" id="set-porder-sub">По алфавиту</div>
               </div>
             </div>
@@ -2192,6 +2192,8 @@
       roomCfg.player_order = nextMap;
       renderRoomManageControls();
       renderCheck();
+      renderTableTab();
+      renderPlayersTab();
       document.getElementById('player-order-modal').classList.remove('open');
       tgAlert('✅ Порядок игроков сохранён!');
     } catch (e) {
@@ -2410,6 +2412,7 @@
       pinSel.innerHTML = '<option value="">Не закреплена</option>';
       games.forEach(function(g) { pinSel.add(new Option(gameLabel(g), g.id)); });
       pinSel.value = roomCfg.pinned_game_id ? String(roomCfg.pinned_game_id) : '';
+    }
     var poSub = document.getElementById('set-porder-sub');
     if (poSub) {
       var ordMap = roomCfg.player_order || {};
@@ -2856,7 +2859,20 @@
     renderTableTab(); renderBoardChips(); renderHistChips(); renderBoard(); renderCheck(); renderHist(); renderPlayersTab(); renderGamesList(); updateClubHeaderBtn(); renderRoomManageControls();
   }
 
-  function activePlayers() { return players.filter(function(p) { return !p.is_archived; }); }
+  function sortPlayersByOrder(arr) {
+    var pOrd = roomCfg.player_order || {};
+    return arr.slice().sort(function(a, b) {
+      var oa = Number(pOrd[String(a.id)] || 0);
+      var ob = Number(pOrd[String(b.id)] || 0);
+      if (oa > 0 && ob > 0 && oa !== ob) return oa - ob;
+      if (oa > 0 && ob <= 0) return -1;
+      if (ob > 0 && oa <= 0) return 1;
+      var sa = String(a.name || '').toLowerCase(), sb = String(b.name || '').toLowerCase();
+      return sa < sb ? -1 : (sa > sb ? 1 : 0);
+    });
+  }
+
+  function activePlayers() { return sortPlayersByOrder(players.filter(function(p) { return !p.is_archived; })); }
 
   var MODE_NAMES = { ffa: '🗡️ Против всех', teams: '⚔️ Команды', coop: '🤝 Кооператив' };
   var MODE_ICONS_ONLY = { ffa: '🗡️', teams: '⚔️', coop: '🤝' };
@@ -9186,13 +9202,14 @@
 
   function renderPlayersTab() {
     var box = document.getElementById('players-list'), staff = isStaff(), me = mePlayer();
-    var list = activePlayers().slice().sort(function(a, b) {
-      if (me) {
-        if (a.id === me.id) return -1;
-        if (b.id === me.id) return 1;
+    var list = activePlayers();
+    if (me) {
+      var meIdx = list.findIndex(function(x) { return x.id === me.id; });
+      if (meIdx > 0) {
+        var meObj = list.splice(meIdx, 1)[0];
+        list.unshift(meObj);
       }
-      return 0;
-    });
+    }
 
     if (!list.length) {
       box.innerHTML = '<div class="card empty-state"><div class="empty-state-ic">&#128101;</div><div class="empty-state-title">В клубе пока нет игроков</div><div class="hint">Откройте приложение по ссылке из группового чата или добавьте друзей через «Управление»</div></div>';
@@ -9937,6 +9954,7 @@
     if (topM.id === 'coin-modal') { closeCoinModal(); return true; }
     if (topM.id === 'gamepick-modal') { closeGamePickModal(); return true; }
     if (topM.id === 'gather-modal') { closeGatherModal(); return true; }
+    if (topM.id === 'player-order-modal') { topM.classList.remove('open'); return true; }
     if (topM.id === 'game-wizard-modal') { closeGameWizard(); return true; }
     if (topM.id === 'roster-edit-modal') { closeRosterEditModal(); return true; }
     topM.classList.remove('open');
@@ -10618,7 +10636,7 @@
     } catch (e) {
       tgAlert('Ошибка отправки опроса: ' + e.message);
     } finally {
-      if (btn) { btn.disabled = false; btn.innerHTML = '&#128232; Отправить опрос в чат'; }
+      if (btn) { btn.disabled = false; btn.innerHTML = '&#128232; Отправить опрос'; }
     }
   }
 

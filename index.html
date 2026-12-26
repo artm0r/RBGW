@@ -96,9 +96,9 @@
     .splash-sub { color: #cbd5e1; font-size: 13px; margin-top: 12px; letter-spacing: 0.3px; }
     @keyframes splashPulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.03); } }
     @keyframes splashLoad { 0% { transform: translateX(-100%); } 100% { transform: translateX(260%); } }
-    h2, h3, .timer-disp { font-family: 'Unbounded', 'Golos Text', sans-serif; letter-spacing: -0.4px; }
+    h2, .timer-disp { font-family: 'Unbounded', 'Golos Text', sans-serif; letter-spacing: -0.4px; }
     h2 { font-size: 20px; margin-bottom: 0; font-weight: 700; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--txt); }
-    .modal-box h3 { font-size: 16px; margin: 0; font-weight: 700; line-height: 1.25; color: var(--txt); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .modal-box h3 { font-family: 'Golos Text', -apple-system, sans-serif; font-size: 17px; letter-spacing: -0.2px; margin: 0; font-weight: 700; line-height: 1.25; color: var(--txt); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .m-head-wrap { display: flex; align-items: center; gap: 8px; min-width: 0; padding-right: 8px; }
     .m-head-badge { display: none; }
     .head-title-wrap { display: flex; align-items: center; min-width: 0; }
@@ -141,12 +141,13 @@
     .pill-action.clear { color: var(--btn); background: rgba(59, 130, 246, 0.12); font-weight: 600; }
     .pill-action:active { transform: scale(0.96); }
     .row { display: flex; align-items: center; justify-content: space-between; padding: 10px 12px; background: var(--sec); border-radius: 12px; margin-bottom: 8px; }
-    .p-row { display: flex; align-items: center; justify-content: space-between; padding: 10px; background: var(--bg); border-radius: var(--rad-ctrl); margin-bottom: 6px; border: 1.5px solid transparent; transition: all 0.15s; }
-    .p-row.pick { cursor: pointer; opacity: 0.62; }
-    .p-row.pick.play { opacity: 1; border-color: transparent; background: rgba(100, 116, 139, 0.13); }
+    .p-row { display: flex; align-items: center; justify-content: space-between; padding: 10px 12px; min-height: 46px; background: var(--bg); border-radius: var(--rad-ctrl); margin-bottom: 6px; border: 1.5px solid transparent; transition: all 0.15s; }
+    .p-row.pick { cursor: pointer; }
+    .p-row.pick:not(.play) .t-btn, .p-row.pick:not(.play) .score-inp, .p-row.pick:not(.play) .place-tag { display: none; }
+    .p-row.pick.play { background: var(--btn-local-bg); }
     .p-row.pick.play .p-name { font-weight: 600; color: var(--txt); }
-    .p-row.pick.play.win-row { border-color: transparent; background: var(--acc-win-tint); }
-    .p-row.pick.play.win-row .p-name { color: var(--acc-win-txt); }
+    .p-row.pick.play.win-row { background: var(--acc-win-tint); }
+    .p-row.pick.play.win-row .p-name { font-weight: 700; color: var(--txt); }
     .badge { background: var(--bg); padding: 4px 8px; border-radius: 8px; font-weight: 600; font-size: 13px; }
     .t-btn { padding: 6px 10px; border-radius: 8px; border: 1px solid var(--brd); background: var(--sec); color: var(--hint); font-size: 13px; font-weight: 600; cursor: pointer; }
     .t-btn.play { background: var(--btn); color: #fff; border-color: var(--btn); }
@@ -185,14 +186,19 @@
     .empty-state-ic { font-size: 38px; margin-bottom: 6px; line-height: 1.1; }
     .empty-state-title { font-weight: 700; font-size: 15px; margin-bottom: 4px; }
     body.has-open-modal { overflow: hidden; }
-    .modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.52); -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); z-index: 200; align-items: center; justify-content: center; padding: 16px; }
+    .modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.48); -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); z-index: 200; align-items: flex-end; justify-content: center; padding: 0; }
     .modal.open { display: flex; animation: modalFadeIn 0.16s ease-out; }
-    .modal.open .modal-box { animation: modalPopIn 0.18s cubic-bezier(0.2, 0.9, 0.3, 1); }
+    .modal.open .modal-box { animation: sheetSlideUp 0.24s cubic-bezier(0.2, 0.9, 0.3, 1); }
     @keyframes modalFadeIn { from { opacity: 0; } to { opacity: 1; } }
     @keyframes modalPopIn { from { opacity: 0; transform: scale(0.95) translateY(6px); } to { opacity: 1; transform: scale(1) translateY(0); } }
-    .modal-box { background: var(--bg); width: 100%; max-width: 420px; border-radius: var(--rad-modal); padding: 0 16px 16px; max-height: 85vh; overflow-y: auto; }
-    .modal-box > div:first-child { position: sticky; top: 0; background: var(--bg); z-index: 15; padding: 14px 0 8px; margin-top: 0 !important; }
-    .modal-foot { position: sticky; bottom: -16px; background: var(--bg); z-index: 15; padding: 10px 0 16px; margin: 8px 0 -16px; border-top: 1px solid var(--brd); }
+    @keyframes sheetSlideUp { from { opacity: 0.4; transform: translateY(36px); } to { opacity: 1; transform: translateY(0); } }
+    .modal-box { background: var(--bg); width: 100%; max-width: 500px; border-radius: 20px 20px 0 0; padding: 0 16px calc(18px + env(safe-area-inset-bottom, 0px)); max-height: 90vh; overflow-y: auto; box-shadow: 0 -6px 28px rgba(0,0,0,0.18); }
+    .modal-box::before { content: ''; display: block; width: 36px; height: 4px; border-radius: 2px; background: rgba(128,128,128,0.32); margin: 8px auto 0; }
+    .modal-box > div:first-child { position: sticky; top: 0; background: var(--bg); z-index: 15; padding: 10px 0 10px; margin-top: 0 !important; }
+    .modal-foot { position: sticky; bottom: calc(-18px - env(safe-area-inset-bottom, 0px)); background: var(--bg); z-index: 15; padding: 10px 0 calc(16px + env(safe-area-inset-bottom, 0px)); margin: 8px 0 calc(-18px - env(safe-area-inset-bottom, 0px)); border-top: 1px solid var(--brd); }
+    #sys-dialog-modal { align-items: center; padding: 16px; }
+    #sys-dialog-modal .modal-box { max-width: 340px; border-radius: var(--rad-modal); padding: 18px 16px; animation: modalPopIn 0.18s cubic-bezier(0.2, 0.9, 0.3, 1); }
+    #sys-dialog-modal .modal-box::before { display: none; }
     .ach { display: flex; align-items: center; gap: 10px; padding: 10px; border-radius: 10px; background: var(--sec); opacity: 0.55; margin-top: 8px; }
     .ach.tier-open { opacity: 0.86; }
     .ach.ok { opacity: 1; border: 1px solid #eab308; }
@@ -332,11 +338,12 @@
     .stat-pill { text-align: center; background: transparent; color: var(--hint); padding: 4px 2px; border-radius: 7px; font-weight: 500; font-size: 12px; white-space: nowrap; font-variant-numeric: tabular-nums; }
     .stat-pill.act { background: var(--bg); color: var(--txt); font-weight: 700; }
     .vg-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; margin-bottom: 10px; }
-    .vg-stat { min-width: 0; background: var(--bg); border-radius: 12px; padding: 10px; border: 1px solid var(--brd); }
+    .vg-stat { min-width: 0; background: var(--sec); border-radius: 12px; padding: 10px 12px; border: none; }
     .vg-stat.span-2 { grid-column: span 2; }
-    .vg-stat.gold { border-color: #eab308; background: rgba(234, 179, 8, 0.09); }
-    .vg-box { background: var(--bg); border-radius: 12px; padding: 10px; border: 1px solid var(--brd); margin-bottom: 8px; }
-    .vg-pill { display: inline-block; background: var(--sec); border: 1px solid var(--brd); border-radius: 8px; padding: 4px 8px; font-size: 12px; font-weight: 600; margin: 0 5px 5px 0; }
+    .vg-stat.gold { background: var(--acc-win-tint); }
+    .vg-box { background: var(--sec); border-radius: 12px; padding: 10px 12px; border: none; margin-bottom: 8px; }
+    .vg-pill { display: inline-block; background: var(--sec); border: none; border-radius: 8px; padding: 4px 8px; font-size: 12px; font-weight: 600; margin: 0 5px 5px 0; }
+    .vg-box .vg-pill { background: var(--bg); }
     .vg-sc-cols { display: grid; grid-template-columns: 44px 44px 44px; gap: 4px; flex-shrink: 0; text-align: right; font-variant-numeric: tabular-nums; }
     .pag-bar { display: flex; align-items: center; justify-content: center; gap: 6px; margin: 12px 0 6px; flex-wrap: wrap; }
     .pag-btn { min-width: 34px; height: 34px; padding: 0 8px; border-radius: 9px; border: 1px solid var(--brd); background: var(--sec); color: var(--txt); font-size: 13px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
@@ -474,18 +481,18 @@
     .csel-opt.sel { border-color: var(--btn); background: rgba(59, 130, 246, 0.12); font-weight: 700; }
     .csel-check { color: var(--btn); font-weight: 800; flex-shrink: 0; }
     .dp-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; text-align: center; }
-    .dp-day { height: 36px; border-radius: 9px; display: flex; align-items: center; justify-content: center; font-size: 13.5px; font-weight: 600; cursor: pointer; background: var(--sec); user-select: none; }
+    .dp-day { height: 38px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 13.5px; font-weight: 600; cursor: pointer; background: var(--sec); user-select: none; }
     .dp-day.empty { background: transparent; cursor: default; pointer-events: none; }
-    .dp-day.today { border: 1.5px solid var(--btn); color: var(--btn); }
-    .dp-day.sel { background: var(--btn); color: #fff; font-weight: 800; }
+    .dp-day.today { background: var(--btn-local-bg); color: var(--btn-local-txt); font-weight: 700; }
+    .dp-day.sel { background: var(--btn); color: #fff; font-weight: 700; }
     .dp-day.dis { opacity: 0.28; pointer-events: none; }
-    .dp-hdr-pill { padding: 5px 10px; border-radius: 9px; background: var(--sec); border: 1px solid var(--brd); font-size: 13.5px; font-weight: 700; cursor: pointer; }
-    .dp-hdr-pill.active { background: var(--btn); color: #fff; border-color: var(--btn); }
+    .dp-hdr-pill { padding: 5px 10px; border-radius: 9px; background: var(--sec); border: none; color: var(--txt); font-size: 13.5px; font-weight: 600; cursor: pointer; }
+    .dp-hdr-pill.active { background: var(--btn-local-bg); color: var(--btn-local-txt); font-weight: 700; }
     .dp-pick-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 10px; }
     .dp-pick-cell { padding: 13px 6px; border-radius: 10px; background: var(--sec); font-size: 13.5px; font-weight: 600; text-align: center; cursor: pointer; user-select: none; }
-    .dp-pick-cell.sel { background: var(--btn); color: #fff; font-weight: 800; }
+    .dp-pick-cell.sel { background: var(--btn); color: #fff; font-weight: 700; }
     .dp-wheel-wrap { position: relative; display: flex; align-items: center; justify-content: center; gap: 6px; background: var(--sec); border-radius: 12px; padding: 4px 12px; margin-top: 10px; height: 114px; overflow: hidden; }
-    .dp-wheel-bar { position: absolute; left: 10px; right: 10px; top: 50%; transform: translateY(-50%); height: 36px; border-radius: 8px; background: var(--bg); border: 1.5px solid var(--btn); pointer-events: none; z-index: 1; }
+    .dp-wheel-bar { position: absolute; left: 10px; right: 10px; top: 50%; transform: translateY(-50%); height: 36px; border-radius: 9px; background: var(--bg); box-shadow: 0 1px 3px rgba(0,0,0,0.08); pointer-events: none; z-index: 1; }
     .dp-wheel-col { position: relative; z-index: 2; width: 64px; height: 108px; overflow-y: auto; scroll-snap-type: y mandatory; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
     .dp-wheel-col::-webkit-scrollbar { display: none; }
     .dp-wheel-pad { height: 36px; }
@@ -927,7 +934,7 @@
   </div>
 
   <div id="scores-modal" class="modal" onclick="if(event.target===this)closeScoresModal()">
-    <div class="modal-box" style="max-width:410px;">
+    <div class="modal-box">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
         <h3 style="margin:0;">&#129518; Счётчик очков</h3>
         <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
@@ -947,7 +954,7 @@
   </div>
 
   <div id="time-modal" class="modal" onclick="if(event.target===this)closeTimeModal()">
-    <div class="modal-box" style="max-width:410px;">
+    <div class="modal-box">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
         <h3 style="margin:0;">&#9201;&#65039; Время</h3>
         <button type="button" class="m-close-btn" onclick="closeTimeModal()">&#10005;</button>
@@ -1109,7 +1116,9 @@
         <input type="datetime-local" id="em-date">
         <input type="text" id="em-notes" placeholder="Заметка" style="margin-bottom:0;">
       </div>
-      <button type="button" class="primary" id="em-save-btn" onclick="saveMatchEdit()">Сохранить изменения</button>
+      <div class="modal-foot">
+        <button type="button" class="primary" id="em-save-btn" onclick="saveMatchEdit()">Сохранить изменения</button>
+      </div>
     </div>
   </div>
 
@@ -1296,7 +1305,7 @@
   </div>
 
   <div id="gather-modal" class="modal" style="z-index:240;" onclick="if(event.target===this)closeGatherModal()">
-    <div class="modal-box" style="max-width:410px;">
+    <div class="modal-box">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
         <h3 style="margin:0;">&#128499;&#65039; Опрос в чат</h3>
         <button type="button" class="m-close-btn" onclick="closeGatherModal()">&#10005;</button>
@@ -1327,7 +1336,7 @@
   </div>
 
   <div id="add-chat-modal" class="modal" style="z-index:240;" onclick="if(event.target===this)this.classList.remove('open')">
-    <div class="modal-box" style="max-width:400px;">
+    <div class="modal-box">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
         <h3 style="margin:0;">&#10133; Подключить чат</h3>
         <button type="button" class="small" onclick="document.getElementById('add-chat-modal').classList.remove('open')">X</button>
@@ -1351,7 +1360,7 @@
   </div>
 
   <div id="pass-modal" class="modal" style="z-index:240;" onclick="if(event.target===this)this.classList.remove('open')">
-    <div class="modal-box" style="max-width:380px;">
+    <div class="modal-box">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
         <h3 style="margin:0;">&#128273; Гостевой код</h3>
         <button type="button" class="small" onclick="document.getElementById('pass-modal').classList.remove('open')">X</button>
@@ -1363,7 +1372,7 @@
   </div>
 
   <div id="player-order-modal" class="modal" style="z-index:240;" onclick="if(event.target===this)this.classList.remove('open')">
-    <div class="modal-box" style="max-width:400px;">
+    <div class="modal-box">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
         <h3 style="margin:0;">&#128290; Порядок игроков</h3>
         <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
@@ -1380,7 +1389,7 @@
   </div>
 
   <div id="pin-game-info-modal" class="modal" style="z-index:240;" onclick="if(event.target===this)this.classList.remove('open')">
-    <div class="modal-box" style="max-width:380px;">
+    <div class="modal-box">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
         <h3 style="margin:0;">&#128204; Настолка по умолчанию</h3>
         <button type="button" class="small" onclick="document.getElementById('pin-game-info-modal').classList.remove('open')">X</button>
@@ -1391,7 +1400,7 @@
   </div>
 
   <div id="rosters-list-modal" class="modal" style="z-index:240;" onclick="if(event.target===this)this.classList.remove('open')">
-    <div class="modal-box" style="max-width:400px;">
+    <div class="modal-box">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
         <h3 style="margin:0;">&#128101; Составы клуба</h3>
         <button type="button" class="small" onclick="document.getElementById('rosters-list-modal').classList.remove('open')">X</button>
@@ -1402,7 +1411,7 @@
   </div>
 
   <div id="pts-cfg-modal" class="modal" style="z-index:240;" onclick="if(event.target===this)this.classList.remove('open')">
-    <div class="modal-box" style="max-width:380px;">
+    <div class="modal-box">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
         <h3 style="margin:0;">&#11088; Очки за сложность</h3>
         <button type="button" class="small" onclick="document.getElementById('pts-cfg-modal').classList.remove('open')">X</button>
@@ -1421,7 +1430,7 @@
   </div>
 
   <div id="add-player-modal" class="modal" style="z-index:240;" onclick="if(event.target===this)this.classList.remove('open')">
-    <div class="modal-box" style="max-width:380px;">
+    <div class="modal-box">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
         <h3 style="margin:0;">&#128100; Новый игрок</h3>
         <button type="button" class="small" onclick="document.getElementById('add-player-modal').classList.remove('open')">X</button>
@@ -1432,7 +1441,7 @@
   </div>
 
   <div id="archive-modal" class="modal" style="z-index:240;" onclick="if(event.target===this)this.classList.remove('open')">
-    <div class="modal-box" style="max-width:400px;">
+    <div class="modal-box">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
         <h3 style="margin:0;">&#128452;&#65039; Архив игроков</h3>
         <button type="button" class="small" onclick="document.getElementById('archive-modal').classList.remove('open')">X</button>
@@ -1442,7 +1451,7 @@
   </div>
 
   <div id="roster-edit-modal" class="modal" style="z-index:255;" onclick="if(event.target===this)closeRosterEditModal()">
-    <div class="modal-box" style="max-width:400px;">
+    <div class="modal-box">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
         <h3 id="re-modal-title" style="margin:0;">&#128101; Новый состав</h3>
         <button type="button" class="small" onclick="closeRosterEditModal()">X</button>
@@ -1455,7 +1464,7 @@
   </div>
 
   <div id="dev-stats-modal" class="modal" style="z-index:260;" onclick="if(event.target===this)this.classList.remove('open')">
-    <div class="modal-box" style="max-width:380px;">
+    <div class="modal-box">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
         <h3 style="margin:0;">&#128736;&#65039; Под капотом RBGW</h3>
         <button type="button" class="small" onclick="document.getElementById('dev-stats-modal').classList.remove('open')">X</button>
@@ -1466,7 +1475,7 @@
   </div>
 
   <div id="char-pick-modal" class="modal" style="z-index:220;" onclick="if(event.target===this)closeCharPicker()">
-    <div class="modal-box" style="max-width:400px;">
+    <div class="modal-box">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
         <h3 id="cp-title" style="margin:0;">&#127917; Персонаж</h3>
         <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
@@ -1475,13 +1484,13 @@
         </div>
       </div>
       <input type="text" id="cp-search" placeholder="Поиск или имя нового персонажа..." oninput="renderCharPickerList()" onkeydown="if(event.key==='Enter'){event.preventDefault();createAndPickChar();}" style="margin-bottom:8px;">
-      <button type="button" class="primary" id="cp-create-btn" style="display:none;margin-bottom:8px;padding:10px;font-size:14px;" onclick="createAndPickChar()"></button>
+      <button type="button" class="tint" id="cp-create-btn" style="display:none;margin-bottom:8px;padding:10px;font-size:14px;" onclick="createAndPickChar()"></button>
       <div id="cp-list" style="max-height:52vh;overflow-y:auto;"></div>
     </div>
   </div>
 
   <div id="mode-pick-modal" class="modal" style="z-index:220;" onclick="if(event.target===this)closeModePicker()">
-    <div class="modal-box" style="max-width:380px;">
+    <div class="modal-box">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
         <h3 style="margin:0;">&#9876;&#65039; Режим игры</h3>
         <button type="button" class="small" onclick="closeModePicker()">X</button>
@@ -1491,7 +1500,7 @@
   </div>
 
   <div id="exp-pick-modal" class="modal" style="z-index:220;" onclick="if(event.target===this)closeExpPicker()">
-    <div class="modal-box" style="max-width:400px;">
+    <div class="modal-box">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
         <h3 style="margin:0;">&#128230; Дополнения</h3>
         <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
@@ -1500,14 +1509,14 @@
         </div>
       </div>
       <input type="text" id="ep-search" placeholder="Поиск или новое дополнение..." oninput="renderExpPickerList()" onkeydown="if(event.key==='Enter'){event.preventDefault();createAndPickExp();}" style="margin-bottom:8px;">
-      <button type="button" class="primary" id="ep-create-btn" style="display:none;margin-bottom:8px;padding:10px;font-size:14px;" onclick="createAndPickExp()"></button>
+      <button type="button" class="tint" id="ep-create-btn" style="display:none;margin-bottom:8px;padding:10px;font-size:14px;" onclick="createAndPickExp()"></button>
       <div id="ep-list" style="max-height:48vh;overflow-y:auto;margin-bottom:10px;"></div>
       <button type="button" class="tint" style="padding:10px;font-size:14.5px;" onclick="closeExpPicker()">Готово</button>
     </div>
   </div>
 
   <div id="scen-pick-modal" class="modal" style="z-index:220;" onclick="if(event.target===this)closeScenPicker()">
-    <div class="modal-box" style="max-width:400px;">
+    <div class="modal-box">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
         <h3 id="sp-title" style="margin:0;">&#128506;&#65039; Сценарий</h3>
         <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
@@ -1516,13 +1525,13 @@
         </div>
       </div>
       <input type="text" id="sp-search" placeholder="Поиск или название нового..." oninput="renderScenPickerList()" onkeydown="if(event.key==='Enter'){event.preventDefault();createAndPickScen();}" style="margin-bottom:8px;">
-      <button type="button" class="primary" id="sp-create-btn" style="display:none;margin-bottom:8px;padding:10px;font-size:14px;" onclick="createAndPickScen()"></button>
+      <button type="button" class="tint" id="sp-create-btn" style="display:none;margin-bottom:8px;padding:10px;font-size:14px;" onclick="createAndPickScen()"></button>
       <div id="sp-list" style="max-height:52vh;overflow-y:auto;"></div>
     </div>
   </div>
 
   <div id="filter-modal" class="modal" style="z-index:235;" onclick="if(event.target===this)closeFilterModal()">
-    <div class="modal-box" style="max-width:410px;">
+    <div class="modal-box">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
         <h3 id="fmodal-title" style="margin:0;">&#127899;&#65039; Фильтры</h3>
         <button type="button" class="small" onclick="closeFilterModal()">X</button>
@@ -1606,7 +1615,7 @@
   </div>
 
   <div id="custom-select-modal" class="modal" style="z-index:280;" onclick="if(event.target===this)closeCustomSelect()">
-    <div class="modal-box" style="max-width:400px;">
+    <div class="modal-box">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
         <h3 id="csel-title" style="margin:0;font-size:17px;">Выберите вариант</h3>
         <button type="button" class="small" onclick="closeCustomSelect()">X</button>
@@ -1618,7 +1627,7 @@
   </div>
 
   <div id="custom-date-modal" class="modal" style="z-index:285;" onclick="if(event.target===this)closeCustomDateModal()">
-    <div class="modal-box" style="max-width:360px;">
+    <div class="modal-box">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
         <h3 id="cdp-title" style="margin:0;font-size:17px;">&#128197; Дата и время</h3>
         <button type="button" class="small" onclick="closeCustomDateModal()">X</button>
@@ -3775,16 +3784,16 @@
 
     if (isEdit) {
       backBtn.style.display = gwState.stepIdx === 0 ? 'none' : 'block';
-      backBtn.style.cssText = 'flex:1;padding:10px;font-size:19px;font-weight:700;background:var(--sec);border-color:var(--brd);';
+      backBtn.style.cssText = 'flex:1;padding:11px;font-size:17px;font-weight:700;background:var(--btn-neutral-bg);border:none;';
       backBtn.innerHTML = '&larr;';
 
       saveNowBtn.style.display = 'block';
       saveNowBtn.disabled = false;
-      saveNowBtn.innerHTML = '&#9989; Сохранить';
+      saveNowBtn.textContent = 'Сохранить';
 
       nextBtn.style.display = gwState.stepIdx === total - 1 ? 'none' : 'block';
       nextBtn.className = 'small';
-      nextBtn.style.cssText = 'flex:1;padding:10px;font-size:19px;font-weight:700;background:var(--sec);border-color:var(--brd);';
+      nextBtn.style.cssText = 'flex:1;padding:11px;font-size:17px;font-weight:700;background:var(--btn-neutral-bg);border:none;';
       nextBtn.innerHTML = '&rarr;';
     } else {
       backBtn.style.display = gwState.stepIdx === 0 ? 'none' : 'block';
@@ -7055,11 +7064,21 @@
           updateCheckToggleBtn(boxId);
         };
       } else if (isPoints) {
-        var inp = document.createElement('input'); inp.type = 'text'; inp.className = 'score-inp'; inp.placeholder = 'Очки';
+        var inp = document.createElement('input'); inp.type = 'text'; inp.inputMode = 'numeric'; inp.className = 'score-inp'; inp.placeholder = '0';
         inp.value = (prev && prev.score != null) ? String(prev.score) : '';
         inp.oninput = function() { this.value = this.value.replace(/[^0-9-]/g, '').replace(/(?!^)-/g, ''); if (this.value !== '') row.classList.add('play'); recalcPlacesPreview(boxId); checkScoreEasterEgg(this.value, row, false); };
         var pTag = document.createElement('span'); pTag.className = 'place-tag';
-        row.onclick = function() { hapticTick(); row.classList.toggle('play'); if (!row.classList.contains('play')) { inp.value = ''; if (bSpec) bSpec.classList.remove('spec'); } recalcPlacesPreview(boxId); };
+        row.onclick = function() {
+          hapticTick();
+          row.classList.toggle('play');
+          if (!row.classList.contains('play')) {
+            inp.value = '';
+            if (bSpec) bSpec.classList.remove('spec');
+          } else {
+            setTimeout(function() { inp.focus(); }, 20);
+          }
+          recalcPlacesPreview(boxId);
+        };
         if (bSpec) { bSpec.onclick = function() { hapticTick(); bSpec.classList.toggle('spec'); if (bSpec.classList.contains('spec')) row.classList.add('play'); recalcPlacesPreview(boxId); }; }
         btns.appendChild(inp); if (bSpec) btns.appendChild(bSpec); btns.appendChild(pTag);
       } else {
@@ -10186,42 +10205,6 @@
         btn.innerHTML = '&#10005;';
       }
     });
-
-    var DEFAULT_H3_ICONS = { 'edit-modal': '✏️', 'calc-modal': '🧮', 'view-game-modal': '🧩', 'view-match-modal': '🧩' };
-    document.querySelectorAll('.modal-box h3').forEach(function(h3) {
-      if (h3.dataset.badged) return;
-      h3.dataset.badged = '1';
-      var wrap = document.createElement('div');
-      wrap.className = 'm-head-wrap';
-      var badge = document.createElement('span');
-      badge.className = 'm-head-badge';
-      var modalEl = h3.closest('.modal');
-      var fallbackIc = (modalEl && DEFAULT_H3_ICONS[modalEl.id]) || '🎲';
-      h3.parentNode.insertBefore(wrap, h3);
-      wrap.appendChild(badge);
-      wrap.appendChild(h3);
-
-      var _lastCleanTitle = '';
-      var syncH3 = function() {
-        var raw = String(h3.textContent || '').trim();
-        if (!raw || raw === _lastCleanTitle) return;
-        var spIdx = raw.indexOf(' ');
-        if (spIdx > 0 && spIdx <= 6) {
-          var headPart = raw.slice(0, spIdx);
-          var restPart = raw.slice(spIdx + 1).trim();
-          var hasLetterOrDigit = /[а-яА-ЯёЁa-zA-Z0-9]/.test(headPart);
-          if (!hasLetterOrDigit && restPart) {
-            badge.textContent = headPart;
-            _lastCleanTitle = restPart;
-            h3.textContent = restPart;
-            return;
-          }
-        }
-        badge.textContent = fallbackIc;
-      };
-      syncH3();
-      new MutationObserver(syncH3).observe(h3, { childList: true, characterData: true, subtree: true });
-    });
   }
 
   var _eeToastTimer = null;
@@ -10292,18 +10275,18 @@
       });
     });
 
-    var pModalBadge = document.querySelector('#p-modal .m-head-badge');
-    if (pModalBadge) {
+    var pModalTitle = document.getElementById('m-name');
+    if (pModalTitle) {
       var avTap = 0, avTimer = null;
-      pModalBadge.style.cursor = 'pointer';
-      pModalBadge.addEventListener('click', function() {
+      pModalTitle.style.cursor = 'pointer';
+      pModalTitle.addEventListener('click', function() {
         avTap++;
         if (avTimer) clearTimeout(avTimer);
         avTimer = setTimeout(function() { avTap = 0; }, 1400);
         if (avTap >= 5) {
           avTap = 0;
-          var avIc = pModalBadge.textContent.trim() || '👑';
-          var plName = document.getElementById('m-name').textContent.trim() || 'Чемпион';
+          var plName = pModalTitle.textContent.trim() || 'Чемпион';
+          var avIc = plName.split(' ')[0] || '👑';
           spawnEeRain([avIc, '👑', '✨'], 24);
           showEeToast('👑 Уважение королю! Слава игроку ' + plName + '!');
         }

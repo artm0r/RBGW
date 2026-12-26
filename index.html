@@ -14,8 +14,73 @@
   </script>
   <script>document.write('<scr' + 'ipt src="https://telegram.' + 'org/js/telegram-web-app.js"></scr' + 'ipt>');</script>
   <style>
-    :root { --bg: #ffffff; --sec: #f4f4f5; --txt: #18181b; --hint: #71717a; --btn: #2563eb; --brd: rgba(128,128,128,0.2); }
-    @media (prefers-color-scheme: dark) { :root { --bg: #18181b; --sec: #27272a; --txt: #f4f4f5; --hint: #a1a1aa; --btn: #3b82f6; } }
+    :root {
+      /* === 1. ПОВЕРХНОСТИ И ТЕКСТ === */
+      --bg: #ffffff;
+      --sec: #f4f4f5;
+      --txt: #18181b;
+      --hint: #71717a;
+      --brd: rgba(128, 128, 128, 0.2);
+
+      /* === 2. РОЛИ КНОПОК === */
+      --btn: #2563eb;
+      --btn-commit-bg: #2563eb;
+      --btn-commit-txt: #ffffff;
+      --btn-local-bg: rgba(37, 99, 235, 0.12);
+      --btn-local-txt: #2563eb;
+      --btn-danger-bg: #ef4444;
+      --btn-danger-txt: #ffffff;
+      --btn-neutral-bg: #f4f4f5;
+      --btn-neutral-txt: #18181b;
+
+      /* === 3. ИГРОВЫЕ АКЦЕНТЫ === */
+      --acc-win: #eab308;
+      --acc-win-txt: #ca8a04;
+      --acc-win-tint: rgba(234, 179, 8, 0.13);
+      --acc-spec: #a855f7;
+      --acc-spec-txt: #9333ea;
+      --acc-spec-tint: rgba(168, 85, 247, 0.13);
+      --acc-ok: #22c55e;
+      --acc-ok-tint: rgba(34, 197, 94, 0.13);
+      --acc-err: #ef4444;
+      --acc-err-tint: rgba(239, 68, 68, 0.13);
+
+      /* === 4. ГЕОМЕТРИЯ СКРУГЛЕНИЙ === */
+      --rad-modal: 16px;
+      --rad-card: 14px;
+      --rad-btn: 12px;
+      --rad-ctrl: 10px;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #18181b;
+        --sec: #27272a;
+        --txt: #f4f4f5;
+        --hint: #a1a1aa;
+
+        --btn: #3b82f6;
+        --btn-commit-bg: #3b82f6;
+        --btn-commit-txt: #ffffff;
+        --btn-local-bg: rgba(59, 130, 246, 0.16);
+        --btn-local-txt: #60a5fa;
+        --btn-danger-bg: #ef4444;
+        --btn-danger-txt: #ffffff;
+        --btn-neutral-bg: #27272a;
+        --btn-neutral-txt: #f4f4f5;
+
+        --acc-win: #eab308;
+        --acc-win-txt: #facc15;
+        --acc-win-tint: rgba(234, 179, 8, 0.15);
+        --acc-spec: #a855f7;
+        --acc-spec-txt: #d8b4fe;
+        --acc-spec-tint: rgba(168, 85, 247, 0.16);
+        --acc-ok: #22c55e;
+        --acc-ok-tint: rgba(34, 197, 94, 0.15);
+        --acc-err: #ef4444;
+        --acc-err-tint: rgba(239, 68, 68, 0.15);
+      }
+    }
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Golos Text', -apple-system, BlinkMacSystemFont, sans-serif; -webkit-font-smoothing: antialiased; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; touch-action: manipulation; }
     input, textarea { user-select: text; -webkit-user-select: text; -webkit-touch-callout: default; outline: none; }
     button { outline: none; }
@@ -38,8 +103,8 @@
     .m-head-badge { display: none; }
     .head-title-wrap { display: flex; align-items: center; gap: 9px; min-width: 0; }
     .head-badge { width: 32px; height: 32px; border-radius: 10px; background: var(--sec); display: inline-flex; align-items: center; justify-content: center; font-size: 16px; flex-shrink: 0; }
-    .card { background: var(--sec); border-radius: 14px; padding: 12px; margin-bottom: 10px; }
-    select, input[type="text"], input[type="date"], input[type="datetime-local"] { width: 100%; padding: 11px; border-radius: 10px; border: 1px solid var(--brd); background: var(--bg); color: var(--txt); font-size: 15px; margin-bottom: 10px; }
+    .card { background: var(--sec); border-radius: var(--rad-card); padding: 12px; margin-bottom: 10px; }
+    select, input[type="text"], input[type="date"], input[type="datetime-local"] { width: 100%; padding: 11px; border-radius: var(--rad-ctrl); border: 1px solid var(--brd); background: var(--bg); color: var(--txt); font-size: 15px; margin-bottom: 10px; }
     select { -webkit-appearance: none; appearance: none; cursor: pointer; padding-right: 30px; background-image: linear-gradient(45deg, transparent 50%, var(--hint) 50%), linear-gradient(135deg, var(--hint) 50%, transparent 50%); background-position: calc(100% - 16px) 52%, calc(100% - 11px) 52%; background-size: 5px 5px, 5px 5px; background-repeat: no-repeat; }
     input[type="date"], input[type="datetime-local"] { -webkit-appearance: none; appearance: none; cursor: pointer; min-height: 42px; }
     input[type="date"]::-webkit-calendar-picker-indicator, input[type="datetime-local"]::-webkit-calendar-picker-indicator { display: none; -webkit-appearance: none; }
@@ -52,14 +117,19 @@
     ::-webkit-scrollbar { width: 4px; height: 4px; }
     ::-webkit-scrollbar-track { background: transparent; }
     ::-webkit-scrollbar-thumb { background: rgba(128,128,128,0.3); border-radius: 4px; }
-    button.primary { width: 100%; padding: 13px; border: none; border-radius: 12px; background: var(--btn); color: #fff; font-size: 15.5px; font-weight: 600; cursor: pointer; transition: transform 0.1s ease, opacity 0.15s ease, background 0.2s ease; }
+    button.primary { width: 100%; padding: 13px; border: none; border-radius: var(--rad-btn); background: var(--btn-commit-bg); color: var(--btn-commit-txt); font-size: 15.5px; font-weight: 600; cursor: pointer; transition: transform 0.1s ease, opacity 0.15s ease, background 0.2s ease; }
     button.primary:active:not(:disabled) { transform: scale(0.98); opacity: 0.88; }
     button.primary:disabled { background: var(--hint); opacity: 0.45; cursor: not-allowed; }
-    button.tint { width: 100%; padding: 13px; border: none; border-radius: 12px; background: rgba(59, 130, 246, 0.14); color: var(--btn); font-size: 15.5px; font-weight: 700; cursor: pointer; transition: transform 0.1s ease, opacity 0.15s ease, background 0.2s ease; }
+    button.tint { width: 100%; padding: 13px; border: none; border-radius: var(--rad-btn); background: var(--btn-local-bg); color: var(--btn-local-txt); font-size: 15.5px; font-weight: 700; cursor: pointer; transition: transform 0.1s ease, opacity 0.15s ease, background 0.2s ease; }
     button.tint:active:not(:disabled) { transform: scale(0.98); opacity: 0.85; }
     button.tint:disabled { opacity: 0.4; cursor: not-allowed; }
-    button.small { padding: 6px 11px; border-radius: 9px; border: none; background: var(--sec); color: var(--txt); font-size: 13px; font-weight: 500; cursor: pointer; white-space: nowrap; transition: transform 0.1s ease, opacity 0.15s ease; }
+    button.danger { width: 100%; padding: 13px; border: none; border-radius: var(--rad-btn); background: var(--btn-danger-bg); color: var(--btn-danger-txt); font-size: 15.5px; font-weight: 600; cursor: pointer; transition: transform 0.1s ease, opacity 0.15s ease; }
+    button.danger:active:not(:disabled) { transform: scale(0.98); opacity: 0.88; }
+    button.small { padding: 6px 11px; border-radius: var(--rad-ctrl); border: none; background: var(--btn-neutral-bg); color: var(--btn-neutral-txt); font-size: 13px; font-weight: 500; cursor: pointer; white-space: nowrap; transition: transform 0.1s ease, opacity 0.15s ease; }
+    button.small.tint-sm { background: var(--btn-local-bg); color: var(--btn-local-txt); font-weight: 700; }
+    button.small.danger-sm { color: var(--acc-err); }
     .card button.small, .modal-box .card button.small { background: var(--bg); border: 1px solid var(--brd); }
+    .card button.small.tint-sm, .modal-box .card button.small.tint-sm { background: var(--btn-local-bg); border: none; }
     button.small:active { transform: scale(0.96); opacity: 0.8; }
     button.m-close-btn, button.m-act-btn { width: 30px; height: 30px; padding: 0; border-radius: 50%; border: none; background: var(--sec); color: var(--hint); font-size: 13.5px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0; transition: transform 0.1s ease, opacity 0.15s ease; }
     button.m-close-btn:active, button.m-act-btn:active { transform: scale(0.92); opacity: 0.8; }
@@ -71,22 +141,20 @@
     .p-row.pick { cursor: pointer; opacity: 0.65; }
     .p-row.pick.play { opacity: 1; border-color: #64748b; background: rgba(100, 116, 139, 0.11); }
     .p-row.pick.play .p-name { font-weight: 700; color: var(--txt); }
-    .p-row.pick.play.win-row { border-color: #eab308; background: rgba(234, 179, 8, 0.12); }
-    .p-row.pick.play.win-row .p-name { color: #ca8a04; }
-    @media (prefers-color-scheme: dark) { .p-row.pick.play.win-row .p-name { color: #facc15; } }
+    .p-row.pick.play.win-row { border-color: var(--acc-win); background: var(--acc-win-tint); }
+    .p-row.pick.play.win-row .p-name { color: var(--acc-win-txt); }
     .badge { background: var(--bg); padding: 4px 8px; border-radius: 8px; font-weight: 600; font-size: 13px; }
     .t-btn { padding: 6px 10px; border-radius: 8px; border: 1px solid var(--brd); background: var(--sec); color: var(--hint); font-size: 13px; font-weight: 600; cursor: pointer; }
-    .t-btn.play { background: #3b82f6; color: #fff; border-color: #3b82f6; }
-    .t-btn.win { background: #eab308; color: #000; border-color: #eab308; }
-    .t-btn.spec { background: #a855f7; color: #fff; border-color: #a855f7; }
+    .t-btn.play { background: var(--btn); color: #fff; border-color: var(--btn); }
+    .t-btn.win { background: var(--acc-win); color: #000; border-color: var(--acc-win); }
+    .t-btn.spec { background: var(--acc-spec); color: #fff; border-color: var(--acc-spec); }
     .score-inp { width: 68px !important; padding: 6px 8px !important; margin-bottom: 0 !important; text-align: center; font-weight: 700; font-size: 14px !important; }
     .place-tag { min-width: 28px; text-align: center; font-weight: 700; font-size: 14px; }
     .chips-flex { display: flex; flex-wrap: wrap; gap: 6px; }
-    .chip { display: inline-flex; align-items: center; gap: 5px; padding: 6px 11px; border-radius: 12px; border: 1.5px solid var(--brd); background: var(--bg); color: var(--txt); font-size: 13px; font-weight: 500; margin: 0; cursor: pointer; transition: all 0.14s ease; }
-    .chip.sel { background: rgba(59, 130, 246, 0.14); color: var(--btn); border-color: var(--btn); font-weight: 700; }
-    .chip.exp-chip { font-size: 12.5px; padding: 5px 10px; border-radius: 10px; }
-    .chip.exp-chip.sel { background: rgba(168, 85, 247, 0.14); color: #9333ea; border-color: #a855f7; }
-    @media (prefers-color-scheme: dark) { .chip.exp-chip.sel { color: #d8b4fe; } }
+    .chip { display: inline-flex; align-items: center; gap: 5px; padding: 6px 11px; border-radius: var(--rad-btn); border: 1.5px solid var(--brd); background: var(--bg); color: var(--txt); font-size: 13px; font-weight: 500; margin: 0; cursor: pointer; transition: all 0.14s ease; }
+    .chip.sel { background: var(--btn-local-bg); color: var(--btn-local-txt); border-color: var(--btn); font-weight: 700; }
+    .chip.exp-chip { font-size: 12.5px; padding: 5px 10px; border-radius: var(--rad-ctrl); }
+    .chip.exp-chip.sel { background: var(--acc-spec-tint); color: var(--acc-spec-txt); border-color: var(--acc-spec); }
     .seg-bar { display: flex; gap: 3px; background: var(--sec); padding: 3px; border-radius: 11px; margin-bottom: 10px; }
     .seg-tab { flex: 1; padding: 7px 6px; border-radius: 8.5px; border: none; background: transparent; color: var(--hint); font-size: 13px; font-weight: 500; cursor: pointer; transition: all 0.15s ease; white-space: nowrap; }
     .seg-tab.active { background: var(--bg); color: var(--txt); font-weight: 600; box-shadow: 0 1px 3px rgba(0,0,0,0.08); }
@@ -117,7 +185,7 @@
     .modal.open .modal-box { animation: modalPopIn 0.18s cubic-bezier(0.2, 0.9, 0.3, 1); }
     @keyframes modalFadeIn { from { opacity: 0; } to { opacity: 1; } }
     @keyframes modalPopIn { from { opacity: 0; transform: scale(0.95) translateY(6px); } to { opacity: 1; transform: scale(1) translateY(0); } }
-    .modal-box { background: var(--bg); width: 100%; max-width: 420px; border-radius: 16px; padding: 0 16px 16px; max-height: 85vh; overflow-y: auto; }
+    .modal-box { background: var(--bg); width: 100%; max-width: 420px; border-radius: var(--rad-modal); padding: 0 16px 16px; max-height: 85vh; overflow-y: auto; }
     .modal-box > div:first-child { position: sticky; top: 0; background: var(--bg); z-index: 15; padding: 14px 0 8px; margin-top: 0 !important; }
     .modal-foot { position: sticky; bottom: -16px; background: var(--bg); z-index: 15; padding: 10px 0 16px; margin: 8px 0 -16px; border-top: 1px solid var(--brd); }
     .ach { display: flex; align-items: center; gap: 10px; padding: 10px; border-radius: 10px; background: var(--sec); opacity: 0.55; margin-top: 8px; }
@@ -864,7 +932,7 @@
       <div id="table-transfer-box" class="modal-foot" style="display:none;">
         <div class="inline" style="margin-bottom:0;">
           <select id="table-points-game" style="margin-bottom:0;font-size:14px;padding:10px 30px 10px 12px;min-height:42px;"></select>
-          <button type="button" class="small" style="background:rgba(59,130,246,0.14);color:var(--btn);border:none;font-weight:700;padding:10px 12px;" onclick="transferTableScores()">&#128229; В партию</button>
+          <button type="button" class="small tint-sm" style="padding:10px 12px;" onclick="transferTableScores()">&#128229; В партию</button>
         </div>
         <div id="table-no-points-hint" class="hint" style="display:none;">Добавьте игру с типом «Набор очков» через кнопку + во вкладке «Запись»</div>
       </div>
@@ -954,7 +1022,7 @@
         <button type="button" class="calc-btn" onclick="calcKey('-')">-</button>
         <button type="button" class="calc-btn" onclick="calcClear()">C</button>
         <button type="button" class="calc-btn" onclick="calcKey('0')">0</button>
-        <button type="button" class="calc-btn" style="grid-column:span 2;background:rgba(59,130,246,0.14);color:var(--btn);border:none;font-weight:700;" onclick="calcApply()">+ Прибавить</button>
+        <button type="button" class="calc-btn" style="grid-column:span 2;background:var(--btn-local-bg);color:var(--btn-local-txt);border:none;font-weight:700;" onclick="calcApply()">+ Прибавить</button>
       </div>
     </div>
   </div>
@@ -1121,7 +1189,7 @@
       <div id="first-status-hint" class="hint" style="margin-bottom:10px;">Бросьте кубик d20, чтобы определить очерёдность хода</div>
       <div id="first-players-list"></div>
       <div class="modal-foot" style="display:flex;gap:8px;">
-        <button type="button" class="small" id="first-tie-btn" style="display:none;flex:1;padding:12px 8px;color:var(--btn);font-weight:700;" onclick="rollFirstDice(true)">&#9876;&#65039; Ничья</button>
+        <button type="button" class="small tint-sm" id="first-tie-btn" style="display:none;flex:1;padding:12px 8px;" onclick="rollFirstDice(true)">&#9876;&#65039; Ничья</button>
         <button type="button" class="tint" id="first-roll-btn" style="flex:2;" onclick="rollFirstDice(false)">&#127922; Бросить кубики</button>
       </div>
     </div>
@@ -1690,8 +1758,8 @@
       document.getElementById('sd-msg').textContent = String(msg || '');
       document.getElementById('sd-cancel-btn').style.display = 'block';
       var okBtn = document.getElementById('sd-ok-btn');
-      okBtn.className = 'primary';
-      okBtn.style.background = isDestructive ? '#ef4444' : '';
+      okBtn.className = isDestructive ? 'danger' : 'primary';
+      okBtn.style.background = '';
       okBtn.textContent = isDestructive ? 'Удалить' : 'Подтвердить';
       modal.classList.add('open');
     });
@@ -5041,7 +5109,7 @@
     box.innerHTML = pool.map(function(p) {
       var sc = tableScores[p.id] || 0;
       var isLead = hasAnyScore && sc === bestVal;
-      var leadStyle = isLead ? 'background:rgba(234,179,8,0.13);' : '';
+      var leadStyle = isLead ? 'background:var(--acc-win-tint);' : '';
       return '<div class="p-row" style="' + leadStyle + '">' +
         '<div style="min-width:0;padding-right:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' +
           (isLead ? '<b>' : '') + (p.avatar || '🎲') + ' ' + esc(p.name) + (isLead ? '</b>' : '') +
@@ -9003,8 +9071,8 @@
     if (mType === 'coop') {
       var isCoopWin = mp.some(function(x) { return x.is_winner; });
       var bannerStyle = isCoopWin
-        ? 'padding:11px 12px;border-radius:12px;text-align:center;font-weight:700;font-size:14.5px;margin-bottom:8px;background:rgba(34,197,94,0.13);color:#22c55e;'
-        : 'padding:11px 12px;border-radius:12px;text-align:center;font-weight:700;font-size:14.5px;margin-bottom:8px;background:rgba(239,68,68,0.13);color:#ef4444;';
+        ? 'padding:11px 12px;border-radius:var(--rad-btn);text-align:center;font-weight:700;font-size:14.5px;margin-bottom:8px;background:var(--acc-ok-tint);color:var(--acc-ok);'
+        : 'padding:11px 12px;border-radius:var(--rad-btn);text-align:center;font-weight:700;font-size:14.5px;margin-bottom:8px;background:var(--acc-err-tint);color:var(--acc-err);';
       var bannerTxt = isCoopWin ? '&#127942; Победа команды над игрой!' : '&#128128; Поражение от игры';
       var membersHtml = mp.map(function(x) {
         var pl = players.find(function(p) { return p.id === x.player_id; });
@@ -9051,7 +9119,7 @@
           return '<span class="badge" style="margin:0 5px 4px 0;display:inline-block;">' + nm + chBadge + '</span>';
         }).join('');
 
-        var cardBg = isW ? 'background:rgba(234,179,8,0.12);' : '';
+        var cardBg = isW ? 'background:var(--acc-win-tint);' : '';
         return '<div class="team-card" style="border-left-color:' + tMeta.color + ';' + cardBg + '">' +
           '<div class="team-head"><div><b>' + esc(tMeta.name) + '</b>' + tSpecIc + '</div>' + rightBadge + '</div>' +
           '<div>' + mPills + '</div>' +
@@ -9070,7 +9138,7 @@
         } else {
           rightCol = '<span style="font-size:18px;flex-shrink:0;">' + (x.is_winner ? '&#127942;' : '&#128128;') + '</span>';
         }
-        var rowHighlight = x.is_winner ? 'background:rgba(234,179,8,0.12);' : '';
+        var rowHighlight = x.is_winner ? 'background:var(--acc-win-tint);' : '';
         return '<div class="row" style="margin-bottom:6px;' + rowHighlight + '"><div>' + (x.is_winner ? '<b>' + nm + '</b>' : nm) + specIc + charNote + '</div>' + rightCol + '</div>';
       }).join('');
     }

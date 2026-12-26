@@ -141,7 +141,7 @@
     .pill-action.clear { color: var(--btn); background: rgba(59, 130, 246, 0.12); font-weight: 600; }
     .pill-action:active { transform: scale(0.96); }
     .row { display: flex; align-items: center; justify-content: space-between; padding: 10px 12px; background: var(--sec); border-radius: 12px; margin-bottom: 8px; }
-    .p-row { display: flex; align-items: center; justify-content: space-between; padding: 10px 12px; min-height: 48px; background: var(--bg); border-radius: var(--rad-ctrl); margin-bottom: 6px; border: none; transition: background 0.15s ease; }
+    .p-row { display: flex; align-items: center; justify-content: space-between; padding: 8px 12px; min-height: 52px; background: var(--bg); border-radius: var(--rad-ctrl); margin-bottom: 6px; border: none; transition: background 0.15s ease; }
     .p-row.pick { cursor: pointer; }
     .p-row.pick:not(.play) .t-btn, .p-row.pick:not(.play) .icon-act-btn, .p-row.pick:not(.play) .score-inp, .p-row.pick:not(.play) .place-tag { display: none; }
     .p-row.pick.play { background: var(--bg); }
@@ -294,13 +294,13 @@
     .tm-tile-ctrl .score-inp { width: 100% !important; flex: 1; min-width: 0; }
     .tm-tile-ctrl .bw { width: 100%; flex: 1; padding: 7px 6px; }
     .tm-sum-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
-    .tm-dot { width: 26px; height: 26px; border-radius: 50%; border: 2px solid transparent; display: inline-flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 800; color: #fff; cursor: pointer; opacity: 0.32; transition: all 0.12s; flex-shrink: 0; padding: 0; }
-    .tm-dot.active { opacity: 1; transform: scale(1.08); box-shadow: 0 2px 6px rgba(0,0,0,0.22); }
+    .tm-dot { width: 32px; height: 32px; border-radius: 9px; border: none; display: inline-flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700; color: #fff; cursor: pointer; opacity: 0.28; transition: all 0.14s ease; flex-shrink: 0; padding: 0; }
+    .tm-dot.active { opacity: 1; transform: scale(1.04); box-shadow: 0 2px 6px rgba(0,0,0,0.18); }
     .wiz-steps { display: flex; gap: 4px; margin-bottom: 12px; }
     .wiz-dot { flex: 1; height: 4px; border-radius: 3px; background: var(--brd); transition: background 0.2s; }
     .wiz-dot.done { background: var(--btn); }
-    .wiz-opt { display: flex; align-items: center; gap: 10px; padding: 11px 12px; border-radius: 12px; border: 1.5px solid var(--brd); background: var(--sec); margin-bottom: 8px; cursor: pointer; transition: all 0.15s; }
-    .wiz-opt.sel { border-color: var(--btn); background: rgba(59, 130, 246, 0.12); }
+    .wiz-opt { display: flex; align-items: center; gap: 10px; padding: 11px 12px; border-radius: var(--rad-btn); border: none; background: var(--sec); margin-bottom: 8px; cursor: pointer; transition: background 0.15s ease; }
+    .wiz-opt.sel { background: var(--btn-local-bg); }
     .wiz-opt-title { font-weight: 700; font-size: 14px; }
     .wiz-opt-desc { font-size: 12px; color: var(--hint); margin-top: 2px; }
     .wiz-tip { background: var(--sec); border-left: 3px solid var(--btn); padding: 9px 11px; border-radius: 8px; font-size: 12px; color: var(--hint); margin-top: 10px; line-height: 1.4; }
@@ -388,8 +388,8 @@
     .char-pill { display: inline-flex; align-items: center; gap: 3px; margin-top: 3px; padding: 0; border: none; background: transparent; color: var(--hint); font-size: 12px; font-weight: 500; cursor: pointer; max-width: 100%; }
     .char-pill.set { color: var(--acc-spec-txt); font-weight: 600; }
     .p-row:not(.play) .char-pill { display: none; }
-    .char-opt { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 11px 12px; border-radius: 11px; background: var(--sec); margin-bottom: 6px; cursor: pointer; border: 1.5px solid transparent; font-size: 14px; }
-    .char-opt.sel { border-color: var(--btn); background: rgba(59, 130, 246, 0.12); font-weight: 700; }
+    .char-opt { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 11px 12px; border-radius: 11px; background: var(--sec); margin-bottom: 6px; cursor: pointer; border: none; font-size: 14px; }
+    .char-opt.sel { background: var(--btn-local-bg); color: var(--btn-local-txt); font-weight: 700; }
     .char-opt.used { opacity: 0.55; }
     .game-card { background: var(--sec); border-radius: 12px; margin-bottom: 8px; overflow: hidden; }
     .game-card-top { display: flex; align-items: center; justify-content: space-between; padding: 10px 12px; cursor: pointer; }
@@ -482,9 +482,9 @@
     .gpick-back { background: radial-gradient(circle at 50% 35%, #1e3a8a 0%, #0f172a 100%); border: 2px solid #eab308; color: #fef08a; box-shadow: 0 6px 16px rgba(0,0,0,0.22); }
     .gpick-back:active { transform: scale(0.96); }
     .gpick-front { background: var(--sec); border: 2px solid #eab308; color: var(--txt); transform: rotateY(180deg); box-shadow: 0 6px 18px rgba(234, 179, 8, 0.25); }
-    .csel-opt { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 11px 12px; border-radius: 11px; background: var(--sec); margin-bottom: 6px; cursor: pointer; border: 1.5px solid transparent; font-size: 14px; text-align: left; }
+    .csel-opt { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 11px 12px; border-radius: 11px; background: var(--sec); margin-bottom: 6px; cursor: pointer; border: none; font-size: 14px; text-align: left; }
     .csel-opt:last-child { margin-bottom: 0; }
-    .csel-opt.sel { border-color: var(--btn); background: rgba(59, 130, 246, 0.12); font-weight: 700; }
+    .csel-opt.sel { background: var(--btn-local-bg); color: var(--btn-local-txt); font-weight: 700; }
     .csel-check { color: var(--btn); font-weight: 800; flex-shrink: 0; }
     .dp-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; text-align: center; }
     .dp-day { height: 38px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 13.5px; font-weight: 600; cursor: pointer; background: var(--sec); user-select: none; }
@@ -918,7 +918,7 @@
     <div class="modal-box">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
         <h3>Редактировать игрока</h3>
-        <button type="button" class="small" onclick="document.getElementById('edit-modal').classList.remove('open')">X</button>
+        <button type="button" class="m-close-btn" onclick="document.getElementById('edit-modal').classList.remove('open')">&#10005;</button>
       </div>
       <input type="text" id="edit-p-name" placeholder="Имя игрока">
       <div class="hint" style="margin-bottom:6px;">Выберите аватар:</div>
@@ -1023,7 +1023,7 @@
     <div class="modal-box">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
         <h3 id="calc-title">Очки игрока</h3>
-        <button type="button" class="small" onclick="document.getElementById('calc-modal').classList.remove('open')">X</button>
+        <button type="button" class="m-close-btn" onclick="document.getElementById('calc-modal').classList.remove('open')">&#10005;</button>
       </div>
       <div class="hint" id="calc-cur" style="margin-bottom:6px;">Текущий счёт: 0</div>
       <input type="text" id="calc-expr" placeholder="Например: 15 + 8 - 3" readonly style="font-size:20px;font-weight:700;text-align:right;margin-bottom:6px;">
@@ -1051,7 +1051,7 @@
     <div class="modal-box">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
         <h3 id="gw-head-title">&#129513; Новая игра</h3>
-        <button type="button" class="small" onclick="closeGameWizard()">X</button>
+        <button type="button" class="m-close-btn" onclick="closeGameWizard()">&#10005;</button>
       </div>
       <div id="gw-step-lbl" class="hint" style="margin-bottom:6px;font-weight:600;">Шаг 1 из 5</div>
       <div id="gw-dots" class="wiz-steps"></div>
@@ -1106,7 +1106,7 @@
     <div class="modal-box">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
         <h3>&#9999;&#65039; Редактировать партию</h3>
-        <button type="button" class="small" onclick="document.getElementById('edit-match-modal').classList.remove('open')">X</button>
+        <button type="button" class="m-close-btn" onclick="document.getElementById('edit-match-modal').classList.remove('open')">&#10005;</button>
       </div>
       <div class="card">
         <select id="em-game" onchange="renderCheck('em-players')" style="margin-bottom:0;font-size:14px;font-weight:500;padding:10px 30px 10px 12px;min-height:42px;"></select>
@@ -1132,7 +1132,7 @@
     <div class="modal-box">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
         <h3>&#127905; Колесо цветов</h3>
-        <button type="button" class="small" onclick="closeWheelModal()">X</button>
+        <button type="button" class="m-close-btn" onclick="closeWheelModal()">&#10005;</button>
       </div>
       <div style="display:flex;justify-content:space-between;align-items:center;background:var(--sec);padding:8px 10px;border-radius:10px;">
         <span style="font-size:13px;font-weight:600;">Цветов: <b id="wheel-cnt-lbl">4</b></span>
@@ -1163,7 +1163,7 @@
     <div class="modal-box">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
         <h3>&#9876;&#65039; Команды</h3>
-        <button type="button" class="small" onclick="closeTeamsModal()">X</button>
+        <button type="button" class="m-close-btn" onclick="closeTeamsModal()">&#10005;</button>
       </div>
       <div class="card" style="padding:10px;margin-bottom:10px;">
         <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
@@ -1187,7 +1187,7 @@
     <div class="modal-box">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
         <h3 style="margin:0;">&#128165; Выбывание</h3>
-        <button type="button" class="small" onclick="closeElimModal()">X</button>
+        <button type="button" class="m-close-btn" onclick="closeElimModal()">&#10005;</button>
       </div>
       <div id="elim-status-lbl" class="hint" style="margin-bottom:10px;font-weight:600;">Нажмите кнопку внизу или коснитесь карточки</div>
       <div id="elim-players-list" class="elim-grid"></div>
@@ -1206,7 +1206,7 @@
     <div class="modal-box">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
         <h3>&#127922; Кто ходит первым</h3>
-        <button type="button" class="small" onclick="closeFirstModal()">X</button>
+        <button type="button" class="m-close-btn" onclick="closeFirstModal()">&#10005;</button>
       </div>
       <div id="first-status-hint" class="hint" style="margin-bottom:10px;">Бросьте кубик d20, чтобы определить очерёдность хода</div>
       <div id="first-players-list"></div>
@@ -1221,7 +1221,7 @@
     <div class="modal-box">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
         <h3 style="margin:0;">&#127917; Раздача персонажей</h3>
-        <button type="button" class="small" onclick="closeCharDealModal()">X</button>
+        <button type="button" class="m-close-btn" onclick="closeCharDealModal()">&#10005;</button>
       </div>
       <div id="cd-empty-hint" class="card" style="display:none;text-align:center;">
         <div class="hint">В клубе пока нет игр с включёнными персонажами. Включите их в настройках настолки во вкладке «Клуб → Настолки».</div>
@@ -1252,7 +1252,7 @@
     <div class="modal-box" style="text-align:center;">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
         <h3 style="margin:0;">&#129689; Монетка</h3>
-        <button type="button" class="small" onclick="closeCoinModal()">X</button>
+        <button type="button" class="m-close-btn" onclick="closeCoinModal()">&#10005;</button>
       </div>
       <div id="coin-res-lbl" style="font-size:18px;font-weight:800;min-height:26px;margin-top:4px;"></div>
       <div class="coin-stage" onclick="flipCoin()">
@@ -1290,7 +1290,7 @@
     <div class="modal-box" style="text-align:center;">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
         <h3 style="margin:0;">&#129513; Во что сыграем?</h3>
-        <button type="button" class="small" onclick="closeGamePickModal()">X</button>
+        <button type="button" class="m-close-btn" onclick="closeGamePickModal()">&#10005;</button>
       </div>
       <div class="seg-bar" style="margin-bottom:8px;">
         <button type="button" class="seg-tab active" id="gp-diff-all" style="padding:6px 4px;font-size:12px;" onclick="setGamePickFilter('all')">Любая</button>
@@ -1345,7 +1345,7 @@
     <div class="modal-box">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
         <h3 style="margin:0;">&#10133; Подключить чат</h3>
-        <button type="button" class="small" onclick="document.getElementById('add-chat-modal').classList.remove('open')">X</button>
+        <button type="button" class="m-close-btn" onclick="document.getElementById('add-chat-modal').classList.remove('open')">&#10005;</button>
       </div>
       <div class="card" style="padding:10px;">
         <div class="hint" style="line-height:1.4;">1. Добавьте <b>@rabogawibot</b> в нужную группу Telegram.<br>2. Отправьте туда любое сообщение, чтобы бот увидел чат.</div>
@@ -1369,7 +1369,7 @@
     <div class="modal-box">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
         <h3 style="margin:0;">&#128273; Гостевой код</h3>
-        <button type="button" class="small" onclick="document.getElementById('pass-modal').classList.remove('open')">X</button>
+        <button type="button" class="m-close-btn" onclick="document.getElementById('pass-modal').classList.remove('open')">&#10005;</button>
       </div>
       <div class="hint" style="margin-bottom:8px;">Позволяет входить в комнату друзьям, которых нет в группе Telegram. Оставьте пустым, чтобы закрыть гостевой вход.</div>
       <input type="text" id="room-guest-pass" placeholder="Введите код..." style="margin-bottom:10px;">
@@ -1398,7 +1398,7 @@
     <div class="modal-box">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
         <h3 style="margin:0;">&#128204; Настолка по умолчанию</h3>
-        <button type="button" class="small" onclick="document.getElementById('pin-game-info-modal').classList.remove('open')">X</button>
+        <button type="button" class="m-close-btn" onclick="document.getElementById('pin-game-info-modal').classList.remove('open')">&#10005;</button>
       </div>
       <div class="hint" style="margin-bottom:10px;line-height:1.4;">Закреплённая игра автоматически подставляется при записи партии и в фильтрах таблицы при входе в бота. Изменять её могут администраторы и владелец клуба.</div>
       <div id="pin-game-info-val" class="card" style="margin-bottom:0;font-weight:700;font-size:14px;"></div>
@@ -1409,7 +1409,7 @@
     <div class="modal-box">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
         <h3 style="margin:0;">&#128101; Составы клуба</h3>
-        <button type="button" class="small" onclick="document.getElementById('rosters-list-modal').classList.remove('open')">X</button>
+        <button type="button" class="m-close-btn" onclick="document.getElementById('rosters-list-modal').classList.remove('open')">&#10005;</button>
       </div>
       <div class="hint" style="margin-bottom:10px;line-height:1.4;">Составы позволяют в один клик фильтровать статистику и историю по постоянной компании. Создавать и закреплять составы могут администраторы и владелец.</div>
       <div id="rosters-manage-list"></div>
@@ -1420,7 +1420,7 @@
     <div class="modal-box">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
         <h3 style="margin:0;">&#11088; Очки за сложность</h3>
-        <button type="button" class="small" onclick="document.getElementById('pts-cfg-modal').classList.remove('open')">X</button>
+        <button type="button" class="m-close-btn" onclick="document.getElementById('pts-cfg-modal').classList.remove('open')">&#10005;</button>
       </div>
       <div class="hint" style="margin-bottom:10px;line-height:1.4;">Столько очков рейтинга начисляется за каждую победу в играх соответствующей сложности. Менять значения могут администраторы и владелец клуба.</div>
       <div id="pts-cfg-edit-wrap">
@@ -1439,7 +1439,7 @@
     <div class="modal-box">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
         <h3 style="margin:0;">&#128100; Новый игрок</h3>
-        <button type="button" class="small" onclick="document.getElementById('add-player-modal').classList.remove('open')">X</button>
+        <button type="button" class="m-close-btn" onclick="document.getElementById('add-player-modal').classList.remove('open')">&#10005;</button>
       </div>
       <input type="text" id="new-player" placeholder="Имя друга..." style="margin-bottom:10px;">
       <button type="button" class="primary" onclick="addPlayer()">Добавить в клуб</button>
@@ -1450,7 +1450,7 @@
     <div class="modal-box">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
         <h3 style="margin:0;">&#128452;&#65039; Архив игроков</h3>
-        <button type="button" class="small" onclick="document.getElementById('archive-modal').classList.remove('open')">X</button>
+        <button type="button" class="m-close-btn" onclick="document.getElementById('archive-modal').classList.remove('open')">&#10005;</button>
       </div>
       <div id="archived-players-list"></div>
     </div>
@@ -1460,7 +1460,7 @@
     <div class="modal-box">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
         <h3 id="re-modal-title" style="margin:0;">&#128101; Новый состав</h3>
-        <button type="button" class="small" onclick="closeRosterEditModal()">X</button>
+        <button type="button" class="m-close-btn" onclick="closeRosterEditModal()">&#10005;</button>
       </div>
       <input type="text" id="new-roster-name" placeholder="Название состава..." style="margin-bottom:8px;">
       <div class="hint" style="margin-bottom:6px;">Выберите участников состава:</div>
@@ -1473,7 +1473,7 @@
     <div class="modal-box">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
         <h3 style="margin:0;">&#128736;&#65039; Под капотом RBGW</h3>
-        <button type="button" class="small" onclick="document.getElementById('dev-stats-modal').classList.remove('open')">X</button>
+        <button type="button" class="m-close-btn" onclick="document.getElementById('dev-stats-modal').classList.remove('open')">&#10005;</button>
       </div>
       <div class="hint" style="margin-bottom:10px;">Секретная техническая летопись вашего клуба:</div>
       <div id="dev-stats-body"></div>
@@ -1485,8 +1485,8 @@
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
         <h3 id="cp-title" style="margin:0;">&#127917; Персонаж</h3>
         <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
-          <button type="button" class="small" id="cp-clear-btn" style="display:none;color:var(--hint);" onclick="clearPickedChar()">Сбросить</button>
-          <button type="button" class="small" onclick="closeCharPicker()">X</button>
+          <button type="button" class="small" id="sp-clear-btn" style="display:none;color:var(--hint);" onclick="clearPickedScen()">Сбросить</button>
+          <button type="button" class="m-close-btn" onclick="closeScenPicker()">&#10005;</button>
         </div>
       </div>
       <input type="text" id="cp-search" placeholder="Поиск или имя нового персонажа..." oninput="renderCharPickerList()" onkeydown="if(event.key==='Enter'){event.preventDefault();createAndPickChar();}" style="margin-bottom:8px;">
@@ -1499,7 +1499,7 @@
     <div class="modal-box">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
         <h3 style="margin:0;">&#9876;&#65039; Режим игры</h3>
-        <button type="button" class="small" onclick="closeModePicker()">X</button>
+        <button type="button" class="m-close-btn" onclick="closeModePicker()">&#10005;</button>
       </div>
       <div id="mp-list"></div>
     </div>
@@ -1511,7 +1511,7 @@
         <h3 style="margin:0;">&#128230; Дополнения</h3>
         <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
           <button type="button" class="small" id="ep-clear-btn" style="display:none;color:var(--hint);" onclick="clearPickedExps()">Сбросить</button>
-          <button type="button" class="small" onclick="closeExpPicker()">X</button>
+          <button type="button" class="m-close-btn" onclick="closeExpPicker()">&#10005;</button>
         </div>
       </div>
       <input type="text" id="ep-search" placeholder="Поиск или новое дополнение..." oninput="renderExpPickerList()" onkeydown="if(event.key==='Enter'){event.preventDefault();createAndPickExp();}" style="margin-bottom:8px;">
@@ -1527,7 +1527,7 @@
         <h3 id="sp-title" style="margin:0;">&#128506;&#65039; Сценарий</h3>
         <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
           <button type="button" class="small" id="sp-clear-btn" style="display:none;color:var(--hint);" onclick="clearPickedScen()">Сбросить</button>
-          <button type="button" class="small" onclick="closeScenPicker()">X</button>
+          <button type="button" class="m-close-btn" onclick="closeScenPicker()">&#10005;</button>
         </div>
       </div>
       <input type="text" id="sp-search" placeholder="Поиск или название нового..." oninput="renderScenPickerList()" onkeydown="if(event.key==='Enter'){event.preventDefault();createAndPickScen();}" style="margin-bottom:8px;">
@@ -1540,7 +1540,7 @@
     <div class="modal-box">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
         <h3 id="fmodal-title" style="margin:0;">&#127899;&#65039; Фильтры</h3>
-        <button type="button" class="small" onclick="closeFilterModal()">X</button>
+        <button type="button" class="m-close-btn" onclick="closeFilterModal()">&#10005;</button>
       </div>
 
       <div id="fm-board-fields">
@@ -1624,7 +1624,7 @@
     <div class="modal-box">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
         <h3 id="csel-title" style="margin:0;font-size:17px;">Выберите вариант</h3>
-        <button type="button" class="small" onclick="closeCustomSelect()">X</button>
+        <button type="button" class="m-close-btn" onclick="closeCustomSelect()">&#10005;</button>
       </div>
       <div id="csel-sub-hint" class="hint" style="display:none;margin-bottom:10px;line-height:1.4;"></div>
       <input type="text" id="csel-search" placeholder="Быстрый поиск..." oninput="renderCustomSelectList()" style="display:none;margin-bottom:8px;">
@@ -1636,7 +1636,7 @@
     <div class="modal-box">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
         <h3 id="cdp-title" style="margin:0;font-size:17px;">&#128197; Дата и время</h3>
-        <button type="button" class="small" onclick="closeCustomDateModal()">X</button>
+        <button type="button" class="m-close-btn" onclick="closeCustomDateModal()">&#10005;</button>
       </div>
       <div style="display:flex;align-items:center;justify-content:space-between;gap:4px;margin-bottom:8px;">
         <button type="button" class="small" onclick="shiftCdpMonth(-1)">&larr;</button>
@@ -3827,7 +3827,6 @@
         '<div class="hint" style="margin-bottom:6px;">Выберите значок игры:</div>' +
         '<div style="max-height:155px;overflow-y:auto;padding-top:2px;">' + iconsHtml + '</div>';
       tip.innerHTML = '&#128161; Выберите подходящий значок — он будет отображаться рядом с названием игры в списках, истории и отчётах чата.';
-      setTimeout(function() { var el = document.getElementById('gw-inp-name'); if (el && !gwState.name) el.focus(); }, 50);
     } else if (curKey === 'diff') {
       var diffs = [
         { k: 'easy', t: '🟢 Лёгкая', d: 'Быстрые филлеры и пати-геймы (' + pluralPts(DIFF_POINTS.easy) + ' в рейтинг)' },
@@ -5961,7 +5960,6 @@
     document.getElementById('sp-clear-btn').style.display = cur ? 'block' : 'none';
     renderScenPickerList();
     document.getElementById('scen-pick-modal').classList.add('open');
-    setTimeout(function() { inp.focus(); }, 40);
   }
 
   function closeScenPicker() { document.getElementById('scen-pick-modal').classList.remove('open'); }
@@ -6055,12 +6053,15 @@
   var SVG_TROPHY = '<svg viewBox="0 0 24 24"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>';
   var SVG_BOLT = '<svg viewBox="0 0 24 24"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>';
 
-  function makePlayerLeftNode(p, boxId, st, g) {
+  function makePlayerLeftNode(p, boxId, st, g, hideChk) {
     var wrap = document.createElement('div');
     wrap.style.cssText = 'display:flex;align-items:center;gap:10px;min-width:0;padding-right:8px;flex:1;';
-    var chk = document.createElement('span');
-    chk.className = 'p-chk';
-    chk.innerHTML = SVG_CHK;
+    if (!hideChk) {
+      var chk = document.createElement('span');
+      chk.className = 'p-chk';
+      chk.innerHTML = SVG_CHK;
+      wrap.appendChild(chk);
+    }
     var textCol = document.createElement('div');
     textCol.style.cssText = 'min-width:0;display:flex;flex-direction:column;align-items:flex-start;';
     var span = document.createElement('span');
@@ -6069,7 +6070,6 @@
     span.textContent = (p.avatar || '🎲') + ' ' + p.name;
     textCol.appendChild(span);
     if (g && g.has_characters) textCol.appendChild(makeCharPill(boxId, p.id, (st.chars && st.chars[p.id]) || ''));
-    wrap.appendChild(chk);
     wrap.appendChild(textCol);
     return wrap;
   }
@@ -6078,7 +6078,7 @@
     var btn = document.createElement('button');
     btn.type = 'button';
     btn.className = 'char-pill' + (curChar ? ' set' : '');
-    btn.textContent = curChar ? (curChar + ' ›') : 'Выбрать персонажа ›';
+    btn.textContent = curChar || 'Выбрать персонажа';
     btn.onclick = function(e) { e.stopPropagation(); openCharPicker(boxId, pid); };
     return btn;
   }
@@ -6094,7 +6094,6 @@
     document.getElementById('cp-clear-btn').style.display = cur ? 'block' : 'none';
     renderCharPickerList();
     document.getElementById('char-pick-modal').classList.add('open');
-    setTimeout(function() { inp.focus(); }, 40);
   }
 
   function closeCharPicker() { document.getElementById('char-pick-modal').classList.remove('open'); }
@@ -6379,13 +6378,13 @@
     var bLose = document.getElementById(boxId + '-coop-lose');
     if (bWin) {
       bWin.style.cssText = st.coopWin
-        ? 'flex:1;padding:10px 6px;font-size:13px;font-weight:700;border-radius:10px;border:1.5px solid #22c55e;background:rgba(34,197,94,0.15);color:#22c55e;cursor:pointer;'
-        : 'flex:1;padding:10px 6px;font-size:13px;font-weight:600;border-radius:10px;border:1.5px solid var(--brd);background:var(--bg);color:var(--hint);cursor:pointer;';
+        ? 'flex:1;padding:11px 8px;font-size:13.5px;font-weight:700;border-radius:var(--rad-ctrl);border:none;background:var(--acc-win-tint);color:var(--acc-win-txt);display:inline-flex;align-items:center;justify-content:center;gap:6px;cursor:pointer;'
+        : 'flex:1;padding:11px 8px;font-size:13.5px;font-weight:500;border-radius:var(--rad-ctrl);border:none;background:var(--bg);color:var(--hint);display:inline-flex;align-items:center;justify-content:center;gap:6px;cursor:pointer;';
     }
     if (bLose) {
       bLose.style.cssText = !st.coopWin
-        ? 'flex:1;padding:10px 6px;font-size:13px;font-weight:700;border-radius:10px;border:1.5px solid #ef4444;background:rgba(239,68,68,0.15);color:#ef4444;cursor:pointer;'
-        : 'flex:1;padding:10px 6px;font-size:13px;font-weight:600;border-radius:10px;border:1.5px solid var(--brd);background:var(--bg);color:var(--hint);cursor:pointer;';
+        ? 'flex:1;padding:11px 8px;font-size:13.5px;font-weight:700;border-radius:var(--rad-ctrl);border:none;background:rgba(100,116,139,0.16);color:var(--txt);display:inline-flex;align-items:center;justify-content:center;gap:6px;cursor:pointer;'
+        : 'flex:1;padding:11px 8px;font-size:13.5px;font-weight:500;border-radius:var(--rad-ctrl);border:none;background:var(--bg);color:var(--hint);display:inline-flex;align-items:center;justify-content:center;gap:6px;cursor:pointer;';
     }
     recalcPlacesPreview(boxId);
   }
@@ -6564,15 +6563,21 @@
       normList[j].place = curPlace;
       normList[j].isWinner = (curPlace === 1);
     }
+    var hasAnyEnteredScore = active.some(function(x) {
+      var inpEl = x.row.querySelector('.score-inp');
+      var v = inpEl ? inpEl.value.trim() : '';
+      return v !== '' && v !== '-';
+    }) || specList.length > 0;
+
     active.forEach(function(x) {
       var tag = x.row.querySelector('.place-tag');
       if (tag) {
+        tag.style.display = hasAnyEnteredScore ? 'inline-flex' : 'none';
         tag.textContent = String(x.place);
         tag.className = 'place-tag' + (x.place <= 3 ? (' p' + x.place) : '');
       }
-      x.row.classList.toggle('win-row', Boolean(x.isWinner));
+      x.row.classList.toggle('win-row', hasAnyEnteredScore && Boolean(x.isWinner));
     });
-  }
 
   function collectParticipants(boxId, gameObj) {
     var st = checkState[boxId];
@@ -6830,6 +6835,20 @@
     renderCheckExpansions(boxId);
     renderCheckScenario(boxId);
 
+    var oldSpecBanner = document.getElementById(boxId + '-top-spec');
+    if (oldSpecBanner && oldSpecBanner.parentNode) oldSpecBanner.parentNode.removeChild(oldSpecBanner);
+    if (hasSpec && st.mode !== 'coop') {
+      var hostCard = (modesBox && modesBox.parentNode) || box.parentNode;
+      if (hostCard) {
+        var topSpec = document.createElement('div');
+        topSpec.id = boxId + '-top-spec';
+        topSpec.style.cssText = 'margin-top:10px;padding:9px 12px;border-radius:var(--rad-ctrl);background:var(--bg);display:flex;align-items:center;gap:8px;font-size:13px;font-weight:500;color:var(--txt);';
+        topSpec.innerHTML = '<span style="color:var(--acc-spec-txt);display:inline-flex;flex-shrink:0;">' + SVG_BOLT.replace('<svg ', '<svg width="15" height="15" ') + '</span>' +
+          '<span style="min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"><span class="hint">Спец-условие:</span> <b>' + esc(g.special_cond) + '</b></span>';
+        hostCard.appendChild(topSpec);
+      }
+    }
+
     var topHintId = boxId === 'em-players' ? 'em-top-hint' : 'match-top-hint';
     var topHint = document.getElementById(topHintId);
     if (topHint) topHint.textContent = 'Настольная игра';
@@ -6955,21 +6974,13 @@
 
       targetTeamsHost.appendChild(gridWrap);
 
-      if (hasSpec) {
-        var tSpecInfo = document.createElement('div');
-        tSpecInfo.className = 'hint';
-        tSpecInfo.style.cssText = 'margin-top:8px;color:var(--acc-spec-txt);font-weight:600;';
-        tSpecInfo.innerHTML = '&#9889; Спец-условие: ' + esc(g.special_cond);
-        targetTeamsHost.appendChild(tSpecInfo);
-      }
-
       list.forEach(function(p) {
         var curT = st.teamMembers[p.id] || 0;
         var row = document.createElement('div');
         row.className = 'p-row pick' + (curT ? ' play' : '');
         row.onclick = function() { togglePlayerInTeams(boxId, p.id); };
 
-        var leftWrap = makePlayerLeftNode(p, boxId, st, g);
+        var leftWrap = makePlayerLeftNode(p, boxId, st, g, true);
         var dots = document.createElement('div');
         dots.style.cssText = 'display:flex;align-items:center;gap:6px;flex-shrink:0;';
         dots.onclick = function(e) { e.stopPropagation(); };
@@ -7025,13 +7036,13 @@
       var btnWin = document.createElement('button');
       btnWin.type = 'button';
       btnWin.id = boxId + '-coop-win';
-      btnWin.innerHTML = '&#127942; Победа команды';
+      btnWin.innerHTML = SVG_TROPHY.replace('<svg ', '<svg width="16" height="16" ') + '<span>Победа команды</span>';
       btnWin.onclick = function() { setCoopOutcome(boxId, true); };
 
       var btnLose = document.createElement('button');
       btnLose.type = 'button';
       btnLose.id = boxId + '-coop-lose';
-      btnLose.innerHTML = '&#128128; Поражение';
+      btnLose.textContent = 'Поражение';
       btnLose.onclick = function() { setCoopOutcome(boxId, false); };
 
       if (!hideWinBtn) coopRow.appendChild(btnWin);
@@ -7085,8 +7096,6 @@
           if (!row.classList.contains('play')) {
             inp.value = '';
             if (bSpec) bSpec.classList.remove('spec');
-          } else {
-            setTimeout(function() { inp.focus(); }, 20);
           }
           recalcPlacesPreview(boxId);
         };
@@ -7133,13 +7142,6 @@
       }
       row.appendChild(leftWrap2); row.appendChild(btns); box.appendChild(row);
     });
-    if (hasSpec && st.mode !== 'coop') {
-      var info = document.createElement('div');
-      info.className = 'hint';
-      info.style.cssText = 'margin-top:8px;color:var(--acc-spec-txt);font-weight:600;';
-      info.innerHTML = '&#9889; Спец-условие: ' + esc(g.special_cond);
-      box.appendChild(info);
-    }
     if (isPoints) recalcPlacesPreview(boxId);
     updateCheckToggleBtn(boxId);
   }
@@ -9125,8 +9127,8 @@
     if (mType === 'coop') {
       var isCoopWin = mp.some(function(x) { return x.is_winner; });
       var bannerStyle = isCoopWin
-        ? 'padding:11px 12px;border-radius:var(--rad-btn);text-align:center;font-weight:700;font-size:14.5px;margin-bottom:8px;background:var(--acc-ok-tint);color:var(--acc-ok);'
-        : 'padding:11px 12px;border-radius:var(--rad-btn);text-align:center;font-weight:700;font-size:14.5px;margin-bottom:8px;background:var(--acc-err-tint);color:var(--acc-err);';
+        ? 'padding:11px 12px;border-radius:var(--rad-btn);text-align:center;font-weight:700;font-size:14.5px;margin-bottom:8px;background:var(--acc-win-tint);color:var(--acc-win-txt);'
+        : 'padding:11px 12px;border-radius:var(--rad-btn);text-align:center;font-weight:700;font-size:14.5px;margin-bottom:8px;background:var(--sec);color:var(--hint);';
       var bannerTxt = isCoopWin ? '&#127942; Победа команды над игрой!' : '&#128128; Поражение от игры';
       var membersHtml = mp.map(function(x) {
         var pl = players.find(function(p) { return p.id === x.player_id; });
@@ -10195,10 +10197,11 @@
       if (inp.style.marginBottom === '0px' || inp.style.marginBottom === '0') btn.style.marginBottom = '0';
       btn.onclick = function() { openCustomDatePicker(inp); };
       inp.parentNode.insertBefore(btn, inp.nextSibling);
+      var calSvg = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:var(--hint);flex-shrink:0;"><rect width="18" height="18" x="3" y="4" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>';
       var sync = function() {
         var isEmpty = !String(inp.value || '').trim();
         btn.classList.toggle('empty', isEmpty);
-        btn.innerHTML = '<span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + esc(formatPrettyDateInput(inp)) + '</span><span style="opacity:0.65;flex-shrink:0;">&#128197;</span>';
+        btn.innerHTML = '<span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + esc(formatPrettyDateInput(inp)) + '</span>' + calSvg;
       };
       inp.addEventListener('change', sync);
       var desc = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value');

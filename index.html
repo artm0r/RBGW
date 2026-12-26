@@ -55,6 +55,9 @@
     button.primary { width: 100%; padding: 13px; border: none; border-radius: 12px; background: var(--btn); color: #fff; font-size: 15.5px; font-weight: 600; cursor: pointer; transition: transform 0.1s ease, opacity 0.15s ease, background 0.2s ease; }
     button.primary:active:not(:disabled) { transform: scale(0.98); opacity: 0.88; }
     button.primary:disabled { background: var(--hint); opacity: 0.45; cursor: not-allowed; }
+    button.tint { width: 100%; padding: 13px; border: none; border-radius: 12px; background: rgba(59, 130, 246, 0.14); color: var(--btn); font-size: 15.5px; font-weight: 700; cursor: pointer; transition: transform 0.1s ease, opacity 0.15s ease, background 0.2s ease; }
+    button.tint:active:not(:disabled) { transform: scale(0.98); opacity: 0.85; }
+    button.tint:disabled { opacity: 0.4; cursor: not-allowed; }
     button.small { padding: 6px 11px; border-radius: 9px; border: none; background: var(--sec); color: var(--txt); font-size: 13px; font-weight: 500; cursor: pointer; white-space: nowrap; transition: transform 0.1s ease, opacity 0.15s ease; }
     .card button.small, .modal-box .card button.small { background: var(--bg); border: 1px solid var(--brd); }
     button.small:active { transform: scale(0.96); opacity: 0.8; }
@@ -448,7 +451,7 @@
 
   <div class="card">
     <b>Шаг 3. Получите ссылку для чата</b>
-    <button type="button" class="primary" style="margin:8px 0;" onclick="detectGroupChat()">&#128269; Найти мой чат автоматически</button>
+    <button type="button" class="tint" style="margin:8px 0;" onclick="detectGroupChat()">&#128269; Найти мой чат автоматически</button>
     <div id="detect-status" class="hint" style="margin-bottom:8px;"></div>
     <div id="detected-chats-list" style="margin-bottom:8px;"></div>
     <div class="inline" style="margin-bottom:0;">
@@ -861,7 +864,7 @@
       <div id="table-transfer-box" class="modal-foot" style="display:none;">
         <div class="inline" style="margin-bottom:0;">
           <select id="table-points-game" style="margin-bottom:0;font-size:14px;padding:10px 30px 10px 12px;min-height:42px;"></select>
-          <button type="button" class="small" style="background:var(--btn);color:#fff;border:none;font-weight:600;padding:10px 12px;" onclick="transferTableScores()">&#128229; В партию</button>
+          <button type="button" class="small" style="background:rgba(59,130,246,0.14);color:var(--btn);border:none;font-weight:700;padding:10px 12px;" onclick="transferTableScores()">&#128229; В партию</button>
         </div>
         <div id="table-no-points-hint" class="hint" style="display:none;">Добавьте игру с типом «Набор очков» через кнопку + во вкладке «Запись»</div>
       </div>
@@ -923,7 +926,7 @@
       <div class="modal-foot" style="display:flex;gap:8px;">
         <button type="button" class="small" id="clock-reset-btn" style="display:none;flex:1;padding:12px 8px;font-size:14px;font-weight:600;" onclick="resetClock()">Сброс</button>
         <button type="button" class="small" id="sw-lap-btn" style="display:none;flex:1;padding:12px 8px;font-size:14px;font-weight:600;" onclick="recordSwLap()">&#128681; Круг</button>
-        <button type="button" class="primary" id="clock-toggle" style="flex:2;" onclick="toggleClock()">Старт</button>
+        <button type="button" class="tint" id="clock-toggle" style="flex:2;" onclick="toggleClock()">Старт</button>
       </div>
     </div>
   </div>
@@ -951,7 +954,7 @@
         <button type="button" class="calc-btn" onclick="calcKey('-')">-</button>
         <button type="button" class="calc-btn" onclick="calcClear()">C</button>
         <button type="button" class="calc-btn" onclick="calcKey('0')">0</button>
-        <button type="button" class="calc-btn" style="grid-column:span 2;background:var(--btn);color:#fff;border:none;" onclick="calcApply()">+ Прибавить</button>
+        <button type="button" class="calc-btn" style="grid-column:span 2;background:rgba(59,130,246,0.14);color:var(--btn);border:none;font-weight:700;" onclick="calcApply()">+ Прибавить</button>
       </div>
     </div>
   </div>
@@ -1061,7 +1064,7 @@
       </div>
       <div id="wheel-players-list"></div>
       <div id="wheel-foot-wrap" class="modal-foot" style="display:none;">
-        <button type="button" class="primary" id="wheel-all-btn" onclick="spinWheelForAll()">&#127922; Раздать всем</button>
+        <button type="button" class="tint" id="wheel-all-btn" onclick="spinWheelForAll()">&#127922; Раздать всем</button>
       </div>
     </div>
   </div>
@@ -1085,7 +1088,7 @@
       <div id="teams-slots-box" style="margin-bottom:10px;"></div>
       <div id="teams-result-box"></div>
       <div class="modal-foot">
-        <button type="button" class="primary" id="teams-gen-btn" onclick="shuffleTeamsModal()">&#127922; Сформировать</button>
+        <button type="button" class="tint" id="teams-gen-btn" onclick="shuffleTeamsModal()">&#127922; Сформировать</button>
       </div>
     </div>
   </div>
@@ -1102,9 +1105,9 @@
         <div id="elim-ctrl-row" style="display:flex;gap:6px;">
           <button type="button" class="small" id="elim-reset-btn" style="padding:11px 10px;font-weight:600;" onclick="resetElimModal()">Сброс</button>
           <button type="button" class="small" id="elim-spin-btn" style="flex:1;padding:11px 6px;font-weight:600;" onclick="spinElimModal(false)">&#128165; По одному</button>
-          <button type="button" class="primary" id="elim-auto-btn" style="flex:1.4;padding:11px 6px;font-size:14px;" onclick="spinElimModal(true)">&#9889; До финала</button>
+          <button type="button" class="tint" id="elim-auto-btn" style="flex:1.4;padding:11px 6px;font-size:14px;" onclick="spinElimModal(true)">&#9889; До финала</button>
         </div>
-        <button type="button" class="primary" id="elim-restart-btn" style="display:none;" onclick="resetElimModal()">Начать заново</button>
+        <button type="button" class="tint" id="elim-restart-btn" style="display:none;" onclick="resetElimModal()">Начать заново</button>
       </div>
     </div>
   </div>
@@ -1119,7 +1122,7 @@
       <div id="first-players-list"></div>
       <div class="modal-foot" style="display:flex;gap:8px;">
         <button type="button" class="small" id="first-tie-btn" style="display:none;flex:1;padding:12px 8px;color:var(--btn);font-weight:700;" onclick="rollFirstDice(true)">&#9876;&#65039; Ничья</button>
-        <button type="button" class="primary" id="first-roll-btn" style="flex:2;" onclick="rollFirstDice(false)">&#127922; Бросить кубики</button>
+        <button type="button" class="tint" id="first-roll-btn" style="flex:2;" onclick="rollFirstDice(false)">&#127922; Бросить кубики</button>
       </div>
     </div>
   </div>
@@ -1148,8 +1151,8 @@
         <div id="cd-pool-chips" style="max-height:135px;overflow-y:auto;margin-bottom:10px;padding:6px;background:var(--sec);border-radius:10px;"></div>
         <div id="cd-result-list"></div>
         <div class="modal-foot" style="display:flex;gap:8px;">
-          <button type="button" class="primary" id="cd-spin-btn" style="flex:1;" onclick="dealCharacters()">&#127922; Раздать</button>
-          <button type="button" class="primary" id="cd-transfer-btn" style="display:none;flex:1.4;padding:11px;font-size:15px;" onclick="transferDealtChars()">&#128229; В партию</button>
+          <button type="button" class="tint" id="cd-spin-btn" style="flex:1;" onclick="dealCharacters()">&#127922; Раздать</button>
+          <button type="button" class="tint" id="cd-transfer-btn" style="display:none;flex:1.4;padding:11px;font-size:15px;" onclick="transferDealtChars()">&#128229; В партию</button>
         </div>
       </div>
     </div>
@@ -1188,7 +1191,7 @@
       <div id="coin-hist-bar" style="margin-bottom:10px;"></div>
       <div style="display:flex;gap:8px;">
         <button type="button" class="small" id="coin-reset-btn" style="display:none;flex:1;padding:11px;font-size:14px;font-weight:600;" onclick="resetCoinHist()">Сброс</button>
-        <button type="button" class="primary" id="coin-flip-btn" style="flex:2;padding:11px;font-size:15px;" onclick="flipCoin()">Подбросить</button>
+        <button type="button" class="tint" id="coin-flip-btn" style="flex:2;padding:11px;font-size:15px;" onclick="flipCoin()">Подбросить</button>
       </div>
     </div>
   </div>
@@ -1212,7 +1215,7 @@
       <div id="gp-cards-grid" class="gpick-grid"></div>
       <div style="display:flex;gap:8px;margin-top:10px;">
         <button type="button" class="small" style="flex:1;padding:11px;font-size:14px;font-weight:600;" onclick="shuffleGamePickCards()">Перетасовать</button>
-        <button type="button" class="primary" id="gp-to-match-btn" style="display:none;flex:1.5;padding:11px;font-size:15px;" onclick="transferPickedGameToMatch()">&#128229; В партию</button>
+        <button type="button" class="tint" id="gp-to-match-btn" style="display:none;flex:1.5;padding:11px;font-size:15px;" onclick="transferPickedGameToMatch()">&#128229; В партию</button>
       </div>
     </div>
   </div>
@@ -1257,7 +1260,7 @@
       <div class="card" style="padding:10px;">
         <div class="hint" style="line-height:1.4;">1. Добавьте <b>@rabogawibot</b> в нужную группу Telegram.<br>2. Отправьте туда любое сообщение, чтобы бот увидел чат.</div>
       </div>
-      <button type="button" class="primary" style="margin-bottom:8px;padding:11px;font-size:15px;" onclick="detectGroupChatModal()">&#128269; Найти мой чат автоматически</button>
+      <button type="button" class="tint" style="margin-bottom:8px;padding:11px;font-size:15px;" onclick="detectGroupChatModal()">&#128269; Найти мой чат автоматически</button>
       <div id="m-detect-status" class="hint" style="margin-bottom:6px;"></div>
       <div id="m-detected-chats-list" style="margin-bottom:6px;"></div>
       <input type="text" id="m-manual-chat-id" placeholder="Или вставьте ID чата (-100...)" oninput="buildModalInviteLink(this.value)" style="margin-bottom:8px;">
@@ -1424,7 +1427,7 @@
       <input type="text" id="ep-search" placeholder="Поиск или новое дополнение..." oninput="renderExpPickerList()" onkeydown="if(event.key==='Enter'){event.preventDefault();createAndPickExp();}" style="margin-bottom:8px;">
       <button type="button" class="primary" id="ep-create-btn" style="display:none;margin-bottom:8px;padding:10px;font-size:14px;" onclick="createAndPickExp()"></button>
       <div id="ep-list" style="max-height:48vh;overflow-y:auto;margin-bottom:10px;"></div>
-      <button type="button" class="primary" style="padding:10px;font-size:14.5px;" onclick="closeExpPicker()">Готово</button>
+      <button type="button" class="tint" style="padding:10px;font-size:14.5px;" onclick="closeExpPicker()">Готово</button>
     </div>
   </div>
 
@@ -1522,7 +1525,7 @@
 
       <div style="display:flex;gap:8px;margin-top:4px;">
         <button type="button" class="small" style="flex:1;padding:10px;font-weight:600;" onclick="resetCurrentFilterModal()">Сбросить</button>
-        <button type="button" class="primary" style="flex:1.6;padding:10px;font-size:14.5px;" onclick="closeFilterModal()">Применить</button>
+        <button type="button" class="tint" style="flex:1.6;padding:10px;font-size:14.5px;" onclick="closeFilterModal()">Применить</button>
       </div>
     </div>
   </div>
@@ -1565,7 +1568,7 @@
       <div style="display:flex;gap:6px;margin-top:12px;">
         <button type="button" class="small" id="cdp-clear-btn" style="display:none;flex:1;padding:10px;color:#ef4444;" onclick="clearCustomDateVal()">Сбросить</button>
         <button type="button" class="small" style="flex:1;padding:10px;font-weight:600;" onclick="setCdpNow()">Сейчас</button>
-        <button type="button" class="primary" style="flex:1.6;padding:10px;font-size:14.5px;" onclick="applyCustomDateVal()">Готово</button>
+        <button type="button" class="tint" style="flex:1.6;padding:10px;font-size:14.5px;" onclick="applyCustomDateVal()">Готово</button>
       </div>
     </div>
   </div>
@@ -1592,7 +1595,7 @@
       <div id="tour-desc" style="font-size:13.5px;line-height:1.42;color:var(--txt);margin-bottom:12px;"></div>
       <div style="display:flex;gap:8px;">
         <button type="button" class="small" id="tour-back-btn" style="flex:1;padding:10px;font-weight:600;" onclick="tourStep(-1)">&larr; Назад</button>
-        <button type="button" class="primary" id="tour-next-btn" style="flex:2;padding:10px;font-size:14.5px;" onclick="tourStep(1)">Далее &rarr;</button>
+        <button type="button" class="tint" id="tour-next-btn" style="flex:2;padding:10px;font-size:14.5px;" onclick="tourStep(1)">Далее &rarr;</button>
       </div>
     </div>
   </div>
@@ -1669,6 +1672,7 @@
     document.getElementById('sd-msg').textContent = String(msg || '');
     document.getElementById('sd-cancel-btn').style.display = 'none';
     var okBtn = document.getElementById('sd-ok-btn');
+    okBtn.className = 'tint';
     okBtn.style.background = '';
     okBtn.textContent = 'Понятно';
     modal.classList.add('open');
@@ -1686,6 +1690,7 @@
       document.getElementById('sd-msg').textContent = String(msg || '');
       document.getElementById('sd-cancel-btn').style.display = 'block';
       var okBtn = document.getElementById('sd-ok-btn');
+      okBtn.className = 'primary';
       okBtn.style.background = isDestructive ? '#ef4444' : '';
       okBtn.textContent = isDestructive ? 'Удалить' : 'Подтвердить';
       modal.classList.add('open');
@@ -3698,10 +3703,11 @@
 
       saveNowBtn.style.display = 'none';
 
+      var isLastStep = gwState.stepIdx === total - 1;
       nextBtn.style.display = 'block';
-      nextBtn.className = 'primary';
+      nextBtn.className = isLastStep ? 'primary' : 'tint';
       nextBtn.style.cssText = 'flex:2;padding:11px;font-size:15px;';
-      nextBtn.textContent = (gwState.stepIdx === total - 1) ? '✅ Сохранить игру' : 'Далее →';
+      nextBtn.textContent = isLastStep ? '✅ Сохранить игру' : 'Далее →';
     }
 
     var body = document.getElementById('gw-body');
@@ -4233,10 +4239,10 @@
     var hasRes = Object.keys(cdAssigned).length > 0;
     var spinBtn = document.getElementById('cd-spin-btn');
     spinBtn.disabled = cdSpinning;
-    spinBtn.className = (hasRes && !isAnim) ? 'small' : 'primary';
+    spinBtn.className = (hasRes && !isAnim) ? 'small' : 'tint';
     spinBtn.style.padding = '11px 8px';
     spinBtn.style.fontSize = (hasRes && !isAnim) ? '14px' : '15px';
-    spinBtn.style.fontWeight = '600';
+    spinBtn.style.fontWeight = (hasRes && !isAnim) ? '600' : '700';
     spinBtn.textContent = cdSpinning ? 'Раздаём...' : (hasRes ? 'Перераздать' : '🎲 Раздать');
 
     var emptyMsg = availCnt < need

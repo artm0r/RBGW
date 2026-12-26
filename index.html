@@ -1485,8 +1485,8 @@
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
         <h3 id="cp-title" style="margin:0;">&#127917; Персонаж</h3>
         <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
-          <button type="button" class="small" id="sp-clear-btn" style="display:none;color:var(--hint);" onclick="clearPickedScen()">Сбросить</button>
-          <button type="button" class="m-close-btn" onclick="closeScenPicker()">&#10005;</button>
+          <button type="button" class="small" id="cp-clear-btn" style="display:none;color:var(--hint);" onclick="clearPickedChar()">Сбросить</button>
+          <button type="button" class="m-close-btn" onclick="closeCharPicker()">&#10005;</button>
         </div>
       </div>
       <input type="text" id="cp-search" placeholder="Поиск или имя нового персонажа..." oninput="renderCharPickerList()" onkeydown="if(event.key==='Enter'){event.preventDefault();createAndPickChar();}" style="margin-bottom:8px;">
@@ -6578,6 +6578,7 @@
       }
       x.row.classList.toggle('win-row', hasAnyEnteredScore && Boolean(x.isWinner));
     });
+  }
 
   function collectParticipants(boxId, gameObj) {
     var st = checkState[boxId];

@@ -97,12 +97,12 @@
     @keyframes splashPulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.03); } }
     @keyframes splashLoad { 0% { transform: translateX(-100%); } 100% { transform: translateX(260%); } }
     h2, h3, .timer-disp { font-family: 'Unbounded', 'Golos Text', sans-serif; letter-spacing: -0.4px; }
-    h2 { font-size: 18px; margin-bottom: 0; font-weight: 700; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--txt); }
+    h2 { font-size: 20px; margin-bottom: 0; font-weight: 700; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--txt); }
     .modal-box h3 { font-size: 16px; margin: 0; font-weight: 700; line-height: 1.25; color: var(--txt); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .m-head-wrap { display: flex; align-items: center; gap: 8px; min-width: 0; padding-right: 8px; }
     .m-head-badge { display: none; }
-    .head-title-wrap { display: flex; align-items: center; gap: 9px; min-width: 0; }
-    .head-badge { width: 32px; height: 32px; border-radius: 10px; background: var(--sec); display: inline-flex; align-items: center; justify-content: center; font-size: 16px; flex-shrink: 0; }
+    .head-title-wrap { display: flex; align-items: center; min-width: 0; }
+    .head-badge { display: none; }
     .card { background: var(--sec); border-radius: var(--rad-card); padding: 12px; margin-bottom: 10px; }
     select, input[type="text"], input[type="date"], input[type="datetime-local"] { width: 100%; padding: 11px; border-radius: var(--rad-ctrl); border: 1px solid var(--brd); background: var(--bg); color: var(--txt); font-size: 15px; margin-bottom: 10px; }
     select { -webkit-appearance: none; appearance: none; cursor: pointer; padding-right: 30px; background-image: linear-gradient(45deg, transparent 50%, var(--hint) 50%), linear-gradient(135deg, var(--hint) 50%, transparent 50%); background-position: calc(100% - 16px) 52%, calc(100% - 11px) 52%; background-size: 5px 5px, 5px 5px; background-repeat: no-repeat; }
@@ -133,15 +133,19 @@
     button.small:active { transform: scale(0.96); opacity: 0.8; }
     button.m-close-btn, button.m-act-btn { width: 30px; height: 30px; padding: 0; border-radius: 50%; border: none; background: var(--sec); color: var(--hint); font-size: 13.5px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0; transition: transform 0.1s ease, opacity 0.15s ease; }
     button.m-close-btn:active, button.m-act-btn:active { transform: scale(0.92); opacity: 0.8; }
+    button.m-edit-pill { height: 30px; padding: 0 11px; border-radius: 15px; border: none; background: var(--btn-local-bg); color: var(--btn-local-txt); font-size: 13px; font-weight: 600; display: inline-flex; align-items: center; justify-content: center; gap: 4px; cursor: pointer; flex-shrink: 0; transition: transform 0.1s ease, opacity 0.15s ease; }
+    button.m-edit-pill:active { transform: scale(0.95); opacity: 0.85; }
+    button.danger-row-btn { width: 100%; padding: 11px 12px; margin-top: 12px; border-radius: var(--rad-btn); border: none; background: var(--acc-err-tint); color: var(--acc-err); font-size: 14px; font-weight: 600; cursor: pointer; text-align: center; transition: transform 0.1s ease, opacity 0.15s ease; }
+    button.danger-row-btn:active { transform: scale(0.98); opacity: 0.85; }
     .pill-action { padding: 5px 10px; border-radius: 9px; border: none; background: var(--bg); color: var(--hint); font-size: 12px; font-weight: 500; cursor: pointer; white-space: nowrap; transition: all 0.14s ease; }
     .pill-action.clear { color: var(--btn); background: rgba(59, 130, 246, 0.12); font-weight: 600; }
     .pill-action:active { transform: scale(0.96); }
     .row { display: flex; align-items: center; justify-content: space-between; padding: 10px 12px; background: var(--sec); border-radius: 12px; margin-bottom: 8px; }
-    .p-row { display: flex; align-items: center; justify-content: space-between; padding: 10px; background: var(--bg); border-radius: 10px; margin-bottom: 6px; border: 1.5px solid transparent; transition: all 0.15s; }
-    .p-row.pick { cursor: pointer; opacity: 0.65; }
-    .p-row.pick.play { opacity: 1; border-color: #64748b; background: rgba(100, 116, 139, 0.11); }
-    .p-row.pick.play .p-name { font-weight: 700; color: var(--txt); }
-    .p-row.pick.play.win-row { border-color: var(--acc-win); background: var(--acc-win-tint); }
+    .p-row { display: flex; align-items: center; justify-content: space-between; padding: 10px; background: var(--bg); border-radius: var(--rad-ctrl); margin-bottom: 6px; border: 1.5px solid transparent; transition: all 0.15s; }
+    .p-row.pick { cursor: pointer; opacity: 0.62; }
+    .p-row.pick.play { opacity: 1; border-color: transparent; background: rgba(100, 116, 139, 0.13); }
+    .p-row.pick.play .p-name { font-weight: 600; color: var(--txt); }
+    .p-row.pick.play.win-row { border-color: transparent; background: var(--acc-win-tint); }
     .p-row.pick.play.win-row .p-name { color: var(--acc-win-txt); }
     .badge { background: var(--bg); padding: 4px 8px; border-radius: 8px; font-weight: 600; font-size: 13px; }
     .t-btn { padding: 6px 10px; border-radius: 8px; border: 1px solid var(--brd); background: var(--sec); color: var(--hint); font-size: 13px; font-weight: 600; cursor: pointer; }
@@ -166,11 +170,12 @@
     .tool-tile-lbl { font-size: 11px; font-weight: 500; color: var(--txt); line-height: 1.15; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
     .av-opt { display: inline-flex; align-items: center; justify-content: center; width: 38px; height: 38px; font-size: 20px; border-radius: 10px; border: 1px solid var(--brd); background: var(--sec); margin: 0 6px 6px 0; cursor: pointer; }
     .av-opt.sel { border: 2px solid var(--btn); background: var(--bg); }
-    .nav { position: fixed; bottom: 0; left: 0; right: 0; background: rgba(244,244,245,0.84); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); display: flex; border-top: 1px solid var(--brd); padding: 8px 0 calc(8px + env(safe-area-inset-bottom, 0px)); z-index: 100; }
-    @media (prefers-color-scheme: dark) { .nav { background: rgba(39,39,42,0.84); } }
-    .nav-item { flex: 1; text-align: center; font-size: 11px; color: var(--hint); cursor: pointer; padding: 4px 2px; transition: transform 0.1s ease, color 0.15s ease; }
+    .nav { position: fixed; bottom: 0; left: 0; right: 0; background: rgba(244,244,245,0.88); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); display: flex; border-top: 1px solid var(--brd); padding: 6px 0 calc(6px + env(safe-area-inset-bottom, 0px)); z-index: 100; }
+    @media (prefers-color-scheme: dark) { .nav { background: rgba(39,39,42,0.88); } }
+    .nav-item { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-size: 10.5px; font-weight: 500; color: var(--hint); cursor: pointer; padding: 3px 2px; transition: transform 0.1s ease, color 0.15s ease; }
+    .nav-item svg { width: 22px; height: 22px; stroke: currentColor; fill: none; stroke-width: 1.85; stroke-linecap: round; stroke-linejoin: round; }
     .nav-item:active { transform: scale(0.92); }
-    .nav-item.active { color: var(--btn); font-weight: 700; }
+    .nav-item.active { color: var(--btn); font-weight: 600; }
     .tab { display: none; } .tab.active { display: block; animation: tabFadeIn 0.16s ease-out; }
     @keyframes tabFadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
     .skel-row { height: 42px; border-radius: 10px; background: linear-gradient(90deg, var(--bg) 25%, rgba(128,128,128,0.12) 50%, var(--bg) 75%); background-size: 200% 100%; animation: skelShimmer 1.3s infinite linear; margin-bottom: 6px; }
@@ -519,7 +524,7 @@
 
   <div class="card">
     <b>Шаг 3. Получите ссылку для чата</b>
-    <button type="button" class="tint" style="margin:8px 0;" onclick="detectGroupChat()">&#128269; Найти мой чат автоматически</button>
+    <button type="button" class="tint" style="margin:8px 0;" onclick="detectGroupChat()">Найти чат автоматически</button>
     <div id="detect-status" class="hint" style="margin-bottom:8px;"></div>
     <div id="detected-chats-list" style="margin-bottom:8px;"></div>
     <div class="inline" style="margin-bottom:0;">
@@ -531,10 +536,10 @@
     <b>&#9989; Готовая ссылка для вашего чата:</b>
     <p class="hint" style="margin:4px 0 8px;">Отправьте приглашение в групповой чат и закрепите его — по кнопке ниже все участники попадут в общую комнату:</p>
     <input type="text" id="generated-link" readonly style="font-size:13px;font-weight:600;">
-    <button type="button" class="primary" id="send-invite-chat-btn" style="padding:10px;font-size:14.5px;margin-bottom:8px;" onclick="sendInviteToGroupChat()">&#128232; Отправить ссылку в чат</button>
+    <button type="button" class="primary" id="send-invite-chat-btn" style="padding:10px;font-size:14.5px;margin-bottom:8px;" onclick="sendInviteToGroupChat()">Отправить ссылку в чат</button>
     <div style="display:flex;gap:8px;">
-      <button type="button" class="small" style="flex:1;padding:8px;" onclick="copyInviteLink()">&#128203; Скопировать</button>
-      <button type="button" class="small" style="flex:1;padding:8px;" onclick="openDetectedRoom()">&#128682; Открыть</button>
+      <button type="button" class="small" style="flex:1;padding:8px;" onclick="copyInviteLink()">Скопировать</button>
+      <button type="button" class="small" style="flex:1;padding:8px;" onclick="openDetectedRoom()">Открыть</button>
     </div>
   </div>
 </div>
@@ -648,7 +653,7 @@
       <div class="head-title-wrap"><span class="head-badge">&#128202;</span><h2>Таблица</h2></div>
       <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
         <button type="button" class="small" id="board-filter-clear-btn" style="display:none;padding:6px 9px;color:var(--hint);" onclick="hapticTick();clearBoardFilters();" title="Сбросить фильтры">&#10005;</button>
-        <button type="button" class="small filter-btn" id="board-filter-btn" onclick="toggleFilterDrawer('board')">&#127899;&#65039; Фильтры</button>
+        <button type="button" class="small filter-btn" id="board-filter-btn" onclick="toggleFilterDrawer('board')">Фильтры</button>
       </div>
     </div>
     <div class="seg-bar">
@@ -665,7 +670,7 @@
       <div class="head-title-wrap"><span class="head-badge">&#128220;</span><h2>История партий</h2></div>
       <div id="hist-filter-group" style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
         <button type="button" class="small" id="hist-filter-clear-btn" style="display:none;padding:6px 9px;color:var(--hint);" onclick="hapticTick();clearHistFilters();" title="Сбросить фильтры">&#10005;</button>
-        <button type="button" class="small filter-btn" id="hist-filter-btn" onclick="toggleFilterDrawer('hist')">&#127899;&#65039; Фильтры</button>
+        <button type="button" class="small filter-btn" id="hist-filter-btn" onclick="toggleFilterDrawer('hist')">Фильтры</button>
       </div>
     </div>
     <div class="seg-bar">
@@ -868,9 +873,11 @@
       <div style="display:flex;justify-content:space-between;align-items:center;">
         <h3 id="m-name">Игрок</h3>
         <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
-          <button type="button" class="small" id="m-share-btn" style="display:none;color:var(--btn);font-weight:600;border-radius:15px;height:30px;padding:0 10px;" onclick="sharePlayerCardToChat()" title="Отправить карточку в чат">&#128228; В чат</button>
-          <button type="button" class="m-act-btn" id="m-edit-btn" style="display:none;" onclick="editPlayerFromProfile()" title="Редактировать">&#9999;&#65039;</button>
-          <button type="button" class="m-act-btn" id="m-del-btn" style="display:none;color:#ef4444;" onclick="delPlayerFromProfile()" title="В архив">&#128465;</button>
+          <button type="button" class="m-edit-pill" id="m-share-btn" style="display:none;" onclick="sharePlayerCardToChat()">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></svg>
+            <span>В чат</span>
+          </button>
+          <button type="button" class="m-edit-pill" id="m-edit-btn" style="display:none;" onclick="editPlayerFromProfile()">Изм.</button>
           <button type="button" class="m-close-btn" onclick="document.getElementById('p-modal').classList.remove('open')">&#10005;</button>
         </div>
       </div>
@@ -882,16 +889,16 @@
         <button type="button" class="seg-tab" id="tab-btn-season" onclick="switchPlayerTab('season')">Особые</button>
       </div>
       
-      <!-- Вкладка обычных достижений -->
       <div id="m-achs-regular">
         <p id="m-stats" class="hint" style="margin-bottom:6px;"></p>
         <div id="m-achs"></div>
       </div>
       
-      <!-- Вкладка сезонных достижений -->
       <div id="m-achs-season" style="display:none;">
         <div id="m-season-list"></div>
       </div>
+
+      <button type="button" class="danger-row-btn" id="m-del-btn" style="display:none;" onclick="delPlayerFromProfile()">Отправить в архив</button>
     </div>
   </div>
   <div id="edit-modal" class="modal" onclick="if(event.target===this)this.classList.remove('open')">
@@ -911,10 +918,10 @@
       <div id="robot-captcha-box" style="display:none;"></div>
 
       <div id="merge-player-box" style="display:none;margin-top:14px;padding-top:12px;border-top:1px solid var(--brd);">
-        <div style="font-size:13px;font-weight:700;margin-bottom:4px;">&#128279; Привязать к реальному игроку</div>
+        <div style="font-size:13px;font-weight:700;margin-bottom:4px;">Привязать к аккаунту Telegram</div>
         <div class="hint" style="margin-bottom:8px;">Перенесёт все партии этого профиля в аккаунт Telegram и удалит дубль.</div>
         <select id="merge-target-sel" style="margin-bottom:8px;"></select>
-        <button type="button" class="small" id="merge-btn" style="width:100%;padding:10px;font-weight:600;border-color:var(--btn);color:var(--btn);" onclick="mergeManualPlayer()">Объединить с реальным игроком</button>
+        <button type="button" class="tint" id="merge-btn" style="padding:11px;font-size:14.5px;" onclick="mergeManualPlayer()">Объединить профили</button>
       </div>
     </div>
   </div>
@@ -932,7 +939,7 @@
       <div id="table-transfer-box" class="modal-foot" style="display:none;">
         <div class="inline" style="margin-bottom:0;">
           <select id="table-points-game" style="margin-bottom:0;font-size:14px;padding:10px 30px 10px 12px;min-height:42px;"></select>
-          <button type="button" class="small tint-sm" style="padding:10px 12px;" onclick="transferTableScores()">&#128229; В партию</button>
+          <button type="button" class="small tint-sm" style="padding:10px 12px;" onclick="transferTableScores()">В партию</button>
         </div>
         <div id="table-no-points-hint" class="hint" style="display:none;">Добавьте игру с типом «Набор очков» через кнопку + во вкладке «Запись»</div>
       </div>
@@ -993,7 +1000,7 @@
       </div>
       <div class="modal-foot" style="display:flex;gap:8px;">
         <button type="button" class="small" id="clock-reset-btn" style="display:none;flex:1;padding:12px 8px;font-size:14px;font-weight:600;" onclick="resetClock()">Сброс</button>
-        <button type="button" class="small" id="sw-lap-btn" style="display:none;flex:1;padding:12px 8px;font-size:14px;font-weight:600;" onclick="recordSwLap()">&#128681; Круг</button>
+        <button type="button" class="small" id="sw-lap-btn" style="display:none;flex:1;padding:12px 8px;font-size:14px;font-weight:600;" onclick="recordSwLap()">Круг</button>
         <button type="button" class="tint" id="clock-toggle" style="flex:2;" onclick="toggleClock()">Старт</button>
       </div>
     </div>
@@ -1050,8 +1057,7 @@
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
         <h3 id="vg-title" style="margin:0;"></h3>
         <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
-          <button type="button" class="m-act-btn" id="vg-edit-btn" style="display:none;" onclick="editGameFromView()" title="Редактировать">&#9999;&#65039;</button>
-          <button type="button" class="m-act-btn" id="vg-del-btn" style="display:none;color:#ef4444;" onclick="delGameFromView()" title="Удалить">&#128465;</button>
+          <button type="button" class="m-edit-pill" id="vg-edit-btn" style="display:none;" onclick="editGameFromView()">Изм.</button>
           <button type="button" class="m-close-btn" onclick="document.getElementById('view-game-modal').classList.remove('open')">&#10005;</button>
         </div>
       </div>
@@ -1062,6 +1068,7 @@
       </div>
       <div id="vg-pane-overview"></div>
       <div id="vg-pane-stats" style="display:none;"></div>
+      <button type="button" class="danger-row-btn" id="vg-del-btn" style="display:none;" onclick="delGameFromView()">Удалить игру</button>
     </div>
   </div>
 
@@ -1070,8 +1077,7 @@
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
         <h3 id="vm-game">Партия</h3>
         <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
-          <button type="button" class="m-act-btn" id="vm-edit-btn" style="display:none;" onclick="editMatchFromView()" title="Редактировать">&#9999;&#65039;</button>
-          <button type="button" class="m-act-btn" id="vm-del-btn" style="display:none;color:#ef4444;" onclick="delMatchFromView()" title="Удалить">&#128465;</button>
+          <button type="button" class="m-edit-pill" id="vm-edit-btn" style="display:none;" onclick="editMatchFromView()">Изм.</button>
           <button type="button" class="m-close-btn" onclick="document.getElementById('view-match-modal').classList.remove('open')">&#10005;</button>
         </div>
       </div>
@@ -1079,6 +1085,7 @@
       <div id="vm-players" style="margin-bottom:10px;"></div>
       <div id="vm-notes" class="card" style="display:none;font-style:italic;font-size:14px;"></div>
       <div id="vm-audit" class="hint" style="display:none;margin-top:8px;padding-top:8px;border-top:1px solid var(--brd);line-height:1.5;"></div>
+      <button type="button" class="danger-row-btn" id="vm-del-btn" style="display:none;" onclick="delMatchFromView()">Удалить партию</button>
     </div>
   </div>
 
@@ -1132,7 +1139,7 @@
       </div>
       <div id="wheel-players-list"></div>
       <div id="wheel-foot-wrap" class="modal-foot" style="display:none;">
-        <button type="button" class="tint" id="wheel-all-btn" onclick="spinWheelForAll()">&#127922; Раздать всем</button>
+        <button type="button" class="tint" id="wheel-all-btn" onclick="spinWheelForAll()">Раздать всем</button>
       </div>
     </div>
   </div>
@@ -1156,7 +1163,7 @@
       <div id="teams-slots-box" style="margin-bottom:10px;"></div>
       <div id="teams-result-box"></div>
       <div class="modal-foot">
-        <button type="button" class="tint" id="teams-gen-btn" onclick="shuffleTeamsModal()">&#127922; Сформировать</button>
+        <button type="button" class="tint" id="teams-gen-btn" onclick="shuffleTeamsModal()">Сформировать</button>
       </div>
     </div>
   </div>
@@ -1172,8 +1179,8 @@
       <div class="modal-foot">
         <div id="elim-ctrl-row" style="display:flex;gap:6px;">
           <button type="button" class="small" id="elim-reset-btn" style="padding:11px 10px;font-weight:600;" onclick="resetElimModal()">Сброс</button>
-          <button type="button" class="small" id="elim-spin-btn" style="flex:1;padding:11px 6px;font-weight:600;" onclick="spinElimModal(false)">&#128165; По одному</button>
-          <button type="button" class="tint" id="elim-auto-btn" style="flex:1.4;padding:11px 6px;font-size:14px;" onclick="spinElimModal(true)">&#9889; До финала</button>
+          <button type="button" class="small" id="elim-spin-btn" style="flex:1;padding:11px 6px;font-weight:600;" onclick="spinElimModal(false)">По одному</button>
+          <button type="button" class="tint" id="elim-auto-btn" style="flex:1.4;padding:11px 6px;font-size:14px;" onclick="spinElimModal(true)">До финала</button>
         </div>
         <button type="button" class="tint" id="elim-restart-btn" style="display:none;" onclick="resetElimModal()">Начать заново</button>
       </div>
@@ -1189,8 +1196,8 @@
       <div id="first-status-hint" class="hint" style="margin-bottom:10px;">Бросьте кубик d20, чтобы определить очерёдность хода</div>
       <div id="first-players-list"></div>
       <div class="modal-foot" style="display:flex;gap:8px;">
-        <button type="button" class="small tint-sm" id="first-tie-btn" style="display:none;flex:1;padding:12px 8px;" onclick="rollFirstDice(true)">&#9876;&#65039; Ничья</button>
-        <button type="button" class="tint" id="first-roll-btn" style="flex:2;" onclick="rollFirstDice(false)">&#127922; Бросить кубики</button>
+        <button type="button" class="small tint-sm" id="first-tie-btn" style="display:none;flex:1;padding:12px 8px;" onclick="rollFirstDice(true)">Ничья</button>
+        <button type="button" class="tint" id="first-roll-btn" style="flex:2;" onclick="rollFirstDice(false)">Бросить кубики</button>
       </div>
     </div>
   </div>
@@ -1219,8 +1226,8 @@
         <div id="cd-pool-chips" style="max-height:135px;overflow-y:auto;margin-bottom:10px;padding:6px;background:var(--sec);border-radius:10px;"></div>
         <div id="cd-result-list"></div>
         <div class="modal-foot" style="display:flex;gap:8px;">
-          <button type="button" class="tint" id="cd-spin-btn" style="flex:1;" onclick="dealCharacters()">&#127922; Раздать</button>
-          <button type="button" class="tint" id="cd-transfer-btn" style="display:none;flex:1.4;padding:11px;font-size:15px;" onclick="transferDealtChars()">&#128229; В партию</button>
+          <button type="button" class="tint" id="cd-spin-btn" style="flex:1;" onclick="dealCharacters()">Раздать</button>
+          <button type="button" class="tint" id="cd-transfer-btn" style="display:none;flex:1.4;padding:11px;font-size:15px;" onclick="transferDealtChars()">В партию</button>
         </div>
       </div>
     </div>
@@ -1283,7 +1290,7 @@
       <div id="gp-cards-grid" class="gpick-grid"></div>
       <div style="display:flex;gap:8px;margin-top:10px;">
         <button type="button" class="small" style="flex:1;padding:11px;font-size:14px;font-weight:600;" onclick="shuffleGamePickCards()">Перетасовать</button>
-        <button type="button" class="tint" id="gp-to-match-btn" style="display:none;flex:1.5;padding:11px;font-size:15px;" onclick="transferPickedGameToMatch()">&#128229; В партию</button>
+        <button type="button" class="tint" id="gp-to-match-btn" style="display:none;flex:1.5;padding:11px;font-size:15px;" onclick="transferPickedGameToMatch()">В партию</button>
       </div>
     </div>
   </div>
@@ -1314,7 +1321,7 @@
         <div id="gpoll-games-list" style="max-height:250px;overflow-y:auto;margin-bottom:4px;"></div>
       </div>
       <div class="modal-foot">
-        <button type="button" class="primary" id="gather-send-btn" onclick="sendGatherPollToChat()">&#128232; Отправить опрос</button>
+        <button type="button" class="primary" id="gather-send-btn" onclick="sendGatherPollToChat()">Отправить опрос</button>
       </div>
     </div>
   </div>
@@ -1328,16 +1335,16 @@
       <div class="card" style="padding:10px;">
         <div class="hint" style="line-height:1.4;">1. Добавьте <b>@rabogawibot</b> в нужную группу Telegram.<br>2. Отправьте туда любое сообщение, чтобы бот увидел чат.</div>
       </div>
-      <button type="button" class="tint" style="margin-bottom:8px;padding:11px;font-size:15px;" onclick="detectGroupChatModal()">&#128269; Найти мой чат автоматически</button>
+      <button type="button" class="tint" style="margin-bottom:8px;padding:11px;font-size:15px;" onclick="detectGroupChatModal()">Найти чат автоматически</button>
       <div id="m-detect-status" class="hint" style="margin-bottom:6px;"></div>
       <div id="m-detected-chats-list" style="margin-bottom:6px;"></div>
       <input type="text" id="m-manual-chat-id" placeholder="Или вставьте ID чата (-100...)" oninput="buildModalInviteLink(this.value)" style="margin-bottom:8px;">
       <div id="m-invite-result" class="card" style="display:none;border:1px solid var(--btn);margin-bottom:0;">
         <input type="text" id="m-generated-link" readonly style="font-size:12.5px;font-weight:600;margin-bottom:8px;">
-        <button type="button" class="primary" id="m-send-invite-btn" style="padding:10px;font-size:14px;margin-bottom:8px;" onclick="sendModalInviteToChat()">&#128232; Отправить ссылку в чат</button>
+        <button type="button" class="primary" id="m-send-invite-btn" style="padding:10px;font-size:14px;margin-bottom:8px;" onclick="sendModalInviteToChat()">Отправить ссылку в чат</button>
         <div style="display:flex;gap:8px;">
-          <button type="button" class="small" style="flex:1;padding:8px;" onclick="copyModalInviteLink()">&#128203; Скопировать</button>
-          <button type="button" class="small" style="flex:1;padding:8px;" onclick="openModalDetectedRoom()">&#128682; Открыть</button>
+          <button type="button" class="small" style="flex:1;padding:8px;" onclick="copyModalInviteLink()">Скопировать</button>
+          <button type="button" class="small" style="flex:1;padding:8px;" onclick="openModalDetectedRoom()">Открыть</button>
         </div>
       </div>
     </div>
@@ -1668,16 +1675,31 @@
     </div>
   </div>
 
-  <div id="add-save-bar" style="display:none;position:fixed;left:0;right:0;bottom:calc(62px + env(safe-area-inset-bottom, 0px));padding:8px 14px;background:linear-gradient(to top, var(--bg) 78%, rgba(255,255,255,0));z-index:90;">
-    <button type="button" class="primary" id="save-btn" style="box-shadow:0 4px 16px rgba(37,99,235,0.28);" onclick="saveMatch()">Сохранить партию</button>
+  <div id="add-save-bar" style="display:none;position:fixed;left:0;right:0;bottom:calc(54px + env(safe-area-inset-bottom, 0px));padding:8px 14px;background:var(--bg);border-top:1px solid var(--brd);z-index:90;">
+    <button type="button" class="primary" id="save-btn" onclick="saveMatch()">Сохранить партию</button>
   </div>
 
   <div class="nav">
-    <div class="nav-item active" id="nav-add" onclick="goTab('add')">&#9997;&#65039;<br>Запись</div>
-    <div class="nav-item" id="nav-table" onclick="goTab('table')">&#127922;<br>Стол</div>
-    <div class="nav-item" id="nav-leaderboard" onclick="goTab('leaderboard')">&#128202;<br>Таблица</div>
-    <div class="nav-item" id="nav-history" onclick="goTab('history')">&#128220;<br>История</div>
-    <div class="nav-item" id="nav-players" onclick="goTab('players')">&#127984;<br>Клуб</div>
+    <div class="nav-item active" id="nav-add" onclick="goTab('add')">
+      <svg viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+      <span>Запись</span>
+    </div>
+    <div class="nav-item" id="nav-table" onclick="goTab('table')">
+      <svg viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="3" rx="3"/><circle cx="8.5" cy="8.5" r="1" fill="currentColor" stroke="none"/><circle cx="15.5" cy="8.5" r="1" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1" fill="currentColor" stroke="none"/><circle cx="8.5" cy="15.5" r="1" fill="currentColor" stroke="none"/><circle cx="15.5" cy="15.5" r="1" fill="currentColor" stroke="none"/></svg>
+      <span>Стол</span>
+    </div>
+    <div class="nav-item" id="nav-leaderboard" onclick="goTab('leaderboard')">
+      <svg viewBox="0 0 24 24"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>
+      <span>Таблица</span>
+    </div>
+    <div class="nav-item" id="nav-history" onclick="goTab('history')">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 14"/></svg>
+      <span>История</span>
+    </div>
+    <div class="nav-item" id="nav-players" onclick="goTab('players')">
+      <svg viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+      <span>Клуб</span>
+    </div>
   </div>
 
 <script>
@@ -2587,16 +2609,16 @@
             var pl = players.find(function(x) { return x.id === pid; });
             return pl ? esc(pl.name) : '';
           }).filter(Boolean).join(', ');
-          var pinBtnStyle = isPin ? 'background:var(--btn);color:#fff;border-color:var(--btn);font-weight:600;' : '';
+          var pinBtnCls = isPin ? 'small tint-sm' : 'small';
           var rightBtns = staff
-            ? ('<div style="display:flex;gap:4px;">' +
-                '<button type="button" class="small" style="padding:4px 8px;' + pinBtnStyle + '" onclick="togglePinRoster(\'' + r.id + '\')" title="Закрепить в таблице">&#128204;</button>' +
-                '<button type="button" class="small" style="padding:4px 8px;" onclick="startEditRoster(\'' + r.id + '\')" title="Изменить">&#9999;&#65039;</button>' +
-                '<button type="button" class="small" style="padding:4px 8px;color:red;" onclick="deleteRoster(\'' + r.id + '\')" title="Удалить">&#128465;</button>' +
+            ? ('<div style="display:flex;gap:4px;flex-shrink:0;">' +
+                '<button type="button" class="' + pinBtnCls + '" style="padding:5px 8px;font-size:12px;" onclick="togglePinRoster(\'' + r.id + '\')">' + (isPin ? 'Закреплён' : 'Закрепить') + '</button>' +
+                '<button type="button" class="small" style="padding:5px 8px;font-size:12px;" onclick="startEditRoster(\'' + r.id + '\')">Изм.</button>' +
+                '<button type="button" class="small danger-sm" style="padding:5px 8px;font-size:12px;" onclick="deleteRoster(\'' + r.id + '\')">&#10005;</button>' +
               '</div>')
-            : (isPin ? '<span class="badge" style="color:var(--btn);white-space:nowrap;flex-shrink:0;">📌 Закреплён</span>' : '');
+            : (isPin ? '<span class="badge" style="color:var(--btn);white-space:nowrap;flex-shrink:0;">Закреплён</span>' : '');
           return '<div class="p-row" style="margin-bottom:6px;">' +
-            '<div style="padding-right:6px;"><b>' + (isPin && staff ? '📌 ' : '') + esc(r.name) + '</b><div class="hint">' + (names || 'Нет игроков') + '</div></div>' +
+            '<div style="min-width:0;padding-right:6px;"><b style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block;">' + esc(r.name) + '</b><div class="hint">' + (names || 'Нет игроков') + '</div></div>' +
             rightBtns +
           '</div>';
         }).join('');
@@ -2793,8 +2815,8 @@
           '<div class="hint">' + pluralGames(pMatchesCnt) + '</div>' +
         '</div>' +
         '<div style="display:flex;gap:5px;flex-shrink:0;">' +
-          '<button type="button" class="small" style="padding:4px 8px;color:#22c55e;border-color:#22c55e;" onclick="restoreArchivedPlayer(' + p.id + ')" title="Вернуть в клуб">&#9851;&#65039; Вернуть</button>' +
-          '<button type="button" class="small" style="padding:4px 8px;color:#ef4444;" onclick="deletePlayerForever(' + p.id + ')" title="Удалить навсегда">&#128465;</button>' +
+          '<button type="button" class="small tint-sm" style="padding:5px 9px;font-size:12px;" onclick="restoreArchivedPlayer(' + p.id + ')">Вернуть</button>' +
+          '<button type="button" class="small danger-sm" style="padding:5px 9px;font-size:12px;" onclick="deletePlayerForever(' + p.id + ')">Удалить</button>' +
         '</div>' +
       '</div>';
     }).join('');
@@ -3133,8 +3155,8 @@
     var staff = isStaff();
     var vgEd = document.getElementById('vg-edit-btn');
     var vgDel = document.getElementById('vg-del-btn');
-    if (vgEd) vgEd.style.display = staff ? 'inline-block' : 'none';
-    if (vgDel) vgDel.style.display = staff ? 'inline-block' : 'none';
+    if (vgEd) vgEd.style.display = staff ? 'inline-flex' : 'none';
+    if (vgDel) vgDel.style.display = staff ? 'block' : 'none';
     var gm = matches.filter(function(m) { return m.game_id === gid; }).sort(function(a, b) { return new Date(b.played_at) - new Date(a.played_at); });
     var gModes = getGameModes(g);
     var onlyCoop = gModes.length === 1 && gModes[0] === 'coop';
@@ -3775,7 +3797,7 @@
       nextBtn.style.display = 'block';
       nextBtn.className = isLastStep ? 'primary' : 'tint';
       nextBtn.style.cssText = 'flex:2;padding:11px;font-size:15px;';
-      nextBtn.textContent = isLastStep ? '✅ Сохранить игру' : 'Далее →';
+      nextBtn.textContent = isLastStep ? 'Сохранить игру' : 'Далее';
     }
 
     var body = document.getElementById('gw-body');
@@ -4311,7 +4333,7 @@
     spinBtn.style.padding = '11px 8px';
     spinBtn.style.fontSize = (hasRes && !isAnim) ? '14px' : '15px';
     spinBtn.style.fontWeight = (hasRes && !isAnim) ? '600' : '700';
-    spinBtn.textContent = cdSpinning ? 'Раздаём...' : (hasRes ? 'Перераздать' : '🎲 Раздать');
+    spinBtn.textContent = cdSpinning ? 'Раздаём...' : (hasRes ? 'Перераздать' : 'Раздать');
 
     var emptyMsg = availCnt < need
       ? ('<p class="hint" style="text-align:center;padding:8px 0;color:#ef4444;font-weight:600;">Не хватает персонажей: доступно ' + availCnt + ', а нужно ' + need + '</p>')
@@ -4481,7 +4503,7 @@
 
     if (rollBtn) {
       rollBtn.disabled = firstRolling;
-      rollBtn.textContent = firstRolling ? 'Бросаем...' : (hasRolls ? 'Перебросить все' : '🎲 Бросить кубики');
+      rollBtn.textContent = firstRolling ? 'Бросаем...' : (hasRolls ? 'Перебросить все' : 'Бросить кубики');
     }
     if (tieBtn) {
       tieBtn.style.display = (!firstRolling && firstTieIds.length > 1) ? 'inline-block' : 'none';
@@ -4629,7 +4651,7 @@
     var shufBtn = document.getElementById('teams-gen-btn');
     if (shufBtn) {
       shufBtn.disabled = teamsShuffling;
-      shufBtn.textContent = teamsShuffling ? 'Перемешиваем...' : (teamsResult.length ? 'Перемешать' : '🎲 Сформировать');
+      shufBtn.textContent = teamsShuffling ? 'Перемешиваем...' : (teamsResult.length ? 'Перемешать' : 'Сформировать');
     }
 
     var slotsBox = document.getElementById('teams-slots-box');
@@ -4964,7 +4986,7 @@
       if (unassigned.length > 0 && wheelSlices.length > 0) {
         footWrap.style.display = 'block';
         allBtn.disabled = wheelSpinning;
-        allBtn.textContent = wheelSpinning ? 'Крутим...' : '🎲 Раздать всем';
+        allBtn.textContent = wheelSpinning ? 'Крутим...' : 'Раздать всем';
       } else {
         footWrap.style.display = 'none';
       }
@@ -7785,7 +7807,7 @@
     var clearBtn = document.getElementById(scope + '-filter-clear-btn');
     if (btn) {
       btn.classList.toggle('active', count > 0);
-      btn.innerHTML = '&#127899;&#65039; Фильтры' + (count > 0 ? ' (' + count + ')' : '');
+      btn.textContent = 'Фильтры' + (count > 0 ? ' (' + count + ')' : '');
     }
     if (clearBtn) {
       clearBtn.style.display = count > 0 ? 'inline-block' : 'none';
@@ -9029,8 +9051,8 @@
     var canManage = isStaff() && String(m.id).indexOf('tmp_') !== 0;
     var vmEd = document.getElementById('vm-edit-btn');
     var vmDel = document.getElementById('vm-del-btn');
-    if (vmEd) vmEd.style.display = canManage ? 'inline-block' : 'none';
-    if (vmDel) vmDel.style.display = canManage ? 'inline-block' : 'none';
+    if (vmEd) vmEd.style.display = canManage ? 'inline-flex' : 'none';
+    if (vmDel) vmDel.style.display = canManage ? 'block' : 'none';
 
     var mp = sortWinnersFirst(parts.filter(function(x) { return x.match_id === mid; }));
     var mType = m.game_mode || 'ffa';
@@ -9494,7 +9516,10 @@
     } catch (e) {
       tgAlert('Не удалось отправить: ' + e.message);
     } finally {
-      if (btn) { btn.disabled = false; btn.innerHTML = '&#128228; В чат'; }
+      if (btn) {
+        btn.disabled = false;
+        btn.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></svg><span>В чат</span>';
+      }
     }
   }
 
@@ -9524,9 +9549,9 @@
     var shareBtn = document.getElementById('m-share-btn');
     var edBtn = document.getElementById('m-edit-btn');
     var delBtn = document.getElementById('m-del-btn');
-    if (shareBtn) shareBtn.style.display = String(chatId).indexOf('-') === 0 ? 'inline-block' : 'none';
-    if (edBtn) edBtn.style.display = canEdit ? 'inline-block' : 'none';
-    if (delBtn) delBtn.style.display = canDelete ? 'inline-block' : 'none';
+    if (shareBtn) shareBtn.style.display = String(chatId).indexOf('-') === 0 ? 'inline-flex' : 'none';
+    if (edBtn) edBtn.style.display = canEdit ? 'inline-flex' : 'none';
+    if (delBtn) delBtn.style.display = canDelete ? 'block' : 'none';
     var st = calcStats(pid);
     document.getElementById('m-name').textContent = (p.avatar || '🎲') + ' ' + p.name;
 
@@ -10826,7 +10851,7 @@
     } catch (e) {
       tgAlert('Ошибка отправки опроса: ' + e.message);
     } finally {
-      if (btn) { btn.disabled = false; btn.innerHTML = '&#128232; Отправить опрос'; }
+      if (btn) { btn.disabled = false; btn.textContent = 'Отправить опрос'; }
     }
   }
 

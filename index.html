@@ -141,20 +141,31 @@
     .pill-action.clear { color: var(--btn); background: rgba(59, 130, 246, 0.12); font-weight: 600; }
     .pill-action:active { transform: scale(0.96); }
     .row { display: flex; align-items: center; justify-content: space-between; padding: 10px 12px; background: var(--sec); border-radius: 12px; margin-bottom: 8px; }
-    .p-row { display: flex; align-items: center; justify-content: space-between; padding: 10px 12px; min-height: 46px; background: var(--bg); border-radius: var(--rad-ctrl); margin-bottom: 6px; border: 1.5px solid transparent; transition: all 0.15s; }
+    .p-row { display: flex; align-items: center; justify-content: space-between; padding: 10px 12px; min-height: 48px; background: var(--bg); border-radius: var(--rad-ctrl); margin-bottom: 6px; border: none; transition: background 0.15s ease; }
     .p-row.pick { cursor: pointer; }
-    .p-row.pick:not(.play) .t-btn, .p-row.pick:not(.play) .score-inp, .p-row.pick:not(.play) .place-tag { display: none; }
-    .p-row.pick.play { background: var(--btn-local-bg); }
+    .p-row.pick:not(.play) .t-btn, .p-row.pick:not(.play) .icon-act-btn, .p-row.pick:not(.play) .score-inp, .p-row.pick:not(.play) .place-tag { display: none; }
+    .p-row.pick.play { background: var(--bg); }
     .p-row.pick.play .p-name { font-weight: 600; color: var(--txt); }
     .p-row.pick.play.win-row { background: var(--acc-win-tint); }
     .p-row.pick.play.win-row .p-name { font-weight: 700; color: var(--txt); }
+    .p-chk { width: 22px; height: 22px; border-radius: 50%; border: 1.5px solid var(--brd); background: transparent; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; color: transparent; transition: all 0.15s ease; }
+    .p-row.play .p-chk { background: var(--btn); border-color: var(--btn); color: #fff; }
+    .p-chk svg { width: 13px; height: 13px; stroke: currentColor; fill: none; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+    .icon-act-btn { width: 34px; height: 34px; border-radius: 10px; border: none; background: var(--sec); color: var(--hint); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0; transition: all 0.15s ease; }
+    .icon-act-btn:active { transform: scale(0.93); }
+    .icon-act-btn svg { width: 17px; height: 17px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+    .icon-act-btn.win { background: var(--acc-win); color: #18181b; }
+    .icon-act-btn.spec { background: var(--acc-spec-tint); color: var(--acc-spec-txt); }
     .badge { background: var(--bg); padding: 4px 8px; border-radius: 8px; font-weight: 600; font-size: 13px; }
-    .t-btn { padding: 6px 10px; border-radius: 8px; border: 1px solid var(--brd); background: var(--sec); color: var(--hint); font-size: 13px; font-weight: 600; cursor: pointer; }
-    .t-btn.play { background: var(--btn); color: #fff; border-color: var(--btn); }
-    .t-btn.win { background: var(--acc-win); color: #000; border-color: var(--acc-win); }
-    .t-btn.spec { background: var(--acc-spec); color: #fff; border-color: var(--acc-spec); }
-    .score-inp { width: 68px !important; padding: 6px 8px !important; margin-bottom: 0 !important; text-align: center; font-weight: 700; font-size: 14px !important; }
-    .place-tag { min-width: 28px; text-align: center; font-weight: 700; font-size: 14px; }
+    .t-btn { padding: 6px 10px; border-radius: 8px; border: none; background: var(--sec); color: var(--hint); font-size: 13px; font-weight: 600; cursor: pointer; }
+    .t-btn.play { background: var(--btn); color: #fff; }
+    .t-btn.win { background: var(--acc-win); color: #18181b; }
+    .t-btn.spec { background: var(--acc-spec-tint); color: var(--acc-spec-txt); }
+    .score-inp { width: 66px !important; height: 34px !important; padding: 4px 8px !important; margin-bottom: 0 !important; text-align: center; font-weight: 700; font-size: 15px !important; border-radius: 9px !important; }
+    .place-tag { width: 24px; height: 24px; border-radius: 50%; background: var(--sec); color: var(--hint); display: inline-flex; align-items: center; justify-content: center; font-weight: 700; font-size: 12px; flex-shrink: 0; font-variant-numeric: tabular-nums; }
+    .place-tag.p1 { background: var(--acc-win); color: #18181b; }
+    .place-tag.p2 { background: rgba(148, 163, 184, 0.28); color: var(--txt); }
+    .place-tag.p3 { background: rgba(217, 119, 6, 0.22); color: var(--txt); }
     .chips-flex { display: flex; flex-wrap: wrap; gap: 6px; }
     .chip { display: inline-flex; align-items: center; gap: 5px; padding: 6px 11px; border-radius: var(--rad-btn); border: 1.5px solid var(--brd); background: var(--bg); color: var(--txt); font-size: 13px; font-weight: 500; margin: 0; cursor: pointer; transition: all 0.14s ease; }
     .chip.sel { background: var(--btn-local-bg); color: var(--btn-local-txt); border-color: var(--btn); font-weight: 700; }
@@ -269,14 +280,14 @@
     .mode-pill { flex: 1; display: flex; align-items: center; justify-content: center; padding: 7px 6px; border-radius: 10px; border: 1.5px solid var(--brd); background: var(--bg); color: var(--txt); font-size: 12px; font-weight: 500; white-space: nowrap; cursor: pointer; transition: all 0.14s ease; }
     .mode-pill.active { background: rgba(59, 130, 246, 0.14); color: var(--btn); border-color: var(--btn); font-weight: 700; }
     .tm-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
-    .tm-tile { min-width: 0; background: var(--bg); border-radius: 12px; padding: 10px; border: 1.5px solid var(--brd); display: flex; flex-direction: column; justify-content: space-between; transition: all 0.15s; }
-    .tm-tile.empty { opacity: 0.58; }
-    .tm-tile.active-team { border-color: #64748b; background: rgba(100, 116, 139, 0.11); }
+    .tm-tile { min-width: 0; background: var(--bg); border-radius: var(--rad-btn); padding: 10px 11px; border: none; display: flex; flex-direction: column; justify-content: space-between; transition: background 0.15s ease; }
+    .tm-tile.empty { opacity: 0.65; }
+    .tm-tile.active-team { background: var(--bg); }
     .tm-tile.span-2 { grid-column: span 2; }
-    .tm-tile.win { border-color: #eab308; background: rgba(234, 179, 8, 0.12); }
-    .tm-tile-head { display: flex; align-items: center; justify-content: space-between; gap: 4px; margin-bottom: 4px; }
+    .tm-tile.win { background: var(--acc-win-tint); }
+    .tm-tile-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 4px; }
     .tm-tile-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; display: inline-block; }
-    .tm-tile-members { font-size: 11.5px; color: var(--hint); line-height: 1.3; margin-bottom: 8px; min-height: 15px; }
+    .tm-tile-members { font-size: 12px; color: var(--hint); line-height: 1.3; margin-bottom: 8px; min-height: 15px; }
     .col-score { min-width: 48px; text-align: center; font-variant-numeric: tabular-nums; }
     .col-pct { min-width: 48px; text-align: center; font-variant-numeric: tabular-nums; }
     .tm-tile-ctrl { display: flex; align-items: center; gap: 5px; }
@@ -374,9 +385,8 @@
     .tour-wrap.open { display: flex; }
     .tour-card { background: var(--bg); width: 100%; max-width: 420px; border-radius: 16px; padding: 14px 16px; border: 1.5px solid var(--btn); box-shadow: 0 10px 30px rgba(0,0,0,0.35); }
     .nav-item.tour-hl { position: relative; z-index: 260; background: var(--bg); border-radius: 10px; box-shadow: 0 0 0 2px var(--btn); color: var(--btn); font-weight: 800; }
-    .char-pill { display: inline-flex; align-items: center; gap: 4px; margin-top: 4px; padding: 3px 8px; border-radius: 8px; font-size: 11.5px; font-weight: 600; border: 1px dashed var(--brd); background: var(--sec); color: var(--hint); cursor: pointer; max-width: 100%; }
-    .char-pill.set { border-style: solid; border-color: rgba(168, 85, 247, 0.45); background: rgba(168, 85, 247, 0.12); color: #9333ea; }
-    @media (prefers-color-scheme: dark) { .char-pill.set { color: #d8b4fe; } }
+    .char-pill { display: inline-flex; align-items: center; gap: 3px; margin-top: 3px; padding: 0; border: none; background: transparent; color: var(--hint); font-size: 12px; font-weight: 500; cursor: pointer; max-width: 100%; }
+    .char-pill.set { color: var(--acc-spec-txt); font-weight: 600; }
     .p-row:not(.play) .char-pill { display: none; }
     .char-opt { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 11px 12px; border-radius: 11px; background: var(--sec); margin-bottom: 6px; cursor: pointer; border: 1.5px solid transparent; font-size: 14px; }
     .char-opt.sel { border-color: var(--btn); background: rgba(59, 130, 246, 0.12); font-weight: 700; }
@@ -6041,11 +6051,34 @@
 
   var cpTarget = { boxId: 'p-check', pid: 0 };
 
+  var SVG_CHK = '<svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>';
+  var SVG_TROPHY = '<svg viewBox="0 0 24 24"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>';
+  var SVG_BOLT = '<svg viewBox="0 0 24 24"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>';
+
+  function makePlayerLeftNode(p, boxId, st, g) {
+    var wrap = document.createElement('div');
+    wrap.style.cssText = 'display:flex;align-items:center;gap:10px;min-width:0;padding-right:8px;flex:1;';
+    var chk = document.createElement('span');
+    chk.className = 'p-chk';
+    chk.innerHTML = SVG_CHK;
+    var textCol = document.createElement('div');
+    textCol.style.cssText = 'min-width:0;display:flex;flex-direction:column;align-items:flex-start;';
+    var span = document.createElement('span');
+    span.className = 'p-name';
+    span.style.cssText = 'white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;';
+    span.textContent = (p.avatar || '🎲') + ' ' + p.name;
+    textCol.appendChild(span);
+    if (g && g.has_characters) textCol.appendChild(makeCharPill(boxId, p.id, (st.chars && st.chars[p.id]) || ''));
+    wrap.appendChild(chk);
+    wrap.appendChild(textCol);
+    return wrap;
+  }
+
   function makeCharPill(boxId, pid, curChar) {
     var btn = document.createElement('button');
     btn.type = 'button';
     btn.className = 'char-pill' + (curChar ? ' set' : '');
-    btn.textContent = curChar ? ('🎭 ' + curChar) : '🎭 Выбрать персонажа';
+    btn.textContent = curChar ? (curChar + ' ›') : 'Выбрать персонажа ›';
     btn.onclick = function(e) { e.stopPropagation(); openCharPicker(boxId, pid); };
     return btn;
   }
@@ -6354,12 +6387,6 @@
         ? 'flex:1;padding:10px 6px;font-size:13px;font-weight:700;border-radius:10px;border:1.5px solid #ef4444;background:rgba(239,68,68,0.15);color:#ef4444;cursor:pointer;'
         : 'flex:1;padding:10px 6px;font-size:13px;font-weight:600;border-radius:10px;border:1.5px solid var(--brd);background:var(--bg);color:var(--hint);cursor:pointer;';
     }
-    var box = document.getElementById(boxId);
-    if (box) {
-      box.querySelectorAll('.p-row').forEach(function(r) {
-        r.classList.toggle('win-row', r.classList.contains('play') && st.coopWin);
-      });
-    }
     recalcPlacesPreview(boxId);
   }
 
@@ -6469,13 +6496,7 @@
     var g = getCheckGame(boxId);
     if (!g || g.win_type !== 'points') return;
 
-    if (st.mode === 'coop') {
-      box.querySelectorAll('.p-row').forEach(function(r) {
-        var tag = r.querySelector('.place-tag');
-        if (tag) tag.textContent = r.classList.contains('play') ? (st.coopWin ? '🏆' : '💀') : '';
-      });
-      return;
-    }
+    if (st.mode === 'coop') return;
 
     if (st.mode === 'teams') {
       var activeTeams = new Set();
@@ -6506,7 +6527,12 @@
       }
       for (var k = 1; k <= st.teamCount; k++) {
         var badge = document.getElementById(boxId + '-tmedal-' + k);
-        if (badge) badge.textContent = activeTeams.has(k) ? placeMedal(tPlaceMap[k] || 1) : '';
+        if (badge) {
+          var tp = tPlaceMap[k] || 1;
+          badge.style.display = activeTeams.has(k) ? 'inline-flex' : 'none';
+          badge.textContent = String(tp);
+          badge.className = 'place-tag' + (tp <= 3 ? (' p' + tp) : '');
+        }
         var card = document.getElementById(boxId + '-tbox-' + k);
         setTeamTileState(card, activeTeams.has(k), activeTeams.has(k) && tPlaceMap[k] === 1);
       }
@@ -6540,7 +6566,10 @@
     }
     active.forEach(function(x) {
       var tag = x.row.querySelector('.place-tag');
-      if (tag) tag.textContent = placeMedal(x.place);
+      if (tag) {
+        tag.textContent = String(x.place);
+        tag.className = 'place-tag' + (x.place <= 3 ? (' p' + x.place) : '');
+      }
       x.row.classList.toggle('win-row', Boolean(x.isWinner));
     });
   }
@@ -6887,29 +6916,34 @@
           ctrlRow.className = 'tm-tile-ctrl';
           if (isPoints) {
             var tInp = document.createElement('input');
-            tInp.type = 'text'; tInp.id = boxId + '-tscore-' + t; tInp.className = 'score-inp'; tInp.placeholder = 'Очки';
-            tInp.value = st.teamScores[t] || '';            tInp.oninput = function() { this.value = this.value.replace(/[^0-9-]/g, '').replace(/(?!^)-/g, ''); st.teamScores[t] = this.value; recalcPlacesPreview(boxId); checkScoreEasterEgg(this.value, tile, false); };
+            tInp.type = 'text'; tInp.inputMode = 'numeric'; tInp.id = boxId + '-tscore-' + t; tInp.className = 'score-inp'; tInp.placeholder = '0';
+            tInp.value = st.teamScores[t] || '';
+            tInp.oninput = function() { this.value = this.value.replace(/[^0-9-]/g, '').replace(/(?!^)-/g, ''); st.teamScores[t] = this.value; recalcPlacesPreview(boxId); checkScoreEasterEgg(this.value, tile, false); };
             ctrlRow.appendChild(tInp);
             if (hasSpec) {
               var spBtnP = document.createElement('button');
               spBtnP.type = 'button'; spBtnP.id = boxId + '-tspecbtn-' + t;
-              spBtnP.className = 't-btn bs' + (isTSpec ? ' spec' : '');
-              spBtnP.textContent = '⚡';
+              spBtnP.className = 'icon-act-btn bs' + (isTSpec ? ' spec' : '');
+              spBtnP.innerHTML = SVG_BOLT;
+              spBtnP.title = g.special_cond;
               spBtnP.onclick = function() { toggleTeamSpecCard(boxId, t); };
               ctrlRow.appendChild(spBtnP);
             }
           } else {
             var wBtn = document.createElement('button');
             wBtn.type = 'button'; wBtn.id = boxId + '-twinbtn-' + t;
-            wBtn.className = 't-btn bw' + (isTWin ? ' win' : '');
-            wBtn.textContent = 'Победа';
+            wBtn.className = 'icon-act-btn bw' + (isTWin ? ' win' : '');
+            wBtn.style.flex = '1';
+            wBtn.innerHTML = SVG_TROPHY;
+            wBtn.title = 'Победа команды';
             wBtn.onclick = function() { toggleTeamWinCard(boxId, t); };
             ctrlRow.appendChild(wBtn);
             if (hasSpec) {
               var spBtnW = document.createElement('button');
               spBtnW.type = 'button'; spBtnW.id = boxId + '-tspecbtn-' + t;
-              spBtnW.className = 't-btn bs' + (isTSpec ? ' spec' : '');
-              spBtnW.textContent = '⚡';
+              spBtnW.className = 'icon-act-btn bs' + (isTSpec ? ' spec' : '');
+              spBtnW.innerHTML = SVG_BOLT;
+              spBtnW.title = g.special_cond;
               spBtnW.onclick = function() { toggleTeamSpecCard(boxId, t); };
               ctrlRow.appendChild(spBtnW);
             }
@@ -6924,7 +6958,7 @@
       if (hasSpec) {
         var tSpecInfo = document.createElement('div');
         tSpecInfo.className = 'hint';
-        tSpecInfo.style.cssText = 'margin-top:8px;color:#a855f7;font-weight:600;';
+        tSpecInfo.style.cssText = 'margin-top:8px;color:var(--acc-spec-txt);font-weight:600;';
         tSpecInfo.innerHTML = '&#9889; Спец-условие: ' + esc(g.special_cond);
         targetTeamsHost.appendChild(tSpecInfo);
       }
@@ -6933,22 +6967,9 @@
         var curT = st.teamMembers[p.id] || 0;
         var row = document.createElement('div');
         row.className = 'p-row pick' + (curT ? ' play' : '');
-        if (curT) {
-          var tMeta = getGameTeamMeta(g, curT);
-          row.style.borderColor = tMeta.color;
-          row.style.background = tMeta.color + '18';
-        }
         row.onclick = function() { togglePlayerInTeams(boxId, p.id); };
 
-        var leftWrap = document.createElement('div');
-        leftWrap.style.cssText = 'min-width:0;padding-right:6px;display:flex;flex-direction:column;align-items:flex-start;';
-        var span = document.createElement('span');
-        span.className = 'p-name';
-        if (curT) span.style.color = getGameTeamMeta(g, curT).color;
-        span.textContent = (p.avatar || '🎲') + ' ' + p.name;
-        leftWrap.appendChild(span);
-        if (g && g.has_characters) leftWrap.appendChild(makeCharPill(boxId, p.id, (st.chars && st.chars[p.id]) || ''));
-
+        var leftWrap = makePlayerLeftNode(p, boxId, st, g);
         var dots = document.createElement('div');
         dots.style.cssText = 'display:flex;align-items:center;gap:6px;flex-shrink:0;';
         dots.onclick = function(e) { e.stopPropagation(); };
@@ -7038,25 +7059,19 @@
       var prev = presetParts ? presetParts.find(function(x) { return x.player_id === p.id; }) : null;
       var row = document.createElement('div');
       row.className = 'p-row pick' + (prev ? ' play' : ''); row.dataset.id = p.id;
-      var leftWrap2 = document.createElement('div');
-      leftWrap2.style.cssText = 'min-width:0;padding-right:6px;display:flex;flex-direction:column;align-items:flex-start;';
-      var span = document.createElement('span'); span.className = 'p-name'; span.textContent = (p.avatar || '🎲') + ' ' + p.name;
-      leftWrap2.appendChild(span);
-      if (g && g.has_characters) leftWrap2.appendChild(makeCharPill(boxId, p.id, (st.chars && st.chars[p.id]) || ''));
+      var leftWrap2 = makePlayerLeftNode(p, boxId, st, g);
 
-      var btns = document.createElement('div'); btns.style.cssText = 'display:flex;align-items:center;gap:5px;'; btns.onclick = function(e) { e.stopPropagation(); };
+      var btns = document.createElement('div'); btns.style.cssText = 'display:flex;align-items:center;gap:6px;flex-shrink:0;'; btns.onclick = function(e) { e.stopPropagation(); };
       var bSpec = null;
       if (hasSpec) {
-        bSpec = document.createElement('button'); bSpec.type = 'button'; bSpec.className = 't-btn bs' + (prev && prev.is_special ? ' spec' : '');
-        bSpec.textContent = '⚡'; bSpec.title = g.special_cond;
+        bSpec = document.createElement('button'); bSpec.type = 'button'; bSpec.className = 'icon-act-btn bs' + (prev && prev.is_special ? ' spec' : '');
+        bSpec.innerHTML = SVG_BOLT; bSpec.title = g.special_cond;
       }
 
       if (st.mode === 'coop') {
-        if (prev && st.coopWin) row.classList.add('win-row');
         row.onclick = function() {
           hapticTick();
           row.classList.toggle('play');
-          row.classList.toggle('win-row', row.classList.contains('play') && st.coopWin);
           updateCheckToggleBtn(boxId);
         };
       } else if (isPoints) {
@@ -7079,7 +7094,8 @@
         btns.appendChild(inp); if (bSpec) btns.appendChild(bSpec); btns.appendChild(pTag);
       } else {
         if (prev && prev.is_winner) row.classList.add('win-row');
-        var b2 = document.createElement('button'); b2.type = 'button'; b2.className = 't-btn bw' + (prev && prev.is_winner ? ' win' : ''); b2.textContent = 'Победа';
+        var b2 = document.createElement('button'); b2.type = 'button'; b2.className = 'icon-act-btn bw' + (prev && prev.is_winner ? ' win' : '');
+        b2.innerHTML = SVG_TROPHY; b2.title = 'Победа';
         row.onclick = function() {
           hapticTick();
           row.classList.toggle('play');
@@ -7104,6 +7120,7 @@
         };
         if (bSpec) {
           bSpec.onclick = function() {
+            hapticTick();
             bSpec.classList.toggle('spec');
             if (bSpec.classList.contains('spec')) {
               row.classList.add('play');
@@ -7119,7 +7136,7 @@
     if (hasSpec && st.mode !== 'coop') {
       var info = document.createElement('div');
       info.className = 'hint';
-      info.style.cssText = 'margin-top:8px;color:#a855f7;font-weight:600;';
+      info.style.cssText = 'margin-top:8px;color:var(--acc-spec-txt);font-weight:600;';
       info.innerHTML = '&#9889; Спец-условие: ' + esc(g.special_cond);
       box.appendChild(info);
     }

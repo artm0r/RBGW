@@ -37,9 +37,9 @@
       --acc-win: #eab308;
       --acc-win-txt: #ca8a04;
       --acc-win-tint: rgba(234, 179, 8, 0.13);
-      --acc-spec: #a855f7;
-      --acc-spec-txt: #9333ea;
-      --acc-spec-tint: rgba(168, 85, 247, 0.13);
+      --acc-spec: #d946ef;
+      --acc-spec-txt: #f0abfc;
+      --acc-spec-tint: rgba(217, 70, 239, 0.16);
       --acc-ok: #22c55e;
       --acc-ok-tint: rgba(34, 197, 94, 0.13);
       --acc-err: #ef4444;
@@ -154,18 +154,18 @@
     .icon-act-btn { width: 34px; height: 34px; border-radius: 10px; border: none; background: var(--sec); color: var(--hint); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0; transition: all 0.15s ease; }
     .icon-act-btn:active { transform: scale(0.93); }
     .icon-act-btn svg { width: 17px; height: 17px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-    .icon-act-btn.win { background: var(--acc-win); color: #18181b; }
+    .icon-act-btn.win { background: var(--acc-win-tint); color: var(--acc-win-txt); }
     .icon-act-btn.spec { background: var(--acc-spec-tint); color: var(--acc-spec-txt); }
     .badge { background: var(--bg); padding: 4px 8px; border-radius: 8px; font-weight: 600; font-size: 13px; }
     .t-btn { padding: 6px 10px; border-radius: 8px; border: none; background: var(--sec); color: var(--hint); font-size: 13px; font-weight: 600; cursor: pointer; }
     .t-btn.play { background: var(--btn); color: #fff; }
-    .t-btn.win { background: var(--acc-win); color: #18181b; }
+    .t-btn.win { background: var(--acc-win-tint); color: var(--acc-win-txt); }
     .t-btn.spec { background: var(--acc-spec-tint); color: var(--acc-spec-txt); }
     .score-inp { width: 66px !important; height: 34px !important; padding: 4px 8px !important; margin-bottom: 0 !important; text-align: center; font-weight: 700; font-size: 15px !important; border-radius: 9px !important; }
-    .place-tag { width: 24px; height: 24px; border-radius: 50%; background: var(--sec); color: var(--hint); display: inline-flex; align-items: center; justify-content: center; font-weight: 700; font-size: 12px; flex-shrink: 0; font-variant-numeric: tabular-nums; }
+    .place-tag { width: 24px; height: 24px; border-radius: 7px; background: var(--sec); color: var(--txt); display: inline-flex; align-items: center; justify-content: center; font-weight: 700; font-size: 12.5px; flex-shrink: 0; font-variant-numeric: tabular-nums; }
     .place-tag.p1 { background: var(--acc-win); color: #18181b; }
-    .place-tag.p2 { background: rgba(148, 163, 184, 0.28); color: var(--txt); }
-    .place-tag.p3 { background: rgba(217, 119, 6, 0.22); color: var(--txt); }
+    .place-tag.p2 { background: rgba(148, 163, 184, 0.34); color: var(--txt); }
+    .place-tag.p3 { background: rgba(217, 119, 6, 0.26); color: var(--txt); }
     .chips-flex { display: flex; flex-wrap: wrap; gap: 6px; }
     .chip { display: inline-flex; align-items: center; gap: 5px; padding: 6px 11px; border-radius: var(--rad-btn); border: 1.5px solid var(--brd); background: var(--bg); color: var(--txt); font-size: 13px; font-weight: 500; margin: 0; cursor: pointer; transition: all 0.14s ease; }
     .chip.sel { background: var(--btn-local-bg); color: var(--btn-local-txt); border-color: var(--btn); font-weight: 700; }
@@ -5941,7 +5941,7 @@
     { label: 'К1', name: 'Команда 1', color: '#0ea5e9', tint: 'rgba(14, 165, 233, 0.16)' },
     { label: 'К2', name: 'Команда 2', color: '#f43f5e', tint: 'rgba(244, 63, 94, 0.16)' },
     { label: 'К3', name: 'Команда 3', color: '#10b981', tint: 'rgba(16, 185, 129, 0.16)' },
-    { label: 'К4', name: 'Команда 4', color: '#f59e0b', tint: 'rgba(245, 158, 11, 0.16)' }
+    { label: 'К4', name: 'Команда 4', color: '#8b5cf6', tint: 'rgba(139, 92, 246, 0.16)' }
   ];
 
   var checkState = {
@@ -6053,7 +6053,7 @@
   var SVG_CHK = '<svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>';
   var SVG_TROPHY = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>';
   var SVG_BOLT = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>';
-  var SVG_SKULL = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="12" r="1"/><circle cx="15" cy="12" r="1"/><path d="M8 20v2h8v-2"/><path d="m12.5 17-.5-1-.5 1h1z"/><path d="M16 20a2 2 0 0 0 1.56-3.25 8 8 0 1 0-11.12 0A2 2 0 0 0 8 20"/></svg>';
+  var SVG_SHIELD_X = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m14.5 9.5-5 5"/><path d="m9.5 9.5 5 5"/></svg>';
 
   function makePlayerLeftNode(p, boxId, st, g, hideChk) {
     var wrap = document.createElement('div');
@@ -6869,14 +6869,33 @@
       var sumHead = document.createElement('div');
       sumHead.className = 'tm-sum-head';
       sumHead.innerHTML = '<span class="hint">Команды и итоги</span>';
-      if (!fixedTeamCnt && st.teamCount < 4) {
-        var addTBtn = document.createElement('button');
-        addTBtn.type = 'button';
-        addTBtn.className = 'small';
-        addTBtn.style.cssText = 'padding:3px 8px;font-size:12px;';
-        addTBtn.textContent = '+ Команда';
-        addTBtn.onclick = function() { addMatchTeamSlot(boxId); };
-        sumHead.appendChild(addTBtn);
+      if (!fixedTeamCnt) {
+        var cntCtrl = document.createElement('div');
+        cntCtrl.style.cssText = 'display:inline-flex;align-items:center;gap:4px;';
+        var decTBtn = document.createElement('button');
+        decTBtn.type = 'button';
+        decTBtn.className = 'small';
+        decTBtn.style.cssText = 'width:26px;height:26px;padding:0;font-size:14px;font-weight:700;';
+        decTBtn.innerHTML = '&minus;';
+        decTBtn.disabled = st.teamCount <= 2;
+        decTBtn.onclick = function() { removeMatchTeamSlot(boxId); };
+
+        var cntLbl = document.createElement('span');
+        cntLbl.style.cssText = 'min-width:18px;text-align:center;font-size:13px;font-weight:700;';
+        cntLbl.textContent = String(st.teamCount);
+
+        var incTBtn = document.createElement('button');
+        incTBtn.type = 'button';
+        incTBtn.className = 'small';
+        incTBtn.style.cssText = 'width:26px;height:26px;padding:0;font-size:14px;font-weight:700;';
+        incTBtn.textContent = '+';
+        incTBtn.disabled = st.teamCount >= 4;
+        incTBtn.onclick = function() { addMatchTeamSlot(boxId); };
+
+        cntCtrl.appendChild(decTBtn);
+        cntCtrl.appendChild(cntLbl);
+        cntCtrl.appendChild(incTBtn);
+        sumHead.appendChild(cntCtrl);
       }
 
       var targetTeamsHost = teamsCard || box;
@@ -6907,26 +6926,12 @@
           '</div>';
           tHead.innerHTML = leftTitle;
 
-          var rightHeadGroup = document.createElement('div');
-          rightHeadGroup.style.cssText = 'display:flex;align-items:center;gap:4px;flex-shrink:0;';
           if (isPoints) {
             var mBadge = document.createElement('span');
             mBadge.id = boxId + '-tmedal-' + t;
             mBadge.className = 'place-tag';
-            mBadge.style.minWidth = '20px';
-            rightHeadGroup.appendChild(mBadge);
+            tHead.appendChild(mBadge);
           }
-          if (!fixedTeamCnt && t === st.teamCount && st.teamCount > 2) {
-            var delTBtn = document.createElement('button');
-            delTBtn.type = 'button';
-            delTBtn.className = 'small';
-            delTBtn.style.cssText = 'padding:1px 6px;font-size:11px;color:#ef4444;border:none;background:transparent;';
-            delTBtn.textContent = '✕';
-            delTBtn.title = 'Удалить команду';
-            delTBtn.onclick = function() { removeMatchTeamSlot(boxId); };
-            rightHeadGroup.appendChild(delTBtn);
-          }
-          tHead.appendChild(rightHeadGroup);
           tile.appendChild(tHead);
 
           var mLine = document.createElement('div');
@@ -7045,7 +7050,7 @@
       var btnLose = document.createElement('button');
       btnLose.type = 'button';
       btnLose.id = boxId + '-coop-lose';
-      btnLose.innerHTML = SVG_SKULL.replace('<svg ', '<svg width="16" height="16" ') + '<span>Поражение</span>';
+      btnLose.innerHTML = SVG_SHIELD_X.replace('<svg ', '<svg width="16" height="16" ') + '<span>Поражение</span>';
       btnLose.onclick = function() { setCoopOutcome(boxId, false); };
 
       if (!hideWinBtn) coopRow.appendChild(btnWin);

@@ -162,12 +162,12 @@
     .chip.sel { background: var(--btn-local-bg); color: var(--btn-local-txt); border-color: var(--btn); font-weight: 700; }
     .chip.exp-chip { font-size: 12.5px; padding: 5px 10px; border-radius: var(--rad-ctrl); }
     .chip.exp-chip.sel { background: var(--acc-spec-tint); color: var(--acc-spec-txt); border-color: var(--acc-spec); }
-    .seg-bar { position: relative; display: flex; gap: 3px; background: var(--sec); padding: 3px; border-radius: 11px; margin-bottom: 10px; }
-    .seg-pill { position: absolute; top: 3px; left: 0; height: calc(100% - 6px); border-radius: 8.5px; background: var(--bg); box-shadow: 0 1px 4px rgba(0,0,0,0.1); transition: transform 0.3s cubic-bezier(0.22, 1.15, 0.36, 1), width 0.25s ease; pointer-events: none; z-index: 1; }
+    .seg-bar { position: relative; display: flex; gap: 3px; background: var(--sec); padding: 3px; border-radius: 11px; margin-bottom: 10px; touch-action: none; }
+    .seg-pill { position: absolute; top: 3px; left: 0; height: calc(100% - 6px); border-radius: 8.5px; background: var(--bg); box-shadow: 0 1px 4px rgba(0,0,0,0.1); transition: transform 0.3s cubic-bezier(0.22, 1.15, 0.36, 1), width 0.25s ease, box-shadow 0.16s ease; pointer-events: none; z-index: 1; }
     .card .seg-bar .seg-pill { background: var(--sec); box-shadow: none; }
-    .seg-bar.dragging .seg-pill { transition: width 0.14s ease; }
+    .seg-bar.dragging .seg-pill { transition: width 0.14s ease, box-shadow 0.14s ease; box-shadow: 0 3px 10px rgba(37, 99, 235, 0.2), inset 0 0 0 1px rgba(37, 99, 235, 0.28); }
     .seg-tab { position: relative; z-index: 2; flex: 1; padding: 7px 6px; border-radius: 8.5px; border: none; background: transparent; color: var(--hint); font-size: 13px; font-weight: 500; cursor: pointer; transition: color 0.16s ease; white-space: nowrap; }
-    .seg-tab.active { color: var(--txt); font-weight: 600; }
+    .seg-bar:not(.dragging) .seg-tab.active, .seg-bar.dragging .seg-tab.hover-drag { color: var(--txt); font-weight: 600; }
     .seg-bar:not(.has-pill) .seg-tab.active { background: var(--bg); box-shadow: 0 1px 3px rgba(0,0,0,0.08); }
     .card .seg-bar:not(.has-pill) .seg-tab.active { background: var(--sec); box-shadow: none; }
     .tool-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
@@ -188,12 +188,12 @@
     .nav:not(.dragging) .nav-item.active { color: var(--btn); font-weight: 600; }
     .nav.dragging .nav-item.hover-drag { color: var(--btn); font-weight: 600; }
     .nav:not(.dragging) .nav-item.active svg, .nav.dragging .nav-item.hover-drag svg { transform: scale(1.08); }
-    .tab { display: none; } .tab.active { display: block; animation: tabFadeIn 0.2s cubic-bezier(0.2, 0.9, 0.3, 1); }
-    .tab.active.slide-r, .sub-pane-anim.slide-r { animation: tabSlideRight 0.22s cubic-bezier(0.2, 0.9, 0.3, 1); }
-    .tab.active.slide-l, .sub-pane-anim.slide-l { animation: tabSlideLeft 0.22s cubic-bezier(0.2, 0.9, 0.3, 1); }
-    @keyframes tabFadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
-    @keyframes tabSlideRight { from { opacity: 0; transform: translateX(16px); } to { opacity: 1; transform: translateX(0); } }
-    @keyframes tabSlideLeft { from { opacity: 0; transform: translateX(-16px); } to { opacity: 1; transform: translateX(0); } }
+    .tab { display: none; } .tab.active { display: block; animation: tabFadeIn 0.24s cubic-bezier(0.2, 0.9, 0.3, 1); }
+    .tab.active.slide-r, .sub-pane-anim.slide-r { animation: tabSlideRight 0.28s cubic-bezier(0.2, 0.92, 0.3, 1); }
+    .tab.active.slide-l, .sub-pane-anim.slide-l { animation: tabSlideLeft 0.28s cubic-bezier(0.2, 0.92, 0.3, 1); }
+    @keyframes tabFadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+    @keyframes tabSlideRight { from { opacity: 0; transform: translateX(34px) scale(0.985); } to { opacity: 1; transform: translateX(0) scale(1); } }
+    @keyframes tabSlideLeft { from { opacity: 0; transform: translateX(-34px) scale(0.985); } to { opacity: 1; transform: translateX(0) scale(1); } }
     .skel-row { height: 42px; border-radius: 10px; background: linear-gradient(90deg, var(--bg) 25%, rgba(128,128,128,0.12) 50%, var(--bg) 75%); background-size: 200% 100%; animation: skelShimmer 1.3s infinite linear; margin-bottom: 6px; }
     .skel-row:last-child { margin-bottom: 0; }
     @keyframes skelShimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
@@ -3111,7 +3111,6 @@
   function updateClubHeaderBtn() {}
 
   function setClubSubtab(sub) {
-    clubSubtab = sub;
     var bPl = document.getElementById('btn-club-players');
     var bGm = document.getElementById('btn-club-games');
     var bMg = document.getElementById('btn-club-manage');
@@ -10514,10 +10513,92 @@
     document.querySelectorAll('.seg-bar').forEach(function(bar) {
       if (bar.dataset.pillBound) return;
       bar.dataset.pillBound = '1';
+      var tabs = [].slice.call(bar.querySelectorAll('.seg-tab'));
       var obs = new MutationObserver(function() { syncSegBarPill(bar); });
-      bar.querySelectorAll('.seg-tab').forEach(function(t) {
+      tabs.forEach(function(t) {
         obs.observe(t, { attributes: true, attributeFilter: ['class'] });
       });
+
+      var pDown = false, dragging = false, holdTimer = null, downX = 0, downY = 0, lastIdx = -1;
+      var getVisibleTabs = function() {
+        return tabs.filter(function(t) { return t.offsetParent !== null && !t.disabled; });
+      };
+      var getIdxByX = function(cx, visTabs) {
+        var rect = bar.getBoundingClientRect();
+        var rel = Math.max(0, Math.min(rect.width - 1, cx - rect.left));
+        return Math.min(visTabs.length - 1, Math.max(0, Math.floor((rel / rect.width) * visTabs.length)));
+      };
+      var startBarDrag = function(cx) {
+        var vis = getVisibleTabs();
+        if (!pDown || dragging || vis.length < 2) return;
+        dragging = true;
+        lastIdx = getIdxByX(cx, vis);
+        bar.classList.add('dragging');
+        hapticTick();
+        var tItem = vis[lastIdx];
+        vis.forEach(function(t, i) { t.classList.toggle('hover-drag', i === lastIdx); });
+        var rect = bar.getBoundingClientRect();
+        syncSegBarPill(bar, cx - rect.left - tItem.offsetWidth / 2);
+      };
+      var clearBarDrag = function() {
+        pDown = false;
+        dragging = false;
+        if (holdTimer) { clearTimeout(holdTimer); holdTimer = null; }
+        bar.classList.remove('dragging');
+        tabs.forEach(function(t) { t.classList.remove('hover-drag'); });
+      };
+
+      bar.addEventListener('pointerdown', function(e) {
+        pDown = true;
+        dragging = false;
+        downX = e.clientX;
+        downY = e.clientY;
+        if (bar.setPointerCapture) { try { bar.setPointerCapture(e.pointerId); } catch (err) {} }
+        if (holdTimer) clearTimeout(holdTimer);
+        holdTimer = setTimeout(function() { startBarDrag(downX); }, 150);
+      });
+
+      bar.addEventListener('pointermove', function(e) {
+        if (!pDown) return;
+        if (!dragging) {
+          if (Math.abs(e.clientX - downX) > 12 || Math.abs(e.clientY - downY) > 12) {
+            if (holdTimer) { clearTimeout(holdTimer); holdTimer = null; }
+            pDown = false;
+          }
+          return;
+        }
+        var vis = getVisibleTabs();
+        if (!vis.length) return;
+        var idx = getIdxByX(e.clientX, vis);
+        var tItem = vis[idx];
+        if (idx !== lastIdx) {
+          lastIdx = idx;
+          hapticTick();
+          vis.forEach(function(t, i) { t.classList.toggle('hover-drag', i === idx); });
+        }
+        var rect = bar.getBoundingClientRect();
+        syncSegBarPill(bar, e.clientX - rect.left - tItem.offsetWidth / 2);
+      });
+
+      bar.addEventListener('pointerup', function(e) {
+        if (!pDown) return;
+        var wasDrag = dragging;
+        clearBarDrag();
+        var vis = getVisibleTabs();
+        if (!vis.length) return;
+        var idx = getIdxByX(wasDrag ? e.clientX : downX, vis);
+        var targetTab = vis[idx];
+        if (targetTab) {
+          if (wasDrag) targetTab.click();
+          syncSegBarPill(bar);
+        }
+      });
+
+      bar.addEventListener('pointercancel', function() {
+        clearBarDrag();
+        syncSegBarPill(bar);
+      });
+
       syncSegBarPill(bar);
     });
   })();

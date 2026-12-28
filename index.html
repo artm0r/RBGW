@@ -37,9 +37,9 @@
       --acc-win: #eab308;
       --acc-win-txt: #ca8a04;
       --acc-win-tint: rgba(234, 179, 8, 0.13);
-      --acc-spec: #d946ef;
-      --acc-spec-txt: #f0abfc;
-      --acc-spec-tint: rgba(217, 70, 239, 0.16);
+      --acc-spec: #a855f7;
+      --acc-spec-txt: #9333ea;
+      --acc-spec-tint: rgba(168, 85, 247, 0.13);
       --acc-ok: #22c55e;
       --acc-ok-tint: rgba(34, 197, 94, 0.13);
       --acc-err: #ef4444;
@@ -141,31 +141,20 @@
     .pill-action.clear { color: var(--btn); background: rgba(59, 130, 246, 0.12); font-weight: 600; }
     .pill-action:active { transform: scale(0.96); }
     .row { display: flex; align-items: center; justify-content: space-between; padding: 10px 12px; background: var(--sec); border-radius: 12px; margin-bottom: 8px; }
-    .p-row { display: flex; align-items: center; justify-content: space-between; padding: 8px 12px; min-height: 52px; background: var(--bg); border-radius: var(--rad-ctrl); margin-bottom: 6px; border: none; transition: background 0.15s ease; }
+    .p-row { display: flex; align-items: center; justify-content: space-between; padding: 10px 12px; min-height: 48px; background: var(--bg); border-radius: var(--rad-ctrl); margin-bottom: 6px; border: 1.5px solid transparent; transition: all 0.15s ease; }
     .p-row.pick { cursor: pointer; }
-    .p-row.pick:not(.play) .t-btn, .p-row.pick:not(.play) .icon-act-btn, .p-row.pick:not(.play) .score-inp, .p-row.pick:not(.play) .place-tag { display: none; }
-    .p-row.pick.play { background: var(--bg); }
-    .p-row.pick.play .p-name { font-weight: 600; color: var(--txt); }
-    .p-row.pick.play.win-row { background: var(--acc-win-tint); }
+    .p-row.pick:not(.play) .t-btn, .p-row.pick:not(.play) .score-inp, .p-row.pick:not(.play) .place-tag { display: none; }
+    .p-row.pick.play { border-color: #64748b; background: rgba(100, 116, 139, 0.11); }
+    .p-row.pick.play .p-name { font-weight: 700; color: var(--txt); }
+    .p-row.pick.play.win-row { border-color: var(--acc-win); background: var(--acc-win-tint); }
     .p-row.pick.play.win-row .p-name { font-weight: 700; color: var(--txt); }
-    .p-chk { width: 22px; height: 22px; border-radius: 50%; border: 1.5px solid var(--brd); background: transparent; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; color: transparent; transition: all 0.15s ease; }
-    .p-row.play .p-chk { background: var(--btn); border-color: var(--btn); color: #fff; }
-    .p-chk svg { width: 13px; height: 13px; stroke: currentColor; fill: none; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
-    .icon-act-btn { width: 34px; height: 34px; border-radius: 10px; border: none; background: var(--sec); color: var(--hint); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0; transition: all 0.15s ease; }
-    .icon-act-btn:active { transform: scale(0.93); }
-    .icon-act-btn svg { width: 17px; height: 17px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-    .icon-act-btn.win { background: var(--acc-win-tint); color: var(--acc-win-txt); }
-    .icon-act-btn.spec { background: var(--acc-spec-tint); color: var(--acc-spec-txt); }
     .badge { background: var(--bg); padding: 4px 8px; border-radius: 8px; font-weight: 600; font-size: 13px; }
-    .t-btn { padding: 6px 10px; border-radius: 8px; border: none; background: var(--sec); color: var(--hint); font-size: 13px; font-weight: 600; cursor: pointer; }
-    .t-btn.play { background: var(--btn); color: #fff; }
-    .t-btn.win { background: var(--acc-win-tint); color: var(--acc-win-txt); }
-    .t-btn.spec { background: var(--acc-spec-tint); color: var(--acc-spec-txt); }
-    .score-inp { width: 66px !important; height: 34px !important; padding: 4px 8px !important; margin-bottom: 0 !important; text-align: center; font-weight: 700; font-size: 15px !important; border-radius: 9px !important; }
-    .place-tag { width: 24px; height: 24px; border-radius: 7px; background: var(--sec); color: var(--txt); display: inline-flex; align-items: center; justify-content: center; font-weight: 700; font-size: 12.5px; flex-shrink: 0; font-variant-numeric: tabular-nums; }
-    .place-tag.p1 { background: var(--acc-win); color: #18181b; }
-    .place-tag.p2 { background: rgba(148, 163, 184, 0.34); color: var(--txt); }
-    .place-tag.p3 { background: rgba(217, 119, 6, 0.26); color: var(--txt); }
+    .t-btn { padding: 6px 10px; border-radius: 8px; border: 1px solid var(--brd); background: var(--sec); color: var(--hint); font-size: 13px; font-weight: 600; cursor: pointer; transition: all 0.14s ease; }
+    .t-btn.play { background: var(--btn); color: #fff; border-color: var(--btn); }
+    .t-btn.win { background: var(--acc-win); color: #18181b; border-color: var(--acc-win); }
+    .t-btn.spec { background: #3b1d5e; color: #fde047; border-color: #a855f7; box-shadow: 0 2px 6px rgba(168, 85, 247, 0.28); }
+    .score-inp { width: 68px !important; height: 34px !important; padding: 4px 8px !important; margin-bottom: 0 !important; text-align: center; font-weight: 700; font-size: 15px !important; border-radius: 9px !important; }
+    .place-tag { min-width: 24px; text-align: center; font-weight: 700; font-size: 16px; flex-shrink: 0; }
     .chips-flex { display: flex; flex-wrap: wrap; gap: 6px; }
     .chip { display: inline-flex; align-items: center; gap: 5px; padding: 6px 11px; border-radius: var(--rad-btn); border: 1.5px solid var(--brd); background: var(--bg); color: var(--txt); font-size: 13px; font-weight: 500; margin: 0; cursor: pointer; transition: all 0.14s ease; }
     .chip.sel { background: var(--btn-local-bg); color: var(--btn-local-txt); border-color: var(--btn); font-weight: 700; }
@@ -280,13 +269,15 @@
     .mode-pill { flex: 1; display: flex; align-items: center; justify-content: center; padding: 7px 6px; border-radius: 10px; border: 1.5px solid var(--brd); background: var(--bg); color: var(--txt); font-size: 12px; font-weight: 500; white-space: nowrap; cursor: pointer; transition: all 0.14s ease; }
     .mode-pill.active { background: rgba(59, 130, 246, 0.14); color: var(--btn); border-color: var(--btn); font-weight: 700; }
     .tm-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
-    .tm-tile { min-width: 0; background: var(--bg); border-radius: var(--rad-btn); padding: 10px 11px; border: none; display: flex; flex-direction: column; justify-content: space-between; transition: background 0.15s ease; }
-    .tm-tile.empty { opacity: 0.65; }
-    .tm-tile.active-team { background: var(--bg); }
+    .tm-tile { min-width: 0; background: var(--bg); border-radius: var(--rad-btn); padding: 10px 11px; border: 1.5px solid var(--brd); display: flex; flex-direction: column; justify-content: space-between; transition: all 0.15s ease; }
+    .tm-tile.empty { opacity: 0.62; }
+    .tm-tile.active-team { border-color: #64748b; background: rgba(100, 116, 139, 0.08); }
     .tm-tile.span-2 { grid-column: span 2; }
-    .tm-tile.win { background: var(--acc-win-tint); }
+    .tm-tile.win { border-color: var(--acc-win); background: var(--acc-win-tint); }
     .tm-tile-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 4px; }
-    .tm-tile-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; display: inline-block; }
+    .tm-tile-dot { width: 14px; height: 14px; border-radius: 50%; flex-shrink: 0; display: inline-block; box-shadow: 0 0 0 2px rgba(128,128,128,0.18); transition: transform 0.12s ease; }
+    .tm-tile-dot.can-cycle { cursor: pointer; }
+    .tm-tile-dot.can-cycle:active { transform: scale(0.86); }
     .tm-tile-members { font-size: 12px; color: var(--hint); line-height: 1.3; margin-bottom: 8px; min-height: 15px; }
     .col-score { min-width: 48px; text-align: center; font-variant-numeric: tabular-nums; }
     .col-pct { min-width: 48px; text-align: center; font-variant-numeric: tabular-nums; }
@@ -294,9 +285,10 @@
     .tm-tile-ctrl .score-inp { width: 100% !important; flex: 1; min-width: 0; }
     .tm-tile-ctrl .bw { width: 100%; flex: 1; padding: 7px 6px; }
     .tm-sum-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
-    .tm-dot { width: 28px; height: 28px; border-radius: 50%; border: none; display: inline-flex; align-items: center; justify-content: center; color: #fff; cursor: pointer; transition: all 0.15s ease; flex-shrink: 0; padding: 0; }
-    .tm-dot svg { width: 14px; height: 14px; stroke: currentColor; fill: none; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
-    .tm-dot.active { transform: scale(1.06); box-shadow: 0 2px 6px rgba(0,0,0,0.16); }
+    .tm-cnt-btn { width: 26px; height: 26px; padding: 0; border-radius: 8px; border: 1px solid var(--brd); background: var(--bg); color: var(--txt); font-size: 15px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
+    .tm-cnt-btn:disabled { background: var(--sec); color: var(--hint); border-color: transparent; opacity: 0.45; cursor: not-allowed; }
+    .tm-dot { width: 28px; height: 28px; border-radius: 50%; border: none; display: inline-flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 800; color: #fff; cursor: pointer; transition: all 0.14s ease; flex-shrink: 0; padding: 0; }
+    .tm-dot.active { transform: scale(1.06); box-shadow: 0 2px 6px rgba(0,0,0,0.2); }
     .wiz-steps { display: flex; gap: 4px; margin-bottom: 12px; }
     .wiz-dot { flex: 1; height: 4px; border-radius: 3px; background: var(--brd); transition: background 0.2s; }
     .wiz-dot.done { background: var(--btn); }
@@ -5938,16 +5930,58 @@
 
   var MATCH_TEAM_META = [
     null,
-    { label: 'К1', name: 'Команда 1', color: '#0ea5e9', tint: 'rgba(14, 165, 233, 0.16)' },
-    { label: 'К2', name: 'Команда 2', color: '#f43f5e', tint: 'rgba(244, 63, 94, 0.16)' },
-    { label: 'К3', name: 'Команда 3', color: '#10b981', tint: 'rgba(16, 185, 129, 0.16)' },
-    { label: 'К4', name: 'Команда 4', color: '#8b5cf6', tint: 'rgba(139, 92, 246, 0.16)' }
+    { label: 'К1', name: 'Команда 1', color: '#3b82f6', tint: 'rgba(59, 130, 246, 0.22)' },
+    { label: 'К2', name: 'Команда 2', color: '#ef4444', tint: 'rgba(239, 68, 68, 0.22)' },
+    { label: 'К3', name: 'Команда 3', color: '#22c55e', tint: 'rgba(34, 197, 94, 0.22)' },
+    { label: 'К4', name: 'Команда 4', color: '#eab308', tint: 'rgba(234, 179, 8, 0.24)' }
+  ];
+
+  var TEAM_EXTRA_PALETTE = [
+    { color: '#3b82f6', tint: 'rgba(59, 130, 246, 0.22)' },
+    { color: '#ef4444', tint: 'rgba(239, 68, 68, 0.22)' },
+    { color: '#22c55e', tint: 'rgba(34, 197, 94, 0.22)' },
+    { color: '#eab308', tint: 'rgba(234, 179, 8, 0.24)' },
+    { color: '#a855f7', tint: 'rgba(168, 85, 247, 0.22)' },
+    { color: '#f97316', tint: 'rgba(249, 115, 22, 0.22)' },
+    { color: '#06b6d4', tint: 'rgba(6, 182, 212, 0.22)' },
+    { color: '#ec4899', tint: 'rgba(236, 72, 153, 0.22)' }
   ];
 
   var checkState = {
-    'p-check': { mode: 'ffa', teamCount: 2, coopWin: true, teamScores: { 1: '', 2: '', 3: '', 4: '' }, winTeams: {}, specTeams: {}, teamMembers: {}, expansions: [], chars: {}, scenario: '' },
-    'em-players': { mode: 'ffa', teamCount: 2, coopWin: true, teamScores: { 1: '', 2: '', 3: '', 4: '' }, winTeams: {}, specTeams: {}, teamMembers: {}, expansions: [], chars: {}, scenario: '' }
+    'p-check': { mode: 'ffa', teamCount: 2, coopWin: true, teamScores: { 1: '', 2: '', 3: '', 4: '' }, winTeams: {}, specTeams: {}, teamMembers: {}, teamColorIdx: {}, expansions: [], chars: {}, scenario: '' },
+    'em-players': { mode: 'ffa', teamCount: 2, coopWin: true, teamScores: { 1: '', 2: '', 3: '', 4: '' }, winTeams: {}, specTeams: {}, teamMembers: {}, teamColorIdx: {}, expansions: [], chars: {}, scenario: '' }
   };
+
+  function getSlotTeamColor(boxId, tNum) {
+    var st = checkState[boxId];
+    var idx = (st && st.teamColorIdx && st.teamColorIdx.hasOwnProperty(tNum)) ? st.teamColorIdx[tNum] : (tNum - 1);
+    return TEAM_EXTRA_PALETTE[idx % TEAM_EXTRA_PALETTE.length];
+  }
+
+  function cycleMatchTeamColor(boxId, tNum) {
+    var st = checkState[boxId];
+    if (!st) return;
+    if (!st.teamColorIdx) st.teamColorIdx = {};
+    var used = new Set();
+    for (var k = 1; k <= st.teamCount; k++) {
+      if (k !== tNum) {
+        var uIdx = st.teamColorIdx.hasOwnProperty(k) ? st.teamColorIdx[k] : (k - 1);
+        used.add(uIdx % TEAM_EXTRA_PALETTE.length);
+      }
+    }
+    var cur = st.teamColorIdx.hasOwnProperty(tNum) ? st.teamColorIdx[tNum] : (tNum - 1);
+    for (var step = 1; step <= TEAM_EXTRA_PALETTE.length; step++) {
+      var cand = (cur + step) % TEAM_EXTRA_PALETTE.length;
+      if (!used.has(cand)) {
+        st.teamColorIdx[tNum] = cand;
+        break;
+      }
+    }
+    hapticTick();
+    var snap = snapshotCheckBox(boxId);
+    renderCheck(boxId, snap, true);
+  }
+
   var spTargetBoxId = 'p-check';
 
   function openScenPicker(boxId) {
@@ -6050,30 +6084,16 @@
 
   var cpTarget = { boxId: 'p-check', pid: 0 };
 
-  var SVG_CHK = '<svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>';
-  var SVG_TROPHY = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>';
-  var SVG_BOLT = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>';
-  var SVG_SHIELD_X = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m14.5 9.5-5 5"/><path d="m9.5 9.5 5 5"/></svg>';
-
-  function makePlayerLeftNode(p, boxId, st, g, hideChk) {
-    var wrap = document.createElement('div');
-    wrap.style.cssText = 'display:flex;align-items:center;gap:10px;min-width:0;padding-right:8px;flex:1;';
-    if (!hideChk) {
-      var chk = document.createElement('span');
-      chk.className = 'p-chk';
-      chk.innerHTML = SVG_CHK;
-      wrap.appendChild(chk);
-    }
+  function makePlayerLeftNode(p, boxId, st, g) {
     var textCol = document.createElement('div');
-    textCol.style.cssText = 'min-width:0;display:flex;flex-direction:column;align-items:flex-start;';
+    textCol.style.cssText = 'min-width:0;padding-right:8px;flex:1;display:flex;flex-direction:column;align-items:flex-start;';
     var span = document.createElement('span');
     span.className = 'p-name';
     span.style.cssText = 'white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;';
     span.textContent = (p.avatar || '🎲') + ' ' + p.name;
     textCol.appendChild(span);
     if (g && g.has_characters) textCol.appendChild(makeCharPill(boxId, p.id, (st.chars && st.chars[p.id]) || ''));
-    wrap.appendChild(textCol);
-    return wrap;
+    return textCol;
   }
 
   function makeCharPill(boxId, pid, curChar) {
@@ -6380,13 +6400,13 @@
     var bLose = document.getElementById(boxId + '-coop-lose');
     if (bWin) {
       bWin.style.cssText = st.coopWin
-        ? 'flex:1;padding:11px 8px;font-size:13.5px;font-weight:700;border-radius:var(--rad-ctrl);border:none;background:var(--acc-win-tint);color:var(--acc-win-txt);display:inline-flex;align-items:center;justify-content:center;gap:6px;cursor:pointer;'
-        : 'flex:1;padding:11px 8px;font-size:13.5px;font-weight:500;border-radius:var(--rad-ctrl);border:none;background:var(--bg);color:var(--hint);display:inline-flex;align-items:center;justify-content:center;gap:6px;cursor:pointer;';
+        ? 'flex:1;padding:10px 8px;font-size:13.5px;font-weight:700;border-radius:var(--rad-ctrl);border:1.5px solid var(--acc-win);background:var(--acc-win-tint);color:var(--txt);cursor:pointer;'
+        : 'flex:1;padding:10px 8px;font-size:13.5px;font-weight:500;border-radius:var(--rad-ctrl);border:1.5px solid transparent;background:var(--bg);color:var(--hint);cursor:pointer;';
     }
     if (bLose) {
       bLose.style.cssText = !st.coopWin
-        ? 'flex:1;padding:11px 8px;font-size:13.5px;font-weight:700;border-radius:var(--rad-ctrl);border:none;background:var(--acc-err-tint);color:var(--acc-err);display:inline-flex;align-items:center;justify-content:center;gap:6px;cursor:pointer;'
-        : 'flex:1;padding:11px 8px;font-size:13.5px;font-weight:500;border-radius:var(--rad-ctrl);border:none;background:var(--bg);color:var(--hint);display:inline-flex;align-items:center;justify-content:center;gap:6px;cursor:pointer;';
+        ? 'flex:1;padding:10px 8px;font-size:13.5px;font-weight:700;border-radius:var(--rad-ctrl);border:1.5px solid #64748b;background:rgba(100,116,139,0.12);color:var(--txt);cursor:pointer;'
+        : 'flex:1;padding:10px 8px;font-size:13.5px;font-weight:500;border-radius:var(--rad-ctrl);border:1.5px solid transparent;background:var(--bg);color:var(--hint);cursor:pointer;';
     }
     recalcPlacesPreview(boxId);
   }
@@ -6528,12 +6548,7 @@
       }
       for (var k = 1; k <= st.teamCount; k++) {
         var badge = document.getElementById(boxId + '-tmedal-' + k);
-        if (badge) {
-          var tp = tPlaceMap[k] || 1;
-          badge.style.display = activeTeams.has(k) ? 'inline-flex' : 'none';
-          badge.textContent = String(tp);
-          badge.className = 'place-tag' + (tp <= 3 ? (' p' + tp) : '');
-        }
+        if (badge) badge.textContent = activeTeams.has(k) ? placeMedal(tPlaceMap[k] || 1) : '';
         var card = document.getElementById(boxId + '-tbox-' + k);
         setTeamTileState(card, activeTeams.has(k), activeTeams.has(k) && tPlaceMap[k] === 1);
       }
@@ -6573,11 +6588,7 @@
 
     active.forEach(function(x) {
       var tag = x.row.querySelector('.place-tag');
-      if (tag) {
-        tag.style.display = hasAnyEnteredScore ? 'inline-flex' : 'none';
-        tag.textContent = String(x.place);
-        tag.className = 'place-tag' + (x.place <= 3 ? (' p' + x.place) : '');
-      }
+      if (tag) tag.textContent = hasAnyEnteredScore ? placeMedal(x.place) : '';
       x.row.classList.toggle('win-row', hasAnyEnteredScore && Boolean(x.isWinner));
     });
   }
@@ -6792,6 +6803,7 @@
       st.teamMembers = {};
       st.winTeams = {};
       st.specTeams = {};
+      st.teamColorIdx = {};
       st.chars = {};
       st.teamCount = fixedTeamCnt || 2;
       st.teamScores = { 1: '', 2: '', 3: '', 4: '' };
@@ -6845,9 +6857,8 @@
       if (hostCard) {
         var topSpec = document.createElement('div');
         topSpec.id = boxId + '-top-spec';
-        topSpec.style.cssText = 'margin-top:10px;min-height:42px;padding:10px 12px;border-radius:var(--rad-ctrl);border:1px solid var(--brd);background:var(--bg);display:flex;align-items:center;gap:7px;font-size:14px;font-weight:500;color:var(--txt);';
-        topSpec.innerHTML = '<span style="color:var(--acc-spec-txt);display:inline-flex;flex-shrink:0;">' + SVG_BOLT.replace('<svg ', '<svg width="16" height="16" ') + '</span>' +
-          '<span style="min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Спец-условие: ' + esc(g.special_cond) + '</span>';
+        topSpec.style.cssText = 'margin-top:10px;padding:7px 10px;border-left:3px solid var(--acc-spec);background:var(--bg);border-radius:0 8px 8px 0;font-size:12.5px;color:var(--hint);line-height:1.35;';
+        topSpec.innerHTML = '&#9889; Спец-условие: <b style="color:var(--txt);">' + esc(g.special_cond) + '</b>';
         hostCard.appendChild(topSpec);
       }
     }
@@ -6908,6 +6919,7 @@
       for (var tNum = 1; tNum <= st.teamCount; tNum++) {
         (function(t) {
           var meta = getGameTeamMeta(g, t);
+          var cPair = getSlotTeamColor(boxId, t);
           var memCnt = list.filter(function(p) { return st.teamMembers[p.id] === t; }).length;
           var isTSpec = Boolean(st.specTeams[t]);
           var isTWin = Boolean(st.winTeams[t]) || isTSpec;
@@ -6920,8 +6932,10 @@
 
           var tHead = document.createElement('div');
           tHead.className = 'tm-tile-head';
+          var dotCls = !fixedTeamCnt ? 'tm-tile-dot can-cycle' : 'tm-tile-dot';
+          var dotClick = !fixedTeamCnt ? (' onclick="event.stopPropagation();cycleMatchTeamColor(\'' + boxId + '\',' + t + ')" title="Сменить цвет команды"') : '';
           var leftTitle = '<div style="display:flex;align-items:center;gap:6px;min-width:0;">' +
-            '<span class="tm-tile-dot" style="background:' + meta.color + ';"></span>' +
+            '<span class="' + dotCls + '" style="background:' + cPair.color + ';"' + dotClick + '></span>' +
             '<b style="font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + esc(meta.name) + '</b>' +
           '</div>';
           tHead.innerHTML = leftTitle;
@@ -6943,15 +6957,15 @@
           ctrlRow.className = 'tm-tile-ctrl';
           if (isPoints) {
             var tInp = document.createElement('input');
-            tInp.type = 'text'; tInp.inputMode = 'numeric'; tInp.id = boxId + '-tscore-' + t; tInp.className = 'score-inp'; tInp.placeholder = '0';
+            tInp.type = 'text'; tInp.inputMode = 'numeric'; tInp.id = boxId + '-tscore-' + t; tInp.className = 'score-inp'; tInp.placeholder = 'Очки';
             tInp.value = st.teamScores[t] || '';
             tInp.oninput = function() { this.value = this.value.replace(/[^0-9-]/g, '').replace(/(?!^)-/g, ''); st.teamScores[t] = this.value; recalcPlacesPreview(boxId); checkScoreEasterEgg(this.value, tile, false); };
             ctrlRow.appendChild(tInp);
             if (hasSpec) {
               var spBtnP = document.createElement('button');
               spBtnP.type = 'button'; spBtnP.id = boxId + '-tspecbtn-' + t;
-              spBtnP.className = 'icon-act-btn bs' + (isTSpec ? ' spec' : '');
-              spBtnP.innerHTML = SVG_BOLT;
+              spBtnP.className = 't-btn bs' + (isTSpec ? ' spec' : '');
+              spBtnP.textContent = '⚡';
               spBtnP.title = g.special_cond;
               spBtnP.onclick = function() { toggleTeamSpecCard(boxId, t); };
               ctrlRow.appendChild(spBtnP);
@@ -6959,17 +6973,15 @@
           } else {
             var wBtn = document.createElement('button');
             wBtn.type = 'button'; wBtn.id = boxId + '-twinbtn-' + t;
-            wBtn.className = 'icon-act-btn bw' + (isTWin ? ' win' : '');
-            wBtn.style.flex = '1';
-            wBtn.innerHTML = SVG_TROPHY;
-            wBtn.title = 'Победа команды';
+            wBtn.className = 't-btn bw' + (isTWin ? ' win' : '');
+            wBtn.textContent = '🏆 Победа';
             wBtn.onclick = function() { toggleTeamWinCard(boxId, t); };
             ctrlRow.appendChild(wBtn);
             if (hasSpec) {
               var spBtnW = document.createElement('button');
               spBtnW.type = 'button'; spBtnW.id = boxId + '-tspecbtn-' + t;
-              spBtnW.className = 'icon-act-btn bs' + (isTSpec ? ' spec' : '');
-              spBtnW.innerHTML = SVG_BOLT;
+              spBtnW.className = 't-btn bs' + (isTSpec ? ' spec' : '');
+              spBtnW.textContent = '⚡';
               spBtnW.title = g.special_cond;
               spBtnW.onclick = function() { toggleTeamSpecCard(boxId, t); };
               ctrlRow.appendChild(spBtnW);
@@ -6986,9 +6998,14 @@
         var curT = st.teamMembers[p.id] || 0;
         var row = document.createElement('div');
         row.className = 'p-row pick' + (curT ? ' play' : '');
+        if (curT) {
+          var selPair = getSlotTeamColor(boxId, curT);
+          row.style.borderColor = selPair.color;
+          row.style.background = selPair.tint;
+        }
         row.onclick = function() { togglePlayerInTeams(boxId, p.id); };
 
-        var leftWrap = makePlayerLeftNode(p, boxId, st, g, true);
+        var leftWrap = makePlayerLeftNode(p, boxId, st, g);
         var dots = document.createElement('div');
         dots.style.cssText = 'display:flex;align-items:center;gap:6px;flex-shrink:0;';
         dots.onclick = function(e) { e.stopPropagation(); };
@@ -6998,9 +7015,10 @@
             btn.type = 'button';
             var isSel = curT === t;
             var meta = getGameTeamMeta(g, t);
+            var cPair2 = getSlotTeamColor(boxId, t);
             btn.className = 'tm-dot' + (isSel ? ' active' : '');
-            btn.style.background = isSel ? meta.color : (meta.tint || 'var(--sec)');
-            btn.innerHTML = isSel ? SVG_CHK : '';
+            btn.style.background = isSel ? cPair2.color : cPair2.tint;
+            btn.textContent = isSel ? '✓' : '';
             btn.title = meta.name;
             btn.onclick = function() { setPlayerTeam(boxId, p.id, t); };
             dots.appendChild(btn);
@@ -7044,13 +7062,13 @@
       var btnWin = document.createElement('button');
       btnWin.type = 'button';
       btnWin.id = boxId + '-coop-win';
-      btnWin.innerHTML = SVG_TROPHY.replace('<svg ', '<svg width="16" height="16" ') + '<span>Победа команды</span>';
+      btnWin.innerHTML = '&#127942; Победа команды';
       btnWin.onclick = function() { setCoopOutcome(boxId, true); };
 
       var btnLose = document.createElement('button');
       btnLose.type = 'button';
       btnLose.id = boxId + '-coop-lose';
-      btnLose.innerHTML = SVG_SHIELD_X.replace('<svg ', '<svg width="16" height="16" ') + '<span>Поражение</span>';
+      btnLose.innerHTML = '&#128128; Поражение';
       btnLose.onclick = function() { setCoopOutcome(boxId, false); };
 
       if (!hideWinBtn) coopRow.appendChild(btnWin);
@@ -7080,11 +7098,11 @@
       row.className = 'p-row pick' + (prev ? ' play' : ''); row.dataset.id = p.id;
       var leftWrap2 = makePlayerLeftNode(p, boxId, st, g);
 
-      var btns = document.createElement('div'); btns.style.cssText = 'display:flex;align-items:center;gap:6px;flex-shrink:0;'; btns.onclick = function(e) { e.stopPropagation(); };
+      var btns = document.createElement('div'); btns.style.cssText = 'display:flex;align-items:center;gap:5px;flex-shrink:0;'; btns.onclick = function(e) { e.stopPropagation(); };
       var bSpec = null;
       if (hasSpec) {
-        bSpec = document.createElement('button'); bSpec.type = 'button'; bSpec.className = 'icon-act-btn bs' + (prev && prev.is_special ? ' spec' : '');
-        bSpec.innerHTML = SVG_BOLT; bSpec.title = g.special_cond;
+        bSpec = document.createElement('button'); bSpec.type = 'button'; bSpec.className = 't-btn bs' + (prev && prev.is_special ? ' spec' : '');
+        bSpec.textContent = '⚡'; bSpec.title = g.special_cond;
       }
 
       if (st.mode === 'coop') {
@@ -7094,7 +7112,7 @@
           updateCheckToggleBtn(boxId);
         };
       } else if (isPoints) {
-        var inp = document.createElement('input'); inp.type = 'text'; inp.inputMode = 'numeric'; inp.className = 'score-inp'; inp.placeholder = '0';
+        var inp = document.createElement('input'); inp.type = 'text'; inp.inputMode = 'numeric'; inp.className = 'score-inp'; inp.placeholder = 'Очки';
         inp.value = (prev && prev.score != null) ? String(prev.score) : '';
         inp.oninput = function() { this.value = this.value.replace(/[^0-9-]/g, '').replace(/(?!^)-/g, ''); if (this.value !== '') row.classList.add('play'); recalcPlacesPreview(boxId); checkScoreEasterEgg(this.value, row, false); };
         var pTag = document.createElement('span'); pTag.className = 'place-tag';
@@ -7111,8 +7129,8 @@
         btns.appendChild(inp); if (bSpec) btns.appendChild(bSpec); btns.appendChild(pTag);
       } else {
         if (prev && prev.is_winner) row.classList.add('win-row');
-        var b2 = document.createElement('button'); b2.type = 'button'; b2.className = 'icon-act-btn bw' + (prev && prev.is_winner ? ' win' : '');
-        b2.innerHTML = SVG_TROPHY; b2.title = 'Победа';
+        var b2 = document.createElement('button'); b2.type = 'button'; b2.className = 't-btn bw' + (prev && prev.is_winner ? ' win' : '');
+        b2.textContent = 'Победа';
         row.onclick = function() {
           hapticTick();
           row.classList.toggle('play');
@@ -10205,11 +10223,10 @@
       if (inp.style.marginBottom === '0px' || inp.style.marginBottom === '0') btn.style.marginBottom = '0';
       btn.onclick = function() { openCustomDatePicker(inp); };
       inp.parentNode.insertBefore(btn, inp.nextSibling);
-      var calSvg = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:var(--hint);flex-shrink:0;"><rect width="18" height="18" x="3" y="4" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>';
       var sync = function() {
         var isEmpty = !String(inp.value || '').trim();
         btn.classList.toggle('empty', isEmpty);
-        btn.innerHTML = '<span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + esc(formatPrettyDateInput(inp)) + '</span>' + calSvg;
+        btn.innerHTML = '<span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + esc(formatPrettyDateInput(inp)) + '</span><span style="opacity:0.65;flex-shrink:0;">&#128197;</span>';
       };
       inp.addEventListener('change', sync);
       var desc = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value');

@@ -141,7 +141,7 @@
     .pill-action.clear { color: var(--btn); background: rgba(59, 130, 246, 0.12); font-weight: 600; }
     .pill-action:active { transform: scale(0.96); }
     .row { display: flex; align-items: center; justify-content: space-between; padding: 10px 12px; background: var(--sec); border-radius: 12px; margin-bottom: 8px; }
-    .p-row { display: flex; align-items: center; justify-content: space-between; padding: 7px 10px; min-height: 42px; background: var(--bg); border-radius: var(--rad-ctrl); margin-bottom: 6px; border: 1.5px solid transparent; transition: all 0.15s ease; }
+    .p-row { display: flex; align-items: center; justify-content: space-between; padding: 7px 10px; min-height: 44px; background: var(--bg); border-radius: var(--rad-ctrl); margin-bottom: 6px; border: 1.5px solid transparent; transition: all 0.15s ease; }
     .p-row.pick { cursor: pointer; }
     .p-row.pick:not(.play) .t-btn, .p-row.pick:not(.play) .score-inp, .p-row.pick:not(.play) .place-tag { display: none; }
     .p-row.pick.play { border-color: #64748b; background: rgba(100, 116, 139, 0.11); }
@@ -149,13 +149,12 @@
     .p-row.pick.play.win-row { border-color: var(--acc-win); background: var(--acc-win-tint); }
     .p-row.pick.play.win-row .p-name { font-weight: 700; color: var(--txt); }
     .badge { background: var(--bg); padding: 4px 8px; border-radius: 8px; font-weight: 600; font-size: 13px; }
-    .t-btn { padding: 5px 9px; border-radius: 8px; border: 1px solid var(--brd); background: var(--sec); color: var(--hint); font-size: 13px; font-weight: 600; cursor: pointer; transition: all 0.14s ease; }
+    .t-btn { height: 28px; padding: 0 10px; border-radius: 8px; border: 1px solid var(--brd); background: var(--sec); color: var(--hint); font-size: 12.5px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; transition: all 0.14s ease; }
     .t-btn.play { background: var(--btn); color: #fff; border-color: var(--btn); }
-    .t-btn.bw { width: 32px; height: 30px; padding: 0; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; opacity: 0.55; }
-    .t-btn.bw.win { opacity: 1; background: var(--acc-win); color: #18181b; border-color: var(--acc-win); }
-    .t-btn.bs { width: 32px; height: 30px; padding: 0; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .t-btn.win { background: var(--acc-win); color: #18181b; border-color: var(--acc-win); }
+    .t-btn.bs { width: 30px; height: 28px; padding: 0; flex-shrink: 0; }
     .t-btn.bs.spec { background: #a855f7; color: #fff; border-color: #a855f7; }
-    .score-inp { width: 66px !important; height: 30px !important; padding: 3px 8px !important; margin-bottom: 0 !important; text-align: center; font-weight: 700; font-size: 14.5px !important; border-radius: 8px !important; }
+    .score-inp { width: 64px !important; height: 28px !important; min-height: 28px !important; padding: 2px 6px !important; margin-bottom: 0 !important; text-align: center; font-weight: 700; font-size: 14px !important; border-radius: 8px !important; }
     .place-tag { min-width: 24px; text-align: center; font-weight: 700; font-size: 16px; flex-shrink: 0; }
     .chips-flex { display: flex; flex-wrap: wrap; gap: 6px; }
     .chip { display: inline-flex; align-items: center; gap: 5px; padding: 6px 11px; border-radius: var(--rad-btn); border: 1.5px solid var(--brd); background: var(--bg); color: var(--txt); font-size: 13px; font-weight: 500; margin: 0; cursor: pointer; transition: all 0.14s ease; }
@@ -272,7 +271,7 @@
     .mode-pill.active { background: rgba(59, 130, 246, 0.14); color: var(--btn); border-color: var(--btn); font-weight: 700; }
     .tm-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
     .tm-tile { min-width: 0; background: var(--bg); border-radius: var(--rad-btn); padding: 10px 11px; border: 1.5px solid var(--brd); display: flex; flex-direction: column; justify-content: space-between; transition: all 0.15s ease; }
-    .tm-tile.empty { opacity: 0.62; }
+    .tm-tile.empty { opacity: 1; }
     .tm-tile.active-team { border-color: #64748b; background: rgba(100, 116, 139, 0.08); }
     .tm-tile.span-2 { grid-column: span 2; }
     .tm-tile.win { border-color: var(--acc-win); background: var(--acc-win-tint); }
@@ -6996,8 +6995,7 @@
             var wBtn = document.createElement('button');
             wBtn.type = 'button'; wBtn.id = boxId + '-twinbtn-' + t;
             wBtn.className = 't-btn bw' + (isTWin ? ' win' : '');
-            wBtn.textContent = '🏆';
-            wBtn.title = 'Победа команды';
+            wBtn.textContent = '🏆 Победа';
             wBtn.onclick = function() { toggleTeamWinCard(boxId, t); };
             ctrlRow.appendChild(wBtn);
             if (hasSpec) {
@@ -7164,7 +7162,7 @@
       } else {
         if (prev && prev.is_winner) row.classList.add('win-row');
         var b2 = document.createElement('button'); b2.type = 'button'; b2.className = 't-btn bw' + (prev && prev.is_winner ? ' win' : '');
-        b2.textContent = '🏆'; b2.title = 'Победа';
+        b2.textContent = 'Победа';
         row.onclick = function() {
           hapticTick();
           row.classList.toggle('play');

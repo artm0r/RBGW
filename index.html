@@ -162,10 +162,14 @@
     .chip.sel { background: var(--btn-local-bg); color: var(--btn-local-txt); border-color: var(--btn); font-weight: 700; }
     .chip.exp-chip { font-size: 12.5px; padding: 5px 10px; border-radius: var(--rad-ctrl); }
     .chip.exp-chip.sel { background: var(--acc-spec-tint); color: var(--acc-spec-txt); border-color: var(--acc-spec); }
-    .seg-bar { display: flex; gap: 3px; background: var(--sec); padding: 3px; border-radius: 11px; margin-bottom: 10px; }
-    .seg-tab { flex: 1; padding: 7px 6px; border-radius: 8.5px; border: none; background: transparent; color: var(--hint); font-size: 13px; font-weight: 500; cursor: pointer; transition: all 0.15s ease; white-space: nowrap; }
-    .seg-tab.active { background: var(--bg); color: var(--txt); font-weight: 600; box-shadow: 0 1px 3px rgba(0,0,0,0.08); }
-    .card .seg-bar .seg-tab.active { background: var(--sec); box-shadow: none; }
+    .seg-bar { position: relative; display: flex; gap: 3px; background: var(--sec); padding: 3px; border-radius: 11px; margin-bottom: 10px; }
+    .seg-pill { position: absolute; top: 3px; left: 0; height: calc(100% - 6px); border-radius: 8.5px; background: var(--bg); box-shadow: 0 1px 4px rgba(0,0,0,0.1); transition: transform 0.3s cubic-bezier(0.22, 1.15, 0.36, 1), width 0.25s ease; pointer-events: none; z-index: 1; }
+    .card .seg-bar .seg-pill { background: var(--sec); box-shadow: none; }
+    .seg-bar.dragging .seg-pill { transition: width 0.14s ease; }
+    .seg-tab { position: relative; z-index: 2; flex: 1; padding: 7px 6px; border-radius: 8.5px; border: none; background: transparent; color: var(--hint); font-size: 13px; font-weight: 500; cursor: pointer; transition: color 0.16s ease; white-space: nowrap; }
+    .seg-tab.active { color: var(--txt); font-weight: 600; }
+    .seg-bar:not(.has-pill) .seg-tab.active { background: var(--bg); box-shadow: 0 1px 3px rgba(0,0,0,0.08); }
+    .card .seg-bar:not(.has-pill) .seg-tab.active { background: var(--sec); box-shadow: none; }
     .tool-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
     .tool-tile { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; padding: 10px 4px; border-radius: 11px; border: none; background: var(--bg); color: var(--txt); cursor: pointer; transition: transform 0.1s ease, opacity 0.15s ease; }
     .tool-tile:active { transform: scale(0.95); opacity: 0.8; }
@@ -184,8 +188,12 @@
     .nav:not(.dragging) .nav-item.active { color: var(--btn); font-weight: 600; }
     .nav.dragging .nav-item.hover-drag { color: var(--btn); font-weight: 600; }
     .nav:not(.dragging) .nav-item.active svg, .nav.dragging .nav-item.hover-drag svg { transform: scale(1.08); }
-    .tab { display: none; } .tab.active { display: block; animation: tabFadeIn 0.16s ease-out; }
+    .tab { display: none; } .tab.active { display: block; animation: tabFadeIn 0.2s cubic-bezier(0.2, 0.9, 0.3, 1); }
+    .tab.active.slide-r, .sub-pane-anim.slide-r { animation: tabSlideRight 0.22s cubic-bezier(0.2, 0.9, 0.3, 1); }
+    .tab.active.slide-l, .sub-pane-anim.slide-l { animation: tabSlideLeft 0.22s cubic-bezier(0.2, 0.9, 0.3, 1); }
     @keyframes tabFadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+    @keyframes tabSlideRight { from { opacity: 0; transform: translateX(16px); } to { opacity: 1; transform: translateX(0); } }
+    @keyframes tabSlideLeft { from { opacity: 0; transform: translateX(-16px); } to { opacity: 1; transform: translateX(0); } }
     .skel-row { height: 42px; border-radius: 10px; background: linear-gradient(90deg, var(--bg) 25%, rgba(128,128,128,0.12) 50%, var(--bg) 75%); background-size: 200% 100%; animation: skelShimmer 1.3s infinite linear; margin-bottom: 6px; }
     .skel-row:last-child { margin-bottom: 0; }
     @keyframes skelShimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
@@ -193,11 +201,15 @@
     .empty-state-ic { font-size: 38px; margin-bottom: 6px; line-height: 1.1; }
     .empty-state-title { font-weight: 700; font-size: 15px; margin-bottom: 4px; }
     body.has-open-modal { overflow: hidden; }
-    .modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.52); -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); z-index: 200; align-items: center; justify-content: center; padding: 16px; }
-    .modal.open { display: flex; animation: modalFadeIn 0.16s ease-out; }
-    .modal.open .modal-box { animation: modalPopIn 0.18s cubic-bezier(0.2, 0.9, 0.3, 1); }
+    .modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.48); -webkit-backdrop-filter: blur(5px); backdrop-filter: blur(5px); z-index: 200; align-items: center; justify-content: center; padding: 16px; }
+    .modal.open { display: flex; animation: modalFadeIn 0.2s ease-out forwards; }
+    .modal.open .modal-box { animation: modalPopIn 0.25s cubic-bezier(0.2, 0.92, 0.3, 1) forwards; }
+    .modal.closing { display: flex; pointer-events: none; animation: modalFadeOut 0.17s ease-in forwards; }
+    .modal.closing .modal-box { animation: modalPopOut 0.17s ease-in forwards; }
     @keyframes modalFadeIn { from { opacity: 0; } to { opacity: 1; } }
-    @keyframes modalPopIn { from { opacity: 0; transform: scale(0.95) translateY(6px); } to { opacity: 1; transform: scale(1) translateY(0); } }
+    @keyframes modalFadeOut { from { opacity: 1; } to { opacity: 0; } }
+    @keyframes modalPopIn { from { opacity: 0; transform: scale(0.92) translateY(14px); } to { opacity: 1; transform: scale(1) translateY(0); } }
+    @keyframes modalPopOut { from { opacity: 1; transform: scale(1) translateY(0); } to { opacity: 0; transform: scale(0.94) translateY(10px); } }
     .modal-box { background: var(--bg); width: 100%; max-width: 420px; border-radius: var(--rad-modal); padding: 0 16px 16px; max-height: 85vh; overflow-y: auto; box-shadow: 0 12px 32px rgba(0,0,0,0.24); }
     .modal-box > div:first-child { position: sticky; top: 0; background: var(--bg); z-index: 15; padding: 14px 0 8px; margin-top: 0 !important; }
     .modal-foot { position: sticky; bottom: -16px; background: var(--bg); z-index: 15; padding: 10px 0 16px; margin: 8px 0 -16px; border-top: 1px solid var(--brd); }
@@ -1726,18 +1738,32 @@
     if (sdk && sdk.HapticFeedback) { try { sdk.HapticFeedback.selectionChanged(); } catch (e) {} }
   }
 
+  var TAB_ORDER = ['add', 'table', 'leaderboard', 'history', 'players'];
+  function applySlideAnim(el, dir) {
+    if (!el) return;
+    el.classList.remove('slide-r', 'slide-l');
+    void el.offsetWidth;
+    if (dir !== 0) el.classList.add(dir > 0 ? 'slide-r' : 'slide-l');
+  }
+
   function goTab(name) {
     var curTab = document.querySelector('.tab.active');
     if (curTab && curTab.id === 'tab-' + name) {
       window.scrollTo({ top: 0, behavior: 'smooth' });
       return;
     }
+    var prevName = curTab ? curTab.id.replace('tab-', '') : '';
+    var i1 = TAB_ORDER.indexOf(prevName), i2 = TAB_ORDER.indexOf(name);
+    var dir = (i1 !== -1 && i2 !== -1 && i1 !== i2) ? (i2 > i1 ? 1 : -1) : 0;
     hapticTick();
-    document.querySelectorAll('.tab').forEach(function(t) { t.classList.remove('active'); });
+    document.querySelectorAll('.tab').forEach(function(t) { t.classList.remove('active', 'slide-r', 'slide-l'); });
     document.querySelectorAll('.nav-item').forEach(function(n) { n.classList.remove('active'); });
-    document.getElementById('tab-' + name).classList.add('active');
+    var nextTab = document.getElementById('tab-' + name);
+    nextTab.classList.add('active');
+    applySlideAnim(nextTab, dir);
     document.getElementById('nav-' + name).classList.add('active');
     syncNavPill(document.getElementById('nav-' + name));
+    requestAnimationFrame(syncAllSegPills);
     var saveBar = document.getElementById('add-save-bar');
     var formAdd = document.getElementById('add-form-wrap');
     if (saveBar) saveBar.style.display = (name === 'add' && formAdd && formAdd.style.display !== 'none') ? 'block' : 'none';
@@ -3092,12 +3118,17 @@
     var pBox = document.getElementById('club-sub-players');
     var gBox = document.getElementById('club-sub-games');
     var mBox = document.getElementById('club-sub-manage');
+    var prevClub = clubSubtab;
+    clubSubtab = sub;
+    var cOrd = ['players', 'games', 'manage'];
+    var cDir = cOrd.indexOf(sub) - cOrd.indexOf(prevClub);
     if (bPl) bPl.classList.toggle('active', sub === 'players');
     if (bGm) bGm.classList.toggle('active', sub === 'games');
     if (bMg) bMg.classList.toggle('active', sub === 'manage');
-    if (pBox) pBox.style.display = sub === 'players' ? 'block' : 'none';
-    if (gBox) gBox.style.display = sub === 'games' ? 'block' : 'none';
-    if (mBox) mBox.style.display = sub === 'manage' ? 'block' : 'none';
+    if (pBox) { pBox.style.display = sub === 'players' ? 'block' : 'none'; if (sub === 'players') { pBox.classList.add('sub-pane-anim'); applySlideAnim(pBox, cDir); } }
+    if (gBox) { gBox.style.display = sub === 'games' ? 'block' : 'none'; if (sub === 'games') { gBox.classList.add('sub-pane-anim'); applySlideAnim(gBox, cDir); } }
+    if (mBox) { mBox.style.display = sub === 'manage' ? 'block' : 'none'; if (sub === 'manage') { mBox.classList.add('sub-pane-anim'); applySlideAnim(mBox, cDir); } }
+    syncAllSegPills();
     if (sub === 'manage') renderRoomManageControls();
   }
 
@@ -7939,7 +7970,10 @@
   }
 
   function setBoardMode(mode) {
+    var prevB = boardMode;
     boardMode = mode;
+    var bOrd = ['rating', 'teams', 'coop'];
+    var bDir = bOrd.indexOf(mode) - bOrd.indexOf(prevB);
     var bRat = document.getElementById('btn-board-rating');
     var bTeams = document.getElementById('btn-board-teams');
     var bCoop = document.getElementById('btn-board-coop');
@@ -7948,10 +7982,13 @@
     if (bRat) bRat.classList.toggle('active', mode === 'rating');
     if (bTeams) bTeams.classList.toggle('active', mode === 'teams');
     if (bCoop) bCoop.classList.toggle('active', mode === 'coop');
+    syncAllSegPills();
     if (sortBar) sortBar.style.display = mode === 'rating' ? 'flex' : 'none';
     if (modeSel) modeSel.style.display = mode === 'rating' ? 'block' : 'none';
     fillFilterGames('board');
     renderBoard();
+    var bListEl = document.getElementById('board-list');
+    if (bListEl) { bListEl.classList.add('sub-pane-anim'); applySlideAnim(bListEl, bDir); }
   }
 
   function setBoardSort(key) {
@@ -8644,12 +8681,19 @@
   var hallSelectedPid = null, hallGameExpanded = {};
 
   function setHistMode(mode) {
+    var prevH = histMode;
     histMode = mode;
+    var hOrd = ['list', 'cal', 'hall'];
+    var hDir = hOrd.indexOf(mode) - hOrd.indexOf(prevH);
     ['list', 'cal', 'hall'].forEach(function(k) {
       var b = document.getElementById('btn-hist-' + k), w = document.getElementById('hist-' + k + '-wrap');
       if (b) b.classList.toggle('active', mode === k);
-      if (w) w.style.display = mode === k ? 'block' : 'none';
+      if (w) {
+        w.style.display = mode === k ? 'block' : 'none';
+        if (mode === k) { w.classList.add('sub-pane-anim'); applySlideAnim(w, hDir); }
+      }
     });
+    syncAllSegPills();
     var hFilterGrp = document.getElementById('hist-filter-group');
     if (hFilterGrp) hFilterGrp.style.display = mode === 'list' ? 'flex' : 'none';
     if (mode === 'cal') calAutoPositioned = false;
@@ -10209,12 +10253,37 @@
     document.addEventListener('keydown', function(e) {
       if (e.key === 'Escape') closeTopOpenModal();
     });
+    var _origDomRemove = DOMTokenList.prototype.remove;
+    DOMTokenList.prototype.remove = function() {
+      var args = [].slice.call(arguments);
+      if (args.indexOf('open') !== -1 && this.contains('open')) {
+        var hostEl = null;
+        document.querySelectorAll('.modal.open').forEach(function(m) {
+          if (m.classList === this) hostEl = m;
+        }, this);
+        if (hostEl && !hostEl.dataset.closingLock) {
+          hostEl.dataset.closingLock = '1';
+          hostEl.classList.add('closing');
+          var selfList = this;
+          setTimeout(function() {
+            hostEl.classList.remove('closing');
+            delete hostEl.dataset.closingLock;
+            _origDomRemove.apply(selfList, args);
+            syncModalUiState();
+          }, 165);
+          return;
+        }
+      }
+      return _origDomRemove.apply(this, args);
+    };
+
     var obs = new MutationObserver(function(muts) {
       muts.forEach(function(m) {
         var el = m.target;
         if (el && el.classList && el.classList.contains('modal') && el.classList.contains('open')) {
           var box = el.querySelector('.modal-box');
           if (box) box.scrollTop = 0;
+          requestAnimationFrame(syncAllSegPills);
         }
       });
       syncModalUiState();
@@ -10371,7 +10440,7 @@
       downY = e.clientY;
       if (nav.setPointerCapture) { try { nav.setPointerCapture(e.pointerId); } catch (err) {} }
       if (holdTimer) clearTimeout(holdTimer);
-      holdTimer = setTimeout(function() { startDragMode(downX); }, 260);
+      holdTimer = setTimeout(function() { startDragMode(downX); }, 150);
     });
 
     nav.addEventListener('pointermove', function(e) {
@@ -10412,8 +10481,45 @@
       syncNavPill(null, null, false);
     });
 
-    window.addEventListener('resize', function() { syncNavPill(null, null, false); });
-    requestAnimationFrame(function() { syncNavPill(null, null, false); });
+    window.addEventListener('resize', function() { syncNavPill(null, null, false); syncAllSegPills(); });
+    requestAnimationFrame(function() { syncNavPill(null, null, false); syncAllSegPills(); });
+  })();
+
+  function syncSegBarPill(bar, customX) {
+    if (!bar) return;
+    var pill = bar.querySelector('.seg-pill');
+    if (!pill) {
+      pill = document.createElement('div');
+      pill.className = 'seg-pill';
+      bar.insertBefore(pill, bar.firstChild);
+      bar.classList.add('has-pill');
+    }
+    var act = bar.querySelector('.seg-tab.active');
+    if (!act || bar.offsetParent === null) return;
+    var w = act.offsetWidth;
+    var x = (typeof customX === 'number') ? customX : act.offsetLeft;
+    var maxL = Math.max(3, bar.offsetWidth - w - 3);
+    x = Math.min(maxL, Math.max(3, x));
+    pill.style.width = w + 'px';
+    pill.style.transform = 'translateX(' + x + 'px)';
+  }
+
+  function syncAllSegPills() {
+    document.querySelectorAll('.seg-bar').forEach(function(bar) {
+      syncSegBarPill(bar);
+    });
+  }
+
+  (function initLiquidSegBars() {
+    document.querySelectorAll('.seg-bar').forEach(function(bar) {
+      if (bar.dataset.pillBound) return;
+      bar.dataset.pillBound = '1';
+      var obs = new MutationObserver(function() { syncSegBarPill(bar); });
+      bar.querySelectorAll('.seg-tab').forEach(function(t) {
+        obs.observe(t, { attributes: true, attributeFilter: ['class'] });
+      });
+      syncSegBarPill(bar);
+    });
   })();
 
   var _eeToastTimer = null;
@@ -10484,18 +10590,18 @@
       });
     });
 
-    var pModalTitle = document.getElementById('m-name');
-    if (pModalTitle) {
+    var pModalBadge = document.querySelector('#p-modal .m-head-badge');
+    if (pModalBadge) {
       var avTap = 0, avTimer = null;
-      pModalTitle.style.cursor = 'pointer';
-      pModalTitle.addEventListener('click', function() {
+      pModalBadge.style.cursor = 'pointer';
+      pModalBadge.addEventListener('click', function() {
         avTap++;
         if (avTimer) clearTimeout(avTimer);
         avTimer = setTimeout(function() { avTap = 0; }, 1400);
         if (avTap >= 5) {
           avTap = 0;
-          var plName = pModalTitle.textContent.trim() || 'Чемпион';
-          var avIc = plName.split(' ')[0] || '👑';
+          var avIc = pModalBadge.textContent.trim() || '👑';
+          var plName = document.getElementById('m-name').textContent.trim() || 'Чемпион';
           spawnEeRain([avIc, '👑', '✨'], 24);
           showEeToast('👑 Уважение королю! Слава игроку ' + plName + '!');
         }

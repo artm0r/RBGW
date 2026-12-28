@@ -152,9 +152,8 @@
     .t-btn { padding: 6px 10px; border-radius: 8px; border: 1px solid var(--brd); background: var(--sec); color: var(--hint); font-size: 13px; font-weight: 600; cursor: pointer; transition: all 0.14s ease; }
     .t-btn.play { background: var(--btn); color: #fff; border-color: var(--btn); }
     .t-btn.win { background: var(--acc-win); color: #18181b; border-color: var(--acc-win); }
-    .t-btn.bs { background: rgba(168, 85, 247, 0.16); border-color: transparent; }
-    .t-btn.bs.spec { background: #9333ea; border-color: #a855f7; }
-    .coop-ic-circle { width: 24px; height: 24px; border-radius: 50%; background: #ffffff; display: inline-flex; align-items: center; justify-content: center; font-size: 13.5px; line-height: 1; flex-shrink: 0; box-shadow: 0 1px 3px rgba(0,0,0,0.12); }
+    .t-btn.bs { width: 32px; height: 34px; padding: 0; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .t-btn.bs.spec { background: #a855f7; color: #fff; border-color: #a855f7; }
     .score-inp { width: 68px !important; height: 34px !important; padding: 4px 8px !important; margin-bottom: 0 !important; text-align: center; font-weight: 700; font-size: 15px !important; border-radius: 9px !important; }
     .place-tag { min-width: 24px; text-align: center; font-weight: 700; font-size: 16px; flex-shrink: 0; }
     .chips-flex { display: flex; flex-wrap: wrap; gap: 6px; }
@@ -7011,7 +7010,7 @@
           }
           tile.appendChild(ctrlRow);
           gridWrap.appendChild(tile);
-        })(tNum);
+        })(slotNum);
       }
 
       targetTeamsHost.appendChild(gridWrap);
@@ -7085,13 +7084,13 @@
       var btnWin = document.createElement('button');
       btnWin.type = 'button';
       btnWin.id = boxId + '-coop-win';
-      btnWin.innerHTML = '<span class="coop-ic-circle">&#127942;</span><span>Победа команды</span>';
+      btnWin.innerHTML = '&#127942; Победа команды';
       btnWin.onclick = function() { setCoopOutcome(boxId, true); };
 
       var btnLose = document.createElement('button');
       btnLose.type = 'button';
       btnLose.id = boxId + '-coop-lose';
-      btnLose.innerHTML = '<span class="coop-ic-circle">&#128128;</span><span>Поражение</span>';
+      btnLose.innerHTML = '&#128128; Поражение';
       btnLose.onclick = function() { setCoopOutcome(boxId, false); };
 
       if (!hideWinBtn) coopRow.appendChild(btnWin);

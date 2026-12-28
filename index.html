@@ -108,8 +108,9 @@
     select { -webkit-appearance: none; appearance: none; cursor: pointer; padding-right: 30px; background-image: linear-gradient(45deg, transparent 50%, var(--hint) 50%), linear-gradient(135deg, var(--hint) 50%, transparent 50%); background-position: calc(100% - 16px) 52%, calc(100% - 11px) 52%; background-size: 5px 5px, 5px 5px; background-repeat: no-repeat; }
     input[type="date"], input[type="datetime-local"] { -webkit-appearance: none; appearance: none; cursor: pointer; min-height: 42px; }
     input[type="date"]::-webkit-calendar-picker-indicator, input[type="datetime-local"]::-webkit-calendar-picker-indicator { display: none; -webkit-appearance: none; }
-    .pretty-date-btn { width: 100%; min-height: 42px; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--brd); background: var(--bg); color: var(--txt); font-size: 14px; font-weight: 500; margin-bottom: 10px; display: flex; align-items: center; justify-content: space-between; gap: 6px; cursor: pointer; text-align: left; }
+    .pretty-date-btn { width: 100%; min-height: 42px; padding: 10px 30px 10px 12px; border-radius: var(--rad-ctrl); border: 1px solid var(--brd); background-color: var(--bg); background-image: linear-gradient(45deg, transparent 50%, var(--hint) 50%), linear-gradient(135deg, var(--hint) 50%, transparent 50%); background-position: calc(100% - 16px) 52%, calc(100% - 11px) 52%; background-size: 5px 5px, 5px 5px; background-repeat: no-repeat; color: var(--txt); font-size: 14px; font-weight: 500; margin-bottom: 10px; display: flex; align-items: center; justify-content: space-between; gap: 6px; cursor: pointer; text-align: left; }
     .pretty-date-btn.empty { color: var(--hint); font-weight: 400; }
+    .pretty-date-btn.has-cal { padding-right: 12px; background-image: none; }
     .tg-switch { appearance: none; -webkit-appearance: none; width: 40px; height: 22px; border-radius: 11px; background: rgba(128,128,128,0.32); position: relative; cursor: pointer; transition: background 0.2s; flex-shrink: 0; margin: 0; }
     .tg-switch::after { content: ''; position: absolute; top: 2px; left: 2px; width: 18px; height: 18px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,0.3); transition: transform 0.2s; }
     .tg-switch:checked { background: var(--btn); }
@@ -143,7 +144,7 @@
     .row { display: flex; align-items: center; justify-content: space-between; padding: 10px 12px; background: var(--sec); border-radius: 12px; margin-bottom: 8px; }
     .p-row { display: flex; align-items: center; justify-content: space-between; padding: 7px 10px; min-height: 44px; background: var(--bg); border-radius: var(--rad-ctrl); margin-bottom: 6px; border: 1.5px solid transparent; transition: all 0.15s ease; }
     .p-row.pick { cursor: pointer; }
-    .p-row.pick:not(.play) .t-btn, .p-row.pick:not(.play) .score-inp, .p-row.pick:not(.play) .place-tag { display: none; }
+    .p-row.pick:not(.play) .place-tag { display: none; }
     .p-row.pick.play { border-color: #64748b; background: rgba(100, 116, 139, 0.11); }
     .p-row.pick.play .p-name { font-weight: 700; color: var(--txt); }
     .p-row.pick.play.win-row { border-color: var(--acc-win); background: var(--acc-win-tint); }
@@ -270,12 +271,12 @@
     .mode-pill { flex: 1; display: flex; align-items: center; justify-content: center; padding: 7px 6px; border-radius: 10px; border: 1.5px solid var(--brd); background: var(--bg); color: var(--txt); font-size: 12px; font-weight: 500; white-space: nowrap; cursor: pointer; transition: all 0.14s ease; }
     .mode-pill.active { background: rgba(59, 130, 246, 0.14); color: var(--btn); border-color: var(--btn); font-weight: 700; }
     .tm-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
-    .tm-tile { min-width: 0; background: var(--bg); border-radius: var(--rad-btn); padding: 10px 11px; border: 1.5px solid var(--brd); display: flex; flex-direction: column; justify-content: space-between; transition: all 0.15s ease; }
+    .tm-tile { min-width: 0; min-height: 92px; background: var(--bg); border-radius: var(--rad-btn); padding: 10px 11px; border: 1.5px solid var(--brd); display: flex; flex-direction: column; justify-content: space-between; transition: border-color 0.15s ease, background 0.15s ease; }
     .tm-tile.empty { opacity: 1; }
     .tm-tile.active-team { border-color: #64748b; background: rgba(100, 116, 139, 0.08); }
     .tm-tile.span-2 { grid-column: span 2; }
     .tm-tile.win { border-color: var(--acc-win); background: var(--acc-win-tint); }
-    .tm-tile-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 4px; }
+    .tm-tile-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; min-height: 22px; margin-bottom: 4px; }
     .tm-tile-dot { width: 14px; height: 14px; border-radius: 50%; flex-shrink: 0; display: inline-block; box-shadow: 0 0 0 2px rgba(128,128,128,0.18); transition: transform 0.12s ease; }
     .tm-tile-dot.can-cycle { cursor: pointer; }
     .tm-tile-dot.can-cycle:active { transform: scale(0.86); }
@@ -6073,7 +6074,6 @@
     scBox.style.display = 'block';
     scBox.innerHTML = '<div class="pretty-date-btn' + (cur ? '' : ' empty') + '" style="margin-bottom:0;" onclick="openScenPicker(\'' + boxId + '\')">' +
       '<span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + esc(scIc) + ' ' + esc(lbl) + ': ' + esc(cur || emptyWord) + '</span>' +
-      '<span style="opacity:0.65;flex-shrink:0;">&#9662;</span>' +
     '</div>';
   }
 
@@ -6084,7 +6084,7 @@
     textCol.style.cssText = 'min-width:0;padding-right:8px;flex:1;display:flex;flex-direction:column;align-items:flex-start;';
     var span = document.createElement('span');
     span.className = 'p-name';
-    span.style.cssText = 'white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;';
+    span.style.cssText = 'line-height:1.25;word-break:break-word;max-width:100%;';
     span.textContent = (p.avatar || '🎲') + ' ' + p.name;
     textCol.appendChild(span);
     if (g && g.has_characters) textCol.appendChild(makeCharPill(boxId, p.id, (st.chars && st.chars[p.id]) || ''));
@@ -6302,7 +6302,6 @@
     expBox.style.display = 'block';
     expBox.innerHTML = '<div class="pretty-date-btn' + (cnt ? '' : ' empty') + '" style="margin-bottom:0;" onclick="openExpPicker(\'' + boxId + '\')">' +
       '<span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">&#128230; Дополнения: ' + esc(valTxt) + '</span>' +
-      '<span style="opacity:0.65;flex-shrink:0;">&#9662;</span>' +
     '</div>';
   }
 
@@ -6595,16 +6594,10 @@
       normList[j].place = curPlace;
       normList[j].isWinner = (curPlace === 1);
     }
-    var hasAnyEnteredScore = active.some(function(x) {
-      var inpEl = x.row.querySelector('.score-inp');
-      var v = inpEl ? inpEl.value.trim() : '';
-      return v !== '' && v !== '-';
-    }) || specList.length > 0;
-
     active.forEach(function(x) {
       var tag = x.row.querySelector('.place-tag');
-      if (tag) tag.textContent = hasAnyEnteredScore ? placeMedal(x.place) : '';
-      x.row.classList.toggle('win-row', hasAnyEnteredScore && Boolean(x.isWinner));
+      if (tag) tag.textContent = placeMedal(x.place);
+      x.row.classList.toggle('win-row', Boolean(x.isWinner));
     });
   }
 
@@ -6859,8 +6852,7 @@
       mRow.className = 'pretty-date-btn';
       mRow.style.marginTop = '10px';
       mRow.style.marginBottom = '0';
-      mRow.innerHTML = '<span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + esc(curModeIc) + ' Режим: ' + esc(curModeTitle) + '</span>' +
-        '<span style="opacity:0.65;flex-shrink:0;">&#9662;</span>';
+      mRow.innerHTML = '<span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + esc(curModeIc) + ' Режим: ' + esc(curModeTitle) + '</span>';
       mRow.onclick = function() { openModePicker(boxId); };
       if (modesBox) modesBox.appendChild(mRow);
       else box.appendChild(mRow);
@@ -6965,6 +6957,7 @@
             var mBadge = document.createElement('span');
             mBadge.id = boxId + '-tmedal-' + t;
             mBadge.className = 'place-tag';
+            mBadge.style.cssText = 'min-width:22px;height:22px;line-height:22px;';
             tHead.appendChild(mBadge);
           }
           tile.appendChild(tHead);
@@ -10252,7 +10245,7 @@
       inp.dataset.prettyBound = '1';
       inp.style.display = 'none';
       var btn = document.createElement('div');
-      btn.className = 'pretty-date-btn';
+      btn.className = 'pretty-date-btn has-cal';
       if (inp.style.marginBottom === '0px' || inp.style.marginBottom === '0') btn.style.marginBottom = '0';
       btn.onclick = function() { openCustomDatePicker(inp); };
       inp.parentNode.insertBefore(btn, inp.nextSibling);

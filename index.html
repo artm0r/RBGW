@@ -103,8 +103,6 @@
     .m-head-badge { width: 32px; height: 32px; border-radius: 10px; background: var(--sec); display: inline-flex; align-items: center; justify-content: center; font-size: 16px; flex-shrink: 0; }
     .head-title-wrap { display: flex; align-items: center; gap: 9px; min-width: 0; }
     .head-badge { width: 32px; height: 32px; border-radius: 10px; background: var(--sec); display: inline-flex; align-items: center; justify-content: center; font-size: 16px; flex-shrink: 0; }
-    .head-title-wrap { display: flex; align-items: center; min-width: 0; }
-    .head-badge { display: none; }
     .card { background: var(--sec); border-radius: var(--rad-card); padding: 12px; margin-bottom: 10px; }
     select, input[type="text"], input[type="date"], input[type="datetime-local"] { width: 100%; padding: 11px; border-radius: var(--rad-ctrl); border: 1px solid var(--brd); background: var(--bg); color: var(--txt); font-size: 15px; margin-bottom: 10px; }
     select { -webkit-appearance: none; appearance: none; cursor: pointer; padding-right: 30px; background-image: linear-gradient(45deg, transparent 50%, var(--hint) 50%), linear-gradient(135deg, var(--hint) 50%, transparent 50%); background-position: calc(100% - 16px) 52%, calc(100% - 11px) 52%; background-size: 5px 5px, 5px 5px; background-repeat: no-repeat; }
@@ -183,8 +181,9 @@
     @media (prefers-color-scheme: dark) { .nav.dragging .nav-pill { background: rgba(82, 82, 91, 0.96); box-shadow: 0 4px 16px rgba(59, 130, 246, 0.28), inset 0 0 0 1.5px rgba(96, 165, 250, 0.35); } }
     .nav-item { position: relative; z-index: 2; flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-size: 10.5px; font-weight: 500; color: var(--hint); cursor: pointer; padding: 4px 2px; transition: transform 0.15s ease, color 0.15s ease; }
     .nav-item svg { width: 22px; height: 22px; stroke: currentColor; fill: none; stroke-width: 1.85; stroke-linecap: round; stroke-linejoin: round; transition: transform 0.18s cubic-bezier(0.2, 1.2, 0.4, 1); }
-    .nav-item.active { color: var(--btn); font-weight: 600; }
-    .nav-item.active svg, .nav-item.hover-drag svg { transform: scale(1.08); }
+    .nav:not(.dragging) .nav-item.active { color: var(--btn); font-weight: 600; }
+    .nav.dragging .nav-item.hover-drag { color: var(--btn); font-weight: 600; }
+    .nav:not(.dragging) .nav-item.active svg, .nav.dragging .nav-item.hover-drag svg { transform: scale(1.08); }
     .tab { display: none; } .tab.active { display: block; animation: tabFadeIn 0.16s ease-out; }
     @keyframes tabFadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
     .skel-row { height: 42px; border-radius: 10px; background: linear-gradient(90deg, var(--bg) 25%, rgba(128,128,128,0.12) 50%, var(--bg) 75%); background-size: 200% 100%; animation: skelShimmer 1.3s infinite linear; margin-bottom: 6px; }
@@ -10337,7 +10336,7 @@
     var nav = document.getElementById('main-nav');
     if (!nav) return;
     var items = [].slice.call(nav.querySelectorAll('.nav-item'));
-    var dragging = false, startX = 0, lastHoverIdx = -1;
+    var pointerDown = false, dragging = false, holdTimer = null, downX = 0, downY = 0, lastHoverIdx = -1;
 
     var getIdxByClientX = function(cx) {
       var rect = nav.getBoundingClientRect();
@@ -10345,21 +10344,45 @@
       return Math.min(items.length - 1, Math.max(0, Math.floor((rel / rect.width) * items.length)));
     };
 
-    nav.addEventListener('pointerdown', function(e) {
+    var startDragMode = function(cx) {
+      if (!pointerDown || dragging) return;
       dragging = true;
-      startX = e.clientX;
-      lastHoverIdx = getIdxByClientX(e.clientX);
+      lastHoverIdx = getIdxByClientX(cx);
       nav.classList.add('dragging');
-      if (nav.setPointerCapture) { try { nav.setPointerCapture(e.pointerId); } catch (err) {} }
+      hapticTick();
       var item = items[lastHoverIdx];
       items.forEach(function(it, i) { it.classList.toggle('hover-drag', i === lastHoverIdx); });
       var rect = nav.getBoundingClientRect();
-      var w = item.offsetWidth;
-      syncNavPill(item, e.clientX - rect.left - w / 2, true);
+      syncNavPill(item, cx - rect.left - item.offsetWidth / 2, true);
+    };
+
+    var cleanupState = function() {
+      pointerDown = false;
+      dragging = false;
+      if (holdTimer) { clearTimeout(holdTimer); holdTimer = null; }
+      nav.classList.remove('dragging');
+      items.forEach(function(it) { it.classList.remove('hover-drag'); });
+    };
+
+    nav.addEventListener('pointerdown', function(e) {
+      pointerDown = true;
+      dragging = false;
+      downX = e.clientX;
+      downY = e.clientY;
+      if (nav.setPointerCapture) { try { nav.setPointerCapture(e.pointerId); } catch (err) {} }
+      if (holdTimer) clearTimeout(holdTimer);
+      holdTimer = setTimeout(function() { startDragMode(downX); }, 260);
     });
 
     nav.addEventListener('pointermove', function(e) {
-      if (!dragging) return;
+      if (!pointerDown) return;
+      if (!dragging) {
+        if (Math.abs(e.clientX - downX) > 14 || Math.abs(e.clientY - downY) > 14) {
+          if (holdTimer) { clearTimeout(holdTimer); holdTimer = null; }
+          pointerDown = false;
+        }
+        return;
+      }
       var idx = getIdxByClientX(e.clientX);
       var item = items[idx];
       if (idx !== lastHoverIdx) {
@@ -10368,29 +10391,24 @@
         items.forEach(function(it, i) { it.classList.toggle('hover-drag', i === idx); });
       }
       var rect = nav.getBoundingClientRect();
-      var w = item.offsetWidth;
-      syncNavPill(item, e.clientX - rect.left - w / 2, true);
+      syncNavPill(item, e.clientX - rect.left - item.offsetWidth / 2, true);
     });
 
-    var endDrag = function(e) {
-      if (!dragging) return;
-      dragging = false;
-      nav.classList.remove('dragging');
-      items.forEach(function(it) { it.classList.remove('hover-drag'); });
-      var idx = getIdxByClientX(e.clientX);
+    nav.addEventListener('pointerup', function(e) {
+      if (!pointerDown) return;
+      var wasDragging = dragging;
+      cleanupState();
+      var idx = getIdxByClientX(wasDragging ? e.clientX : downX);
       var target = items[idx];
       if (target) {
         var tabName = target.id.replace('nav-', '');
         goTab(tabName);
         syncNavPill(target, null, false);
       }
-    };
+    });
 
-    nav.addEventListener('pointerup', endDrag);
     nav.addEventListener('pointercancel', function() {
-      dragging = false;
-      nav.classList.remove('dragging');
-      items.forEach(function(it) { it.classList.remove('hover-drag'); });
+      cleanupState();
       syncNavPill(null, null, false);
     });
 

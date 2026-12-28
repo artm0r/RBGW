@@ -152,7 +152,9 @@
     .t-btn { padding: 6px 10px; border-radius: 8px; border: 1px solid var(--brd); background: var(--sec); color: var(--hint); font-size: 13px; font-weight: 600; cursor: pointer; transition: all 0.14s ease; }
     .t-btn.play { background: var(--btn); color: #fff; border-color: var(--btn); }
     .t-btn.win { background: var(--acc-win); color: #18181b; border-color: var(--acc-win); }
-    .t-btn.spec { background: #3b1d5e; color: #fde047; border-color: #a855f7; box-shadow: 0 2px 6px rgba(168, 85, 247, 0.28); }
+    .t-btn.bs { background: rgba(168, 85, 247, 0.16); border-color: transparent; }
+    .t-btn.bs.spec { background: #9333ea; border-color: #a855f7; }
+    .coop-ic-circle { width: 24px; height: 24px; border-radius: 50%; background: #ffffff; display: inline-flex; align-items: center; justify-content: center; font-size: 13.5px; line-height: 1; flex-shrink: 0; box-shadow: 0 1px 3px rgba(0,0,0,0.12); }
     .score-inp { width: 68px !important; height: 34px !important; padding: 4px 8px !important; margin-bottom: 0 !important; text-align: center; font-weight: 700; font-size: 15px !important; border-radius: 9px !important; }
     .place-tag { min-width: 24px; text-align: center; font-weight: 700; font-size: 16px; flex-shrink: 0; }
     .chips-flex { display: flex; flex-wrap: wrap; gap: 6px; }
@@ -5933,52 +5935,46 @@
     { label: 'К1', name: 'Команда 1', color: '#3b82f6', tint: 'rgba(59, 130, 246, 0.22)' },
     { label: 'К2', name: 'Команда 2', color: '#ef4444', tint: 'rgba(239, 68, 68, 0.22)' },
     { label: 'К3', name: 'Команда 3', color: '#22c55e', tint: 'rgba(34, 197, 94, 0.22)' },
-    { label: 'К4', name: 'Команда 4', color: '#eab308', tint: 'rgba(234, 179, 8, 0.24)' }
-  ];
-
-  var TEAM_EXTRA_PALETTE = [
-    { color: '#3b82f6', tint: 'rgba(59, 130, 246, 0.22)' },
-    { color: '#ef4444', tint: 'rgba(239, 68, 68, 0.22)' },
-    { color: '#22c55e', tint: 'rgba(34, 197, 94, 0.22)' },
-    { color: '#eab308', tint: 'rgba(234, 179, 8, 0.24)' },
-    { color: '#a855f7', tint: 'rgba(168, 85, 247, 0.22)' },
-    { color: '#f97316', tint: 'rgba(249, 115, 22, 0.22)' },
-    { color: '#06b6d4', tint: 'rgba(6, 182, 212, 0.22)' },
-    { color: '#ec4899', tint: 'rgba(236, 72, 153, 0.22)' }
+    { label: 'К4', name: 'Команда 4', color: '#facc15', tint: 'rgba(250, 204, 21, 0.26)' }
   ];
 
   var checkState = {
-    'p-check': { mode: 'ffa', teamCount: 2, coopWin: true, teamScores: { 1: '', 2: '', 3: '', 4: '' }, winTeams: {}, specTeams: {}, teamMembers: {}, teamColorIdx: {}, expansions: [], chars: {}, scenario: '' },
-    'em-players': { mode: 'ffa', teamCount: 2, coopWin: true, teamScores: { 1: '', 2: '', 3: '', 4: '' }, winTeams: {}, specTeams: {}, teamMembers: {}, teamColorIdx: {}, expansions: [], chars: {}, scenario: '' }
+    'p-check': { mode: 'ffa', teamCount: 2, coopWin: true, teamScores: { 1: '', 2: '', 3: '', 4: '' }, winTeams: {}, specTeams: {}, teamMembers: {}, teamSlotMap: {}, expansions: [], chars: {}, scenario: '' },
+    'em-players': { mode: 'ffa', teamCount: 2, coopWin: true, teamScores: { 1: '', 2: '', 3: '', 4: '' }, winTeams: {}, specTeams: {}, teamMembers: {}, teamSlotMap: {}, expansions: [], chars: {}, scenario: '' }
   };
 
-  function getSlotTeamColor(boxId, tNum) {
+  function getActualTeamNum(boxId, slotIdx) {
     var st = checkState[boxId];
-    var idx = (st && st.teamColorIdx && st.teamColorIdx.hasOwnProperty(tNum)) ? st.teamColorIdx[tNum] : (tNum - 1);
-    return TEAM_EXTRA_PALETTE[idx % TEAM_EXTRA_PALETTE.length];
+    return (st && st.teamSlotMap && st.teamSlotMap[slotIdx]) ? st.teamSlotMap[slotIdx] : slotIdx;
   }
 
-  function cycleMatchTeamColor(boxId, tNum) {
+  function cycleMatchTeamSlot(boxId, slotIdx) {
     var st = checkState[boxId];
-    if (!st) return;
-    if (!st.teamColorIdx) st.teamColorIdx = {};
+    if (!st || st.teamCount >= 4) return;
+    if (!st.teamSlotMap) st.teamSlotMap = {};
     var used = new Set();
-    for (var k = 1; k <= st.teamCount; k++) {
-      if (k !== tNum) {
-        var uIdx = st.teamColorIdx.hasOwnProperty(k) ? st.teamColorIdx[k] : (k - 1);
-        used.add(uIdx % TEAM_EXTRA_PALETTE.length);
-      }
+    for (var s = 1; s <= st.teamCount; s++) {
+      if (s !== slotIdx) used.add(getActualTeamNum(boxId, s));
     }
-    var cur = st.teamColorIdx.hasOwnProperty(tNum) ? st.teamColorIdx[tNum] : (tNum - 1);
-    for (var step = 1; step <= TEAM_EXTRA_PALETTE.length; step++) {
-      var cand = (cur + step) % TEAM_EXTRA_PALETTE.length;
-      if (!used.has(cand)) {
-        st.teamColorIdx[tNum] = cand;
-        break;
-      }
+    var curReal = getActualTeamNum(boxId, slotIdx);
+    var nextReal = curReal;
+    for (var step = 1; step <= 4; step++) {
+      var cand = ((curReal - 1 + step) % 4) + 1;
+      if (!used.has(cand)) { nextReal = cand; break; }
     }
-    hapticTick();
+    if (nextReal === curReal) return;
+
     var snap = snapshotCheckBox(boxId);
+    Object.keys(st.teamMembers).forEach(function(k) {
+      if (st.teamMembers[Number(k)] === curReal) st.teamMembers[Number(k)] = nextReal;
+    });
+    snap.forEach(function(x) { if (x.team === curReal) x.team = nextReal; });
+    st.winTeams[nextReal] = Boolean(st.winTeams[curReal]); delete st.winTeams[curReal];
+    st.specTeams[nextReal] = Boolean(st.specTeams[curReal]); delete st.specTeams[curReal];
+    st.teamScores[nextReal] = st.teamScores[curReal] || ''; st.teamScores[curReal] = '';
+    st.teamSlotMap[slotIdx] = nextReal;
+
+    hapticTick();
     renderCheck(boxId, snap, true);
   }
 
@@ -6400,13 +6396,19 @@
     var bLose = document.getElementById(boxId + '-coop-lose');
     if (bWin) {
       bWin.style.cssText = st.coopWin
-        ? 'flex:1;padding:10px 8px;font-size:13.5px;font-weight:700;border-radius:var(--rad-ctrl);border:1.5px solid var(--acc-win);background:var(--acc-win-tint);color:var(--txt);cursor:pointer;'
-        : 'flex:1;padding:10px 8px;font-size:13.5px;font-weight:500;border-radius:var(--rad-ctrl);border:1.5px solid transparent;background:var(--bg);color:var(--hint);cursor:pointer;';
+        ? 'flex:1;padding:9px 8px;font-size:13.5px;font-weight:700;border-radius:var(--rad-ctrl);border:1.5px solid var(--acc-win);background:var(--acc-win-tint);color:var(--txt);display:inline-flex;align-items:center;justify-content:center;gap:7px;cursor:pointer;'
+        : 'flex:1;padding:9px 8px;font-size:13.5px;font-weight:500;border-radius:var(--rad-ctrl);border:1.5px solid transparent;background:var(--bg);color:var(--hint);display:inline-flex;align-items:center;justify-content:center;gap:7px;cursor:pointer;';
     }
     if (bLose) {
       bLose.style.cssText = !st.coopWin
-        ? 'flex:1;padding:10px 8px;font-size:13.5px;font-weight:700;border-radius:var(--rad-ctrl);border:1.5px solid #64748b;background:rgba(100,116,139,0.12);color:var(--txt);cursor:pointer;'
-        : 'flex:1;padding:10px 8px;font-size:13.5px;font-weight:500;border-radius:var(--rad-ctrl);border:1.5px solid transparent;background:var(--bg);color:var(--hint);cursor:pointer;';
+        ? 'flex:1;padding:9px 8px;font-size:13.5px;font-weight:700;border-radius:var(--rad-ctrl);border:1.5px solid #64748b;background:rgba(100,116,139,0.12);color:var(--txt);display:inline-flex;align-items:center;justify-content:center;gap:7px;cursor:pointer;'
+        : 'flex:1;padding:9px 8px;font-size:13.5px;font-weight:500;border-radius:var(--rad-ctrl);border:1.5px solid transparent;background:var(--bg);color:var(--hint);display:inline-flex;align-items:center;justify-content:center;gap:7px;cursor:pointer;';
+    }
+    var box = document.getElementById(boxId);
+    if (box) {
+      box.querySelectorAll('.p-row').forEach(function(r) {
+        r.classList.toggle('win-row', r.classList.contains('play') && st.coopWin);
+      });
     }
     recalcPlacesPreview(boxId);
   }
@@ -6416,6 +6418,7 @@
     var snap = snapshotCheckBox(boxId);
     if (st.teamMembers[pid] === tNum) {
       delete st.teamMembers[pid];
+      if (st.chars) delete st.chars[pid];
       snap = snap.filter(function(x) { return x.player_id !== pid; });
     } else {
       st.teamMembers[pid] = tNum;
@@ -6453,21 +6456,32 @@
     var st = checkState[boxId];
     if (st.teamCount >= 4) return;
     var snap = snapshotCheckBox(boxId);
-    st.teamCount++;
+    var nextSlot = st.teamCount + 1;
+    var used = new Set();
+    for (var s = 1; s <= st.teamCount; s++) used.add(getActualTeamNum(boxId, s));
+    for (var cand = 1; cand <= 4; cand++) {
+      if (!used.has(cand)) { st.teamSlotMap[nextSlot] = cand; break; }
+    }
+    st.teamCount = nextSlot;
     renderCheck(boxId, snap, true);
   }
 
   function removeMatchTeamSlot(boxId) {
     var st = checkState[boxId];
     if (st.teamCount <= 2) return;
-    var removedNum = st.teamCount;
-    var snap = snapshotCheckBox(boxId).filter(function(x) { return x.team !== removedNum; });
+    var removedReal = getActualTeamNum(boxId, st.teamCount);
+    var snap = snapshotCheckBox(boxId).filter(function(x) { return x.team !== removedReal; });
     Object.keys(st.teamMembers).forEach(function(k) {
-      if (st.teamMembers[Number(k)] === removedNum) delete st.teamMembers[Number(k)];
+      var pid = Number(k);
+      if (st.teamMembers[pid] === removedReal) {
+        delete st.teamMembers[pid];
+        if (st.chars) delete st.chars[pid];
+      }
     });
-    delete st.winTeams[removedNum];
-    delete st.specTeams[removedNum];
-    st.teamScores[removedNum] = '';
+    delete st.winTeams[removedReal];
+    delete st.specTeams[removedReal];
+    delete st.teamSlotMap[st.teamCount];
+    st.teamScores[removedReal] = '';
     st.teamCount--;
     renderCheck(boxId, snap, true);
   }
@@ -6526,7 +6540,8 @@
         var tm = st.teamMembers[Number(pidStr)];
         if (tm) activeTeams.add(tm);
       });
-      for (var t = 1; t <= st.teamCount; t++) {
+      for (var s = 1; s <= st.teamCount; s++) {
+        var t = getActualTeamNum(boxId, s);
         var tInp = document.getElementById(boxId + '-tscore-' + t);
         var rawT = tInp ? tInp.value.trim() : '';
         var numT = (rawT === '' || rawT === '-') ? 0 : Number(rawT);
@@ -6547,10 +6562,11 @@
         tPlaceMap[tNorm[i].team] = curP;
       }
       for (var k = 1; k <= st.teamCount; k++) {
-        var badge = document.getElementById(boxId + '-tmedal-' + k);
-        if (badge) badge.textContent = activeTeams.has(k) ? placeMedal(tPlaceMap[k] || 1) : '';
-        var card = document.getElementById(boxId + '-tbox-' + k);
-        setTeamTileState(card, activeTeams.has(k), activeTeams.has(k) && tPlaceMap[k] === 1);
+        var realT = getActualTeamNum(boxId, k);
+        var badge = document.getElementById(boxId + '-tmedal-' + realT);
+        if (badge) badge.textContent = activeTeams.has(realT) ? placeMedal(tPlaceMap[realT] || 1) : '';
+        var card = document.getElementById(boxId + '-tbox-' + realT);
+        setTeamTileState(card, activeTeams.has(realT), activeTeams.has(realT) && tPlaceMap[realT] === 1);
       }
       return;
     }
@@ -6716,11 +6732,12 @@
         st.teamMembers = {};
         st.winTeams = {};
         st.specTeams = {};
+        st.chars = {};
         renderCheck(boxId, null, true);
       } else {
         var list = activePlayers();
         var snap = list.map(function(p, idx) {
-          var tm = st.teamMembers[p.id] || ((idx % st.teamCount) + 1);
+          var tm = st.teamMembers[p.id] || getActualTeamNum(boxId, (idx % st.teamCount) + 1);
           st.teamMembers[p.id] = tm;
           return { player_id: p.id, score: null, is_winner: Boolean(st.winTeams[tm]), is_special: false, team: tm };
         });
@@ -6730,6 +6747,7 @@
     }
     var box = document.getElementById(boxId);
     if (!box) return;
+    if (!selectAll) st.chars = {};
     box.querySelectorAll('.p-row').forEach(function(r) {
       if (selectAll) {
         r.classList.add('play');
@@ -6739,6 +6757,8 @@
         var inp = r.querySelector('.score-inp'); if (inp) inp.value = '';
         var bw = r.querySelector('.bw'); if (bw) bw.classList.remove('win');
         var bs = r.querySelector('.bs'); if (bs) bs.classList.remove('spec');
+        var cp = r.querySelector('.char-pill');
+        if (cp) { cp.classList.remove('set'); cp.textContent = 'Выбрать персонажа'; }
       }
     });
     recalcPlacesPreview(boxId);
@@ -6803,7 +6823,7 @@
       st.teamMembers = {};
       st.winTeams = {};
       st.specTeams = {};
-      st.teamColorIdx = {};
+      st.teamSlotMap = { 1: 1, 2: 2, 3: 3, 4: 4 };
       st.chars = {};
       st.teamCount = fixedTeamCnt || 2;
       st.teamScores = { 1: '', 2: '', 3: '', 4: '' };
@@ -6857,8 +6877,8 @@
       if (hostCard) {
         var topSpec = document.createElement('div');
         topSpec.id = boxId + '-top-spec';
-        topSpec.style.cssText = 'margin-top:10px;padding:7px 10px;border-left:3px solid var(--acc-spec);background:var(--bg);border-radius:0 8px 8px 0;font-size:12.5px;color:var(--hint);line-height:1.35;';
-        topSpec.innerHTML = '&#9889; Спец-условие: <b style="color:var(--txt);">' + esc(g.special_cond) + '</b>';
+        topSpec.style.cssText = 'margin-top:10px;padding:10px 12px;border-radius:var(--rad-ctrl);background:var(--bg);font-size:14px;font-weight:500;color:var(--txt);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;';
+        topSpec.innerHTML = '&#9889; Спец-условие: ' + esc(g.special_cond);
         hostCard.appendChild(topSpec);
       }
     }
@@ -6916,14 +6936,15 @@
       var gridWrap = document.createElement('div');
       gridWrap.className = 'tm-grid';
 
-      for (var tNum = 1; tNum <= st.teamCount; tNum++) {
-        (function(t) {
+      for (var slotNum = 1; slotNum <= st.teamCount; slotNum++) {
+        (function(sIdx) {
+          var t = getActualTeamNum(boxId, sIdx);
           var meta = getGameTeamMeta(g, t);
-          var cPair = getSlotTeamColor(boxId, t);
+          var baseMeta = MATCH_TEAM_META[t] || meta;
           var memCnt = list.filter(function(p) { return st.teamMembers[p.id] === t; }).length;
           var isTSpec = Boolean(st.specTeams[t]);
           var isTWin = Boolean(st.winTeams[t]) || isTSpec;
-          var isSpan2 = (st.teamCount === 3 && t === 3);
+          var isSpan2 = (st.teamCount === 3 && sIdx === 3);
 
           var tile = document.createElement('div');
           tile.id = boxId + '-tbox-' + t;
@@ -6932,10 +6953,11 @@
 
           var tHead = document.createElement('div');
           tHead.className = 'tm-tile-head';
-          var dotCls = !fixedTeamCnt ? 'tm-tile-dot can-cycle' : 'tm-tile-dot';
-          var dotClick = !fixedTeamCnt ? (' onclick="event.stopPropagation();cycleMatchTeamColor(\'' + boxId + '\',' + t + ')" title="Сменить цвет команды"') : '';
+          var canCycle = !fixedTeamCnt && st.teamCount < 4;
+          var dotCls = canCycle ? 'tm-tile-dot can-cycle' : 'tm-tile-dot';
+          var dotClick = canCycle ? (' onclick="event.stopPropagation();cycleMatchTeamSlot(\'' + boxId + '\',' + sIdx + ')" title="Сменить цвет команды"') : '';
           var leftTitle = '<div style="display:flex;align-items:center;gap:6px;min-width:0;">' +
-            '<span class="' + dotCls + '" style="background:' + cPair.color + ';"' + dotClick + '></span>' +
+            '<span class="' + dotCls + '" style="background:' + baseMeta.color + ';"' + dotClick + '></span>' +
             '<b style="font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + esc(meta.name) + '</b>' +
           '</div>';
           tHead.innerHTML = leftTitle;
@@ -6999,9 +7021,9 @@
         var row = document.createElement('div');
         row.className = 'p-row pick' + (curT ? ' play' : '');
         if (curT) {
-          var selPair = getSlotTeamColor(boxId, curT);
-          row.style.borderColor = selPair.color;
-          row.style.background = selPair.tint;
+          var selMeta = MATCH_TEAM_META[curT] || getGameTeamMeta(g, curT);
+          row.style.borderColor = selMeta.color;
+          row.style.background = selMeta.tint || (selMeta.color + '22');
         }
         row.onclick = function() { togglePlayerInTeams(boxId, p.id); };
 
@@ -7009,20 +7031,21 @@
         var dots = document.createElement('div');
         dots.style.cssText = 'display:flex;align-items:center;gap:6px;flex-shrink:0;';
         dots.onclick = function(e) { e.stopPropagation(); };
-        for (var tIdx = 1; tIdx <= st.teamCount; tIdx++) {
-          (function(t) {
+        for (var sIdx2 = 1; sIdx2 <= st.teamCount; sIdx2++) {
+          (function(s) {
+            var t = getActualTeamNum(boxId, s);
             var btn = document.createElement('button');
             btn.type = 'button';
             var isSel = curT === t;
             var meta = getGameTeamMeta(g, t);
-            var cPair2 = getSlotTeamColor(boxId, t);
+            var bMeta = MATCH_TEAM_META[t] || meta;
             btn.className = 'tm-dot' + (isSel ? ' active' : '');
-            btn.style.background = isSel ? cPair2.color : cPair2.tint;
+            btn.style.background = isSel ? bMeta.color : (bMeta.tint || 'var(--sec)');
             btn.textContent = isSel ? '✓' : '';
             btn.title = meta.name;
             btn.onclick = function() { setPlayerTeam(boxId, p.id, t); };
             dots.appendChild(btn);
-          })(tIdx);
+          })(sIdx2);
         }
         row.appendChild(leftWrap);
         row.appendChild(dots);
@@ -7062,13 +7085,13 @@
       var btnWin = document.createElement('button');
       btnWin.type = 'button';
       btnWin.id = boxId + '-coop-win';
-      btnWin.innerHTML = '&#127942; Победа команды';
+      btnWin.innerHTML = '<span class="coop-ic-circle">&#127942;</span><span>Победа команды</span>';
       btnWin.onclick = function() { setCoopOutcome(boxId, true); };
 
       var btnLose = document.createElement('button');
       btnLose.type = 'button';
       btnLose.id = boxId + '-coop-lose';
-      btnLose.innerHTML = '&#128128; Поражение';
+      btnLose.innerHTML = '<span class="coop-ic-circle">&#128128;</span><span>Поражение</span>';
       btnLose.onclick = function() { setCoopOutcome(boxId, false); };
 
       if (!hideWinBtn) coopRow.appendChild(btnWin);
@@ -7105,10 +7128,19 @@
         bSpec.textContent = '⚡'; bSpec.title = g.special_cond;
       }
 
+      var clearRowChar = function() {
+        if (st.chars) delete st.chars[p.id];
+        var cpEl = row.querySelector('.char-pill');
+        if (cpEl) { cpEl.classList.remove('set'); cpEl.textContent = 'Выбрать персонажа'; }
+      };
+
       if (st.mode === 'coop') {
+        if (prev && st.coopWin) row.classList.add('win-row');
         row.onclick = function() {
           hapticTick();
           row.classList.toggle('play');
+          if (!row.classList.contains('play')) clearRowChar();
+          row.classList.toggle('win-row', row.classList.contains('play') && st.coopWin);
           updateCheckToggleBtn(boxId);
         };
       } else if (isPoints) {
@@ -7122,6 +7154,7 @@
           if (!row.classList.contains('play')) {
             inp.value = '';
             if (bSpec) bSpec.classList.remove('spec');
+            clearRowChar();
           }
           recalcPlacesPreview(boxId);
         };
@@ -7138,6 +7171,7 @@
             b2.classList.remove('win');
             row.classList.remove('win-row');
             if (bSpec) bSpec.classList.remove('spec');
+            clearRowChar();
           }
           updateCheckToggleBtn(boxId);
         };

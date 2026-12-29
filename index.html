@@ -166,9 +166,10 @@
     .seg-bar { position: relative; display: flex; gap: 3px; background: var(--sec); padding: 3px; border-radius: 11px; margin-bottom: 10px; touch-action: none; }
     .seg-pill { position: absolute; top: 3px; left: 0; height: calc(100% - 6px); border-radius: 8.5px; background: var(--bg); box-shadow: 0 1px 4px rgba(0,0,0,0.1); transition: transform 0.28s cubic-bezier(0.22, 1.12, 0.36, 1), width 0.22s ease, box-shadow 0.16s ease; pointer-events: none; z-index: 1; }
     .card .seg-bar .seg-pill { background: var(--sec); box-shadow: none; }
-    .seg-bar.dragging .seg-pill { transition: width 0.14s ease, box-shadow 0.14s ease; box-shadow: 0 3px 10px rgba(37, 99, 235, 0.2), inset 0 0 0 1px rgba(37, 99, 235, 0.28); }
-    .seg-tab { position: relative; z-index: 2; flex: 1; padding: 7px 6px; border-radius: 8.5px; border: none; background: transparent; color: var(--hint); font-size: 13px; font-weight: 600; cursor: pointer; transition: color 0.14s ease; white-space: nowrap; }
+    .seg-bar.dragging .seg-pill { transition: none !important; box-shadow: 0 3px 10px rgba(37, 99, 235, 0.2), inset 0 0 0 1px rgba(37, 99, 235, 0.28); }
+    .seg-tab { position: relative; z-index: 2; flex: 1; padding: 7px 6px; border-radius: 8.5px; border: none; background: transparent; color: var(--hint); font-size: 13px; font-weight: 600; cursor: pointer; transition: none; white-space: nowrap; }
     .seg-bar:not(.dragging) .seg-tab.active, .seg-bar.dragging .seg-tab.hover-drag { color: var(--txt); }
+    .tg-swipe-neighbor { position: fixed; left: 14px; right: 14px; background: var(--bg); pointer-events: none; z-index: 38; will-change: transform; overflow: hidden; }
     .seg-bar:not(.has-pill) .seg-tab.active { background: var(--bg); box-shadow: 0 1px 3px rgba(0,0,0,0.08); }
     .card .seg-bar:not(.has-pill) .seg-tab.active { background: var(--sec); box-shadow: none; }
     .seg-bar.dragging .seg-pill { transition: width 0.14s ease, box-shadow 0.14s ease; box-shadow: 0 3px 10px rgba(37, 99, 235, 0.2), inset 0 0 0 1px rgba(37, 99, 235, 0.28); }
@@ -3030,12 +3031,12 @@
     var playerIds = players.map(function(p) { return p.id; });
 
     var partsPromises = [];
-    for (var i = 0; i < matchIds.length; i += 200) {
-      var chunk = matchIds.slice(i, i + 200);
-      partsPromises.push(api('match_participants?match_id=in.(' + chunk.join(',') + ')&limit=5000'));
+    for (var i = 0; i < matchIds.length; i += 50) {
+      var chunk = matchIds.slice(i, i + 50);
+      partsPromises.push(api('match_participants?match_id=in.(' + chunk.join(',') + ')&limit=1000'));
     }
     var achPromise = playerIds.length
-      ? api('player_achievements?player_id=in.(' + playerIds.join(',') + ')&limit=5000')
+      ? api('player_achievements?player_id=in.(' + playerIds.join(',') + ')&limit=1000')
       : Promise.resolve([]);
 
     var extraRes = await Promise.all([
@@ -3137,7 +3138,7 @@
 
   function updateClubHeaderBtn() {}
 
-  function setClubSubtab(sub) {
+  function setClubSubtab(sub, skipAnim) {
     var bPl = document.getElementById('btn-club-players');
     var bGm = document.getElementById('btn-club-games');
     var bMg = document.getElementById('btn-club-manage');
@@ -3147,7 +3148,7 @@
     var prevClub = clubSubtab;
     clubSubtab = sub;
     var cOrd = ['players', 'games', 'manage'];
-    var cDir = cOrd.indexOf(sub) - cOrd.indexOf(prevClub);
+    var cDir = skipAnim ? 0 : (cOrd.indexOf(sub) - cOrd.indexOf(prevClub));
     var prevEl = prevClub === 'players' ? pBox : (prevClub === 'games' ? gBox : mBox);
     if (prevEl && cDir !== 0) spawnPageGhost(prevEl, cDir);
     if (bPl) bPl.classList.toggle('active', sub === 'players');
@@ -8004,11 +8005,11 @@
     });
   }
 
-  function setBoardMode(mode) {
+  function setBoardMode(mode, skipAnim) {
     var prevB = boardMode;
     boardMode = mode;
     var bOrd = ['rating', 'teams', 'coop'];
-    var bDir = bOrd.indexOf(mode) - bOrd.indexOf(prevB);
+    var bDir = skipAnim ? 0 : (bOrd.indexOf(mode) - bOrd.indexOf(prevB));
     var oldBoardEl = document.getElementById('board-list');
     if (oldBoardEl && bDir !== 0) spawnPageGhost(oldBoardEl, bDir);
     var bRat = document.getElementById('btn-board-rating');
@@ -8717,11 +8718,11 @@
   var histMode = 'list', calYear = new Date().getFullYear(), calMonth = new Date().getMonth(), calSelectedDay = '', calAutoPositioned = false;
   var hallSelectedPid = null, hallGameExpanded = {};
 
-  function setHistMode(mode) {
+  function setHistMode(mode, skipAnim) {
     var prevH = histMode;
     histMode = mode;
     var hOrd = ['list', 'cal', 'hall'];
-    var hDir = hOrd.indexOf(mode) - hOrd.indexOf(prevH);
+    var hDir = skipAnim ? 0 : (hOrd.indexOf(mode) - hOrd.indexOf(prevH));
     ['list', 'cal', 'hall'].forEach(function(k) {
       var b = document.getElementById('btn-hist-' + k), w = document.getElementById('hist-' + k + '-wrap');
       if (b) b.classList.toggle('active', mode === k);
@@ -10609,11 +10610,11 @@
         var vis = getVisibleTabs();
         var idx = vis.length ? getIdxByX(wasDrag ? e.clientX : downX, vis) : -1;
         var targetTab = idx !== -1 ? vis[idx] : null;
-        clearBarDrag();
-        if (targetTab) {
-          if (wasDrag && !targetTab.classList.contains('active')) targetTab.click();
-          else syncSegBarPill(bar);
+        if (targetTab && wasDrag && !targetTab.classList.contains('active')) {
+          targetTab.click();
         }
+        clearBarDrag();
+        syncSegBarPill(bar);
       });
 
       bar.addEventListener('pointercancel', function() {
@@ -10626,6 +10627,45 @@
   })();
 
   (function initTabSubSwipe() {
+    var buildNeighborPreview = function(tabId, targetKey) {
+      var wrap = document.createElement('div');
+      wrap.className = 'tg-swipe-neighbor';
+      if (tabId === 'tab-leaderboard') {
+        var origMode = boardMode;
+        var origHtml = document.getElementById('board-list').innerHTML;
+        boardMode = targetKey;
+        renderBoard();
+        wrap.innerHTML = document.getElementById('board-list').innerHTML;
+        boardMode = origMode;
+        document.getElementById('board-list').innerHTML = origHtml;
+      } else if (tabId === 'tab-history') {
+        var origH = histMode;
+        var hEl = document.getElementById('hist-' + targetKey + '-wrap');
+        if (hEl) {
+          var prevDisp = hEl.style.display;
+          histMode = targetKey;
+          if (targetKey === 'cal') renderHistCalendar(matches, isStaff());
+          else if (targetKey === 'hall') renderHistHall(matches);
+          else renderHist(true);
+          hEl.style.display = 'block';
+          wrap.innerHTML = hEl.innerHTML;
+          hEl.style.display = prevDisp;
+          histMode = origH;
+        }
+      } else if (tabId === 'tab-players') {
+        var cEl = document.getElementById('club-sub-' + targetKey);
+        if (cEl) {
+          if (targetKey === 'manage') renderRoomManageControls();
+          var prevCDisp = cEl.style.display;
+          cEl.style.display = 'block';
+          wrap.innerHTML = cEl.innerHTML;
+          cEl.style.display = prevCDisp;
+        }
+      }
+      wrap.querySelectorAll('[id]').forEach(function(n) { n.removeAttribute('id'); });
+      return wrap;
+    };
+
     var configs = [
       { tabId: 'tab-leaderboard', paneSel: '#board-list', order: ['rating', 'teams', 'coop'], getCur: function() { return boardMode; }, setCur: setBoardMode },
       { tabId: 'tab-history', paneFn: function(k) { return document.getElementById('hist-' + k + '-wrap'); }, order: ['list', 'cal', 'hall'], getCur: function() { return histMode; }, setCur: setHistMode },
@@ -10635,16 +10675,30 @@
       var el = document.getElementById(cfg.tabId);
       if (!el || el.dataset.subSwipeBound) return;
       el.dataset.subSwipeBound = '1';
-      var sx = 0, sy = 0, startTs = 0, swiping = false, lockedScroll = false, ignore = false, activePane = null, segBar = null, tabs = [];
+      var sx = 0, sy = 0, startTs = 0, swiping = false, lockedScroll = false, ignore = false;
+      var activePane = null, neighborEl = null, neighborDir = 0, segBar = null, tabs = [], pageW = 360;
+
+      var clearNeighbor = function() {
+        if (neighborEl && neighborEl.parentNode) neighborEl.parentNode.removeChild(neighborEl);
+        neighborEl = null;
+        neighborDir = 0;
+      };
 
       var resetVisuals = function(snapPill) {
         if (activePane) {
-          activePane.style.transition = 'transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.24s ease';
-          activePane.style.transform = '';
-          activePane.style.opacity = '';
+          activePane.style.transition = 'transform 0.25s cubic-bezier(0.22, 1, 0.36, 1)';
+          activePane.style.transform = 'translateX(0px)';
           var pRef = activePane;
-          setTimeout(function() { if (pRef) { pRef.style.transition = ''; pRef.style.willChange = ''; } }, 250);
+          setTimeout(function() { if (pRef) { pRef.style.transition = ''; pRef.style.transform = ''; pRef.style.willChange = ''; } }, 260);
           activePane = null;
+        }
+        if (neighborEl) {
+          var nRef = neighborEl, nDir = neighborDir;
+          nRef.style.transition = 'transform 0.25s cubic-bezier(0.22, 1, 0.36, 1)';
+          nRef.style.transform = 'translateX(' + (nDir > 0 ? pageW : -pageW) + 'px)';
+          setTimeout(function() { if (nRef && nRef.parentNode) nRef.parentNode.removeChild(nRef); }, 260);
+          neighborEl = null;
+          neighborDir = 0;
         }
         if (segBar) {
           segBar.classList.remove('dragging');
@@ -10655,6 +10709,7 @@
 
       el.addEventListener('touchstart', function(e) {
         if (!e.touches || e.touches.length !== 1) return;
+        clearNeighbor();
         sx = e.touches[0].clientX;
         sy = e.touches[0].clientY;
         startTs = Date.now();
@@ -10663,6 +10718,7 @@
         ignore = Boolean(e.target && e.target.closest && e.target.closest('.hall-tabs, .seg-bar, input, select, textarea'));
         segBar = el.querySelector('.seg-bar');
         tabs = segBar ? [].slice.call(segBar.querySelectorAll('.seg-tab')) : [];
+        pageW = window.innerWidth || 360;
       }, { passive: true });
 
       el.addEventListener('touchmove', function(e) {
@@ -10674,13 +10730,13 @@
             lockedScroll = true;
             return;
           }
-          if (Math.abs(dx) > 14 && Math.abs(dx) > Math.abs(dy) * 1.35) {
+          if (Math.abs(dx) > 12 && Math.abs(dx) > Math.abs(dy) * 1.3) {
             swiping = true;
             var curKey = cfg.getCur();
             activePane = cfg.paneFn ? cfg.paneFn(curKey) : el.querySelector(cfg.paneSel);
             if (activePane) {
               activePane.style.transition = 'none';
-              activePane.style.willChange = 'transform, opacity';
+              activePane.style.willChange = 'transform';
             }
             if (segBar) segBar.classList.add('dragging');
           } else {
@@ -10688,19 +10744,34 @@
           }
         }
         var curIdx = cfg.order.indexOf(cfg.getCur());
-        var atEdge = (curIdx === 0 && dx > 0) || (curIdx === cfg.order.length - 1 && dx < 0);
-        var dampDx = atEdge ? dx * 0.25 : dx * 0.55;
-        if (activePane) {
-          var fade = Math.max(0.55, 1 - Math.abs(dampDx) / (window.innerWidth * 1.1));
-          activePane.style.transform = 'translateX(' + dampDx.toFixed(1) + 'px)';
-          activePane.style.opacity = fade.toFixed(2);
+        var wantDir = dx < 0 ? 1 : (dx > 0 ? -1 : 0);
+        var nextIdx = curIdx + wantDir;
+        var hasNeighbor = nextIdx >= 0 && nextIdx < cfg.order.length;
+
+        if (hasNeighbor && wantDir !== neighborDir && activePane) {
+          clearNeighbor();
+          neighborDir = wantDir;
+          var rect = activePane.getBoundingClientRect();
+          neighborEl = buildNeighborPreview(cfg.tabId, cfg.order[nextIdx]);
+          neighborEl.style.top = rect.top + 'px';
+          neighborEl.style.height = Math.max(200, window.innerHeight - rect.top - 64) + 'px';
+          neighborEl.style.transition = 'none';
+          document.body.appendChild(neighborEl);
+        } else if (!hasNeighbor && neighborEl) {
+          clearNeighbor();
+        }
+
+        var moveX = hasNeighbor ? Math.max(-pageW, Math.min(pageW, dx)) : (dx * 0.25);
+        if (activePane) activePane.style.transform = 'translateX(' + moveX.toFixed(1) + 'px)';
+        if (neighborEl && hasNeighbor) {
+          var nOffset = moveX + (neighborDir > 0 ? pageW : -pageW);
+          neighborEl.style.transform = 'translateX(' + nOffset.toFixed(1) + 'px)';
         }
         if (segBar && tabs[curIdx]) {
-          var ratio = Math.max(-1, Math.min(1, -dx / (window.innerWidth * 0.65)));
+          var ratio = Math.max(-1, Math.min(1, -moveX / pageW));
           var baseLeft = tabs[curIdx].offsetLeft;
           var stepW = tabs[curIdx].offsetWidth + 3;
-          var targetX = baseLeft + ratio * stepW;
-          syncSegBarPill(segBar, targetX);
+          syncSegBarPill(segBar, baseLeft + ratio * stepW);
           var hoverIdx = Math.max(0, Math.min(tabs.length - 1, Math.round(curIdx + ratio)));
           tabs.forEach(function(t, i) { t.classList.toggle('hover-drag', i === hoverIdx); });
         }
@@ -10714,25 +10785,34 @@
         var elapsed = Math.max(1, Date.now() - startTs);
         var velocity = Math.abs(dx) / elapsed;
         var curIdx = cfg.order.indexOf(cfg.getCur());
-        var threshold = velocity > 0.45 ? 36 : Math.min(95, window.innerWidth * 0.24);
+        var threshold = velocity > 0.42 ? 38 : Math.min(95, pageW * 0.24);
         var nextIdx = curIdx;
         if (dx < -threshold && curIdx < cfg.order.length - 1) nextIdx = curIdx + 1;
         else if (dx > threshold && curIdx > 0) nextIdx = curIdx - 1;
 
         if (nextIdx !== curIdx) {
-          if (activePane) {
-            activePane.style.transition = '';
-            activePane.style.transform = '';
-            activePane.style.opacity = '';
-            activePane.style.willChange = '';
-            activePane = null;
+          var goDir = nextIdx > curIdx ? 1 : -1;
+          var pRef = activePane, nRef = neighborEl;
+          activePane = null; neighborEl = null; neighborDir = 0;
+          if (pRef) {
+            pRef.style.transition = 'transform 0.22s cubic-bezier(0.22, 1, 0.36, 1)';
+            pRef.style.transform = 'translateX(' + (goDir > 0 ? -pageW : pageW) + 'px)';
           }
-          if (segBar) {
-            segBar.classList.remove('dragging');
-            tabs.forEach(function(t) { t.classList.remove('hover-drag'); });
+          if (nRef) {
+            nRef.style.transition = 'transform 0.22s cubic-bezier(0.22, 1, 0.36, 1)';
+            nRef.style.transform = 'translateX(0px)';
           }
           hapticTick();
-          cfg.setCur(cfg.order[nextIdx]);
+          setTimeout(function() {
+            if (pRef) { pRef.style.transition = ''; pRef.style.transform = ''; pRef.style.willChange = ''; }
+            if (nRef && nRef.parentNode) nRef.parentNode.removeChild(nRef);
+            cfg.setCur(cfg.order[nextIdx], true);
+            if (segBar) {
+              segBar.classList.remove('dragging');
+              tabs.forEach(function(t) { t.classList.remove('hover-drag'); });
+              syncSegBarPill(segBar);
+            }
+          }, 215);
         } else {
           resetVisuals(true);
         }

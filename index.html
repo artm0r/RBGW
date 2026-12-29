@@ -1795,11 +1795,15 @@
     var saveBar = document.getElementById('add-save-bar');
     var formAdd = document.getElementById('add-form-wrap');
     if (saveBar) saveBar.style.display = (name === 'add' && formAdd && formAdd.style.display !== 'none') ? 'block' : 'none';
-    if (name === 'add' && !_matchDateTouched) {
-      var nowD = new Date();
-      nowD.setMinutes(nowD.getMinutes() - nowD.getTimezoneOffset());
-      var mdEl = document.getElementById('match-date');
-      if (mdEl) mdEl.value = nowD.toISOString().slice(0, 16);
+    if (name === 'add') {
+      if (!_matchDateTouched) {
+        var nowD = new Date();
+        nowD.setMinutes(nowD.getMinutes() - nowD.getTimezoneOffset());
+        var mdEl = document.getElementById('match-date');
+        if (mdEl) mdEl.value = nowD.toISOString().slice(0, 16);
+      }
+      var curSnap = snapshotCheckBox('p-check');
+      renderCheck('p-check', curSnap.length ? curSnap : null, true);
     }
     window.scrollTo({ top: 0, behavior: 'auto' });
   }
@@ -6840,7 +6844,7 @@
     renderCheck('p-check', kept.length ? kept : null);
   }
 
-  function renderCheck(targetId, presetParts, keepState) {
+  function renderCheck(targetId, presetParts, keepState, skipCoopCurse) {
     var boxId = targetId || 'p-check';
     if (boxId === 'p-check') {
       var skelAdd = document.getElementById('add-skeleton-wrap');
@@ -7118,7 +7122,7 @@
 
     if (st.mode === 'coop') {
       var coopLoseStreak = 0;
-      if (g && boxId === 'p-check') {
+      if (g && boxId === 'p-check' && !skipCoopCurse) {
         var gCoopHist = matches.filter(function(m) {
           return Number(m.game_id) === Number(g.id) && (m.game_mode || 'ffa') === 'coop';
         }).sort(function(a, b) {
@@ -7367,7 +7371,7 @@
       renderGamesList();
       document.getElementById('match-notes').value = '';
       _matchDateTouched = false;
-      renderCheck();
+      renderCheck('p-check', null, false, true);
 
       setTimeout(function() {
         goTab('leaderboard');
@@ -7397,9 +7401,7 @@
   var tgNotifyChain = Promise.resolve();
   function enqueueTgNotify(fn) {
     tgNotifyChain = tgNotifyChain.then(function() {
-      return fn().then(function() {
-        return new Promise(function(r) { setTimeout(r, 3200); });
-      });
+      return fn();
     }).catch(function() {});
   }
 
@@ -7740,6 +7742,7 @@
     try {
       var res = await fetch(SUPABASE_URL.trim() + '/functions/v1/tg-proxy', {
         method: 'POST',
+        keepalive: true,
         headers: { 'apikey': SUPABASE_KEY.trim(), 'Authorization': 'Bearer ' + SUPABASE_KEY.trim(), 'Content-Type': 'application/json' },
         body: JSON.stringify({
           action: 'sendMessage',

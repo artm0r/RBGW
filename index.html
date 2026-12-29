@@ -7061,7 +7061,7 @@
             var wBtn = document.createElement('button');
             wBtn.type = 'button'; wBtn.id = boxId + '-twinbtn-' + t;
             wBtn.className = 't-btn bw' + (isTWin ? ' win' : '');
-            wBtn.textContent = '🏆 Победа';
+            wBtn.textContent = 'Победа';
             wBtn.onclick = function() { toggleTeamWinCard(boxId, t); };
             ctrlRow.appendChild(wBtn);
             if (hasSpec) {
@@ -7154,13 +7154,13 @@
       var btnWin = document.createElement('button');
       btnWin.type = 'button';
       btnWin.id = boxId + '-coop-win';
-      btnWin.innerHTML = '&#127942; Победа команды';
+      btnWin.textContent = 'Победа клуба';
       btnWin.onclick = function() { setCoopOutcome(boxId, true); };
 
       var btnLose = document.createElement('button');
       btnLose.type = 'button';
       btnLose.id = boxId + '-coop-lose';
-      btnLose.innerHTML = '&#128128; Поражение';
+      btnLose.textContent = 'Поражение клуба';
       btnLose.onclick = function() { setCoopOutcome(boxId, false); };
 
       if (!hideWinBtn) coopRow.appendChild(btnWin);
@@ -7738,7 +7738,6 @@
   async function notifyTg(gid, sel, unlocked, notesVal, mode, playedAtIso, expsVal, matchRec, scenVal) {
     if (String(chatId).indexOf('-') !== 0) return;
     var txt = buildMatchTgText(gid, sel, unlocked, notesVal, mode, playedAtIso, expsVal, scenVal);
-    try {
     try {
       var res = await fetch(SUPABASE_URL.trim() + '/functions/v1/tg-proxy', {
         method: 'POST',

@@ -108,7 +108,7 @@
     select { -webkit-appearance: none; appearance: none; cursor: pointer; padding-right: 30px; background-image: linear-gradient(45deg, transparent 50%, var(--hint) 50%), linear-gradient(135deg, var(--hint) 50%, transparent 50%); background-position: calc(100% - 16px) 52%, calc(100% - 11px) 52%; background-size: 5px 5px, 5px 5px; background-repeat: no-repeat; }
     input[type="date"], input[type="datetime-local"] { -webkit-appearance: none; appearance: none; cursor: pointer; min-height: 42px; }
     input[type="date"]::-webkit-calendar-picker-indicator, input[type="datetime-local"]::-webkit-calendar-picker-indicator { display: none; -webkit-appearance: none; }
-    .pretty-date-btn { width: 100%; min-height: 42px; padding: 10px 30px 10px 12px; border-radius: var(--rad-ctrl); border: 1px solid var(--brd); background-color: var(--bg); background-image: linear-gradient(45deg, transparent 50%, var(--hint) 50%), linear-gradient(135deg, var(--hint) 50%, transparent 50%); background-position: calc(100% - 16px) 52%, calc(100% - 11px) 52%; background-size: 5px 5px, 5px 5px; background-repeat: no-repeat; color: var(--txt); font-size: 14px; font-weight: 500; margin-bottom: 10px; display: flex; align-items: center; justify-content: space-between; gap: 6px; cursor: pointer; text-align: left; }
+    .pretty-date-btn { width: 100%; min-height: 42px; padding: 10px 30px 10px 12px; border-radius: var(--rad-ctrl); border: 1px solid var(--brd); background-color: var(--bg); background-image: linear-gradient(45deg, transparent 50%, var(--hint) 50%), linear-gradient(135deg, var(--hint) 50%, transparent 50%); background-position: calc(100% - 16px) 52%, calc(100% - 11px) 52%; background-size: 5px 5px, 5px 5px; background-repeat: no-repeat; color: var(--txt); font-size: 15px; font-weight: 500; margin-bottom: 10px; display: flex; align-items: center; justify-content: space-between; gap: 6px; cursor: pointer; text-align: left; }
     .pretty-date-btn.empty { color: var(--hint); font-weight: 400; }
     .pretty-date-btn.has-cal { padding-right: 12px; background-image: none; }
     .tg-switch { appearance: none; -webkit-appearance: none; width: 40px; height: 22px; border-radius: 11px; background: rgba(128,128,128,0.32); position: relative; cursor: pointer; transition: background 0.2s; flex-shrink: 0; margin: 0; }
@@ -3006,7 +3006,7 @@
     var res = await Promise.all([
       api('games?chat_id=eq.' + q + '&order=name.asc&limit=1000'),
       api('players?chat_id=eq.' + q + '&order=name.asc&limit=1000'),
-      api('matches?chat_id=eq.' + q + '&order=played_at.desc&limit=5000'),
+      api('matches?chat_id=eq.' + q + '&order=played_at.desc,id.desc&limit=5000'),
       api('room_settings?chat_id=eq.' + q).catch(function() { return []; })
     ]);
     games = (res.at(0) || []).map(function(g) { g.name = normalizeFancyText(g.name); return g; });
@@ -7119,10 +7119,14 @@
       if (g && boxId === 'p-check') {
         var gCoopHist = matches.filter(function(m) {
           return Number(m.game_id) === Number(g.id) && (m.game_mode || 'ffa') === 'coop';
-        }).sort(function(a, b) { return new Date(b.played_at) - new Date(a.played_at); });
+        }).sort(function(a, b) {
+          var dtDiff = new Date(b.played_at).getTime() - new Date(a.played_at).getTime();
+          if (dtDiff !== 0) return dtDiff;
+          return (Number(b.id) || 0) - (Number(a.id) || 0);
+        });
         for (var ci = 0; ci < gCoopHist.length; ci++) {
           var cParts = parts.filter(function(x) { return String(x.match_id) === String(gCoopHist[ci].id); });
-          if (!cParts.some(function(x) { return Boolean(x.is_winner); })) coopLoseStreak++;
+          if (cParts.length > 0 && !cParts.some(function(x) { return Boolean(x.is_winner); })) coopLoseStreak++;
           else break;
         }
       }
@@ -7372,7 +7376,10 @@
 
         var mIdx = matches.findIndex(function(x) { return x.id === tempId; });
         if (mIdx !== -1) matches[mIdx] = rpcRes.match;
-        parts = parts.filter(function(mp) { return mp.match_id !== tempId; }).concat(rpcRes.participants || []);
+        var realMid = rpcRes.match.id;
+        parts = parts.filter(function(mp) {
+          return String(mp.match_id) !== String(tempId) && String(mp.match_id) !== String(realMid);
+        }).concat(rpcRes.participants || []);
         renderHist();
 
         var unlocked = await checkAchs(false);
@@ -10620,34 +10627,119 @@
 
   (function initTabSubSwipe() {
     var configs = [
-      { tabId: 'tab-leaderboard', order: ['rating', 'teams', 'coop'], getCur: function() { return boardMode; }, setCur: setBoardMode },
-      { tabId: 'tab-history', order: ['list', 'cal', 'hall'], getCur: function() { return histMode; }, setCur: setHistMode },
-      { tabId: 'tab-players', order: ['players', 'games', 'manage'], getCur: function() { return clubSubtab; }, setCur: setClubSubtab }
+      { tabId: 'tab-leaderboard', paneSel: '#board-list', order: ['rating', 'teams', 'coop'], getCur: function() { return boardMode; }, setCur: setBoardMode },
+      { tabId: 'tab-history', paneFn: function(k) { return document.getElementById('hist-' + k + '-wrap'); }, order: ['list', 'cal', 'hall'], getCur: function() { return histMode; }, setCur: setHistMode },
+      { tabId: 'tab-players', paneFn: function(k) { return document.getElementById('club-sub-' + k); }, order: ['players', 'games', 'manage'], getCur: function() { return clubSubtab; }, setCur: setClubSubtab }
     ];
     configs.forEach(function(cfg) {
       var el = document.getElementById(cfg.tabId);
       if (!el || el.dataset.subSwipeBound) return;
       el.dataset.subSwipeBound = '1';
-      var sx = 0, sy = 0, ignore = false;
+      var sx = 0, sy = 0, startTs = 0, swiping = false, lockedScroll = false, ignore = false, activePane = null, segBar = null, tabs = [];
+
+      var resetVisuals = function(snapPill) {
+        if (activePane) {
+          activePane.style.transition = 'transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.24s ease';
+          activePane.style.transform = '';
+          activePane.style.opacity = '';
+          var pRef = activePane;
+          setTimeout(function() { if (pRef) { pRef.style.transition = ''; pRef.style.willChange = ''; } }, 250);
+          activePane = null;
+        }
+        if (segBar) {
+          segBar.classList.remove('dragging');
+          tabs.forEach(function(t) { t.classList.remove('hover-drag'); });
+          if (snapPill) syncSegBarPill(segBar);
+        }
+      };
+
       el.addEventListener('touchstart', function(e) {
-        if (!e.touches || !e.touches.length) return;
+        if (!e.touches || e.touches.length !== 1) return;
         sx = e.touches[0].clientX;
         sy = e.touches[0].clientY;
-        ignore = Boolean(e.target && e.target.closest && e.target.closest('.hall-tabs, .seg-bar'));
+        startTs = Date.now();
+        swiping = false;
+        lockedScroll = false;
+        ignore = Boolean(e.target && e.target.closest && e.target.closest('.hall-tabs, .seg-bar, input, select, textarea'));
+        segBar = el.querySelector('.seg-bar');
+        tabs = segBar ? [].slice.call(segBar.querySelectorAll('.seg-tab')) : [];
       }, { passive: true });
-      el.addEventListener('touchend', function(e) {
-        if (ignore || !e.changedTouches || !e.changedTouches.length) return;
-        var dx = e.changedTouches[0].clientX - sx;
-        var dy = e.changedTouches[0].clientY - sy;
-        if (Math.abs(dx) > 56 && Math.abs(dx) > Math.abs(dy) * 1.5) {
-          var curIdx = cfg.order.indexOf(cfg.getCur());
-          if (curIdx === -1) return;
-          var nextIdx = dx < 0 ? curIdx + 1 : curIdx - 1;
-          if (nextIdx >= 0 && nextIdx < cfg.order.length) {
-            hapticTick();
-            cfg.setCur(cfg.order[nextIdx]);
+
+      el.addEventListener('touchmove', function(e) {
+        if (ignore || lockedScroll || !e.touches || e.touches.length !== 1) return;
+        var dx = e.touches[0].clientX - sx;
+        var dy = e.touches[0].clientY - sy;
+        if (!swiping) {
+          if (Math.abs(dy) > 12 && Math.abs(dy) >= Math.abs(dx)) {
+            lockedScroll = true;
+            return;
+          }
+          if (Math.abs(dx) > 14 && Math.abs(dx) > Math.abs(dy) * 1.35) {
+            swiping = true;
+            var curKey = cfg.getCur();
+            activePane = cfg.paneFn ? cfg.paneFn(curKey) : el.querySelector(cfg.paneSel);
+            if (activePane) {
+              activePane.style.transition = 'none';
+              activePane.style.willChange = 'transform, opacity';
+            }
+            if (segBar) segBar.classList.add('dragging');
+          } else {
+            return;
           }
         }
+        var curIdx = cfg.order.indexOf(cfg.getCur());
+        var atEdge = (curIdx === 0 && dx > 0) || (curIdx === cfg.order.length - 1 && dx < 0);
+        var dampDx = atEdge ? dx * 0.25 : dx * 0.55;
+        if (activePane) {
+          var fade = Math.max(0.55, 1 - Math.abs(dampDx) / (window.innerWidth * 1.1));
+          activePane.style.transform = 'translateX(' + dampDx.toFixed(1) + 'px)';
+          activePane.style.opacity = fade.toFixed(2);
+        }
+        if (segBar && tabs[curIdx]) {
+          var ratio = Math.max(-1, Math.min(1, -dx / (window.innerWidth * 0.65)));
+          var baseLeft = tabs[curIdx].offsetLeft;
+          var stepW = tabs[curIdx].offsetWidth + 3;
+          var targetX = baseLeft + ratio * stepW;
+          syncSegBarPill(segBar, targetX);
+          var hoverIdx = Math.max(0, Math.min(tabs.length - 1, Math.round(curIdx + ratio)));
+          tabs.forEach(function(t, i) { t.classList.toggle('hover-drag', i === hoverIdx); });
+        }
+      }, { passive: true });
+
+      el.addEventListener('touchend', function(e) {
+        if (!swiping) return;
+        swiping = false;
+        var endX = (e.changedTouches && e.changedTouches.length) ? e.changedTouches[0].clientX : sx;
+        var dx = endX - sx;
+        var elapsed = Math.max(1, Date.now() - startTs);
+        var velocity = Math.abs(dx) / elapsed;
+        var curIdx = cfg.order.indexOf(cfg.getCur());
+        var threshold = velocity > 0.45 ? 36 : Math.min(95, window.innerWidth * 0.24);
+        var nextIdx = curIdx;
+        if (dx < -threshold && curIdx < cfg.order.length - 1) nextIdx = curIdx + 1;
+        else if (dx > threshold && curIdx > 0) nextIdx = curIdx - 1;
+
+        if (nextIdx !== curIdx) {
+          if (activePane) {
+            activePane.style.transition = '';
+            activePane.style.transform = '';
+            activePane.style.opacity = '';
+            activePane.style.willChange = '';
+            activePane = null;
+          }
+          if (segBar) {
+            segBar.classList.remove('dragging');
+            tabs.forEach(function(t) { t.classList.remove('hover-drag'); });
+          }
+          hapticTick();
+          cfg.setCur(cfg.order[nextIdx]);
+        } else {
+          resetVisuals(true);
+        }
+      }, { passive: true });
+
+      el.addEventListener('touchcancel', function() {
+        if (swiping) { swiping = false; resetVisuals(true); }
       }, { passive: true });
     });
   })();

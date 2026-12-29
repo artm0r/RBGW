@@ -7176,21 +7176,8 @@
         lockedWinBtn.innerHTML = '<span class="ee-lock-ic">&#128274;</span><span>Победа клуба</span>';
         lockedWinBtn.onclick = function() {
           if (lockOpening) return;
-          lockHits++;
           var icEl = lockedWinBtn.querySelector('.ee-lock-ic');
           var sdk = window.Telegram && window.Telegram.WebApp;
-          if (lockHits < 3) {
-            if (sdk && sdk.HapticFeedback) { try { sdk.HapticFeedback.impactOccurred(lockHits === 1 ? 'light' : 'medium'); } catch (e) {} }
-            if (icEl) {
-              icEl.classList.remove('ee-lock-jiggle');
-              void icEl.offsetWidth;
-              icEl.classList.add('ee-lock-jiggle');
-            }
-            if (curseHint) {
-              curseHint.textContent = lockHits === 1 ? 'Замок держится крепко... Ещё пару раз!' : 'Почти поддался! Ещё одно нажатие...';
-            }
-            return;
-          }
           lockOpening = true;
           if (sdk && sdk.HapticFeedback) { try { sdk.HapticFeedback.notificationOccurred('success'); } catch (e) {} }
           lockedWinBtn.style.borderStyle = 'solid';

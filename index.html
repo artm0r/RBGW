@@ -1802,8 +1802,9 @@
         var mdEl = document.getElementById('match-date');
         if (mdEl) mdEl.value = nowD.toISOString().slice(0, 16);
       }
-      var curSnap = snapshotCheckBox('p-check');
-      renderCheck('p-check', curSnap.length ? curSnap : null, true);
+      if (checkState['p-check'] && checkState['p-check'].mode === 'coop') {
+        renderCheck('p-check', null, false);
+      }
     }
     window.scrollTo({ top: 0, behavior: 'auto' });
   }
@@ -7373,10 +7374,8 @@
       _matchDateTouched = false;
       renderCheck('p-check', null, false, true);
 
-      setTimeout(function() {
-        goTab('leaderboard');
-        window.scrollTo({ top: 0, behavior: 'smooth' });
-      }, 280);
+      goTab('leaderboard');
+      window.scrollTo({ top: 0, behavior: 'auto' });
 
       checkAchs(false).then(function(unlocked) {
         enqueueTgNotify(function() {
@@ -7740,9 +7739,9 @@
     if (String(chatId).indexOf('-') !== 0) return;
     var txt = buildMatchTgText(gid, sel, unlocked, notesVal, mode, playedAtIso, expsVal, scenVal);
     try {
+    try {
       var res = await fetch(SUPABASE_URL.trim() + '/functions/v1/tg-proxy', {
         method: 'POST',
-        keepalive: true,
         headers: { 'apikey': SUPABASE_KEY.trim(), 'Authorization': 'Bearer ' + SUPABASE_KEY.trim(), 'Content-Type': 'application/json' },
         body: JSON.stringify({
           action: 'sendMessage',

@@ -331,10 +331,15 @@
     .coop-toggle-btn { width: 100%; padding: 11px; border-radius: 10px; border: 1.5px solid var(--brd); background: var(--sec); color: var(--txt); font-size: 14px; font-weight: 700; cursor: pointer; margin-bottom: 10px; }
     .coop-toggle-btn.win { border-color: #22c55e; background: rgba(34, 197, 94, 0.15); color: #22c55e; }
     .coop-toggle-btn.lose { border-color: #ef4444; background: rgba(239, 68, 68, 0.15); color: #ef4444; }
-    .ee-lock-ic { display: inline-block; transition: transform 0.18s cubic-bezier(0.2, 1.3, 0.4, 1); }
+    .ee-lock-ic { display: inline-block; width: 18px; text-align: center; overflow: visible; transition: width 0.36s cubic-bezier(0.22, 1, 0.36, 1) 0.22s, margin 0.36s cubic-bezier(0.22, 1, 0.36, 1) 0.22s; }
     .ee-lock-jiggle { animation: eeLockJiggle 0.34s ease; }
-    .ee-lock-pop { transform: scale(1.32) rotate(-10deg); }
+    .ee-lock-drop { width: 0 !important; margin-right: -5px; animation: eeLockFall 0.56s cubic-bezier(0.25, 0.85, 0.35, 1) forwards; }
     @keyframes eeLockJiggle { 0%, 100% { transform: rotate(0deg); } 20% { transform: rotate(-16deg) scale(1.1); } 45% { transform: rotate(16deg) scale(1.1); } 70% { transform: rotate(-10deg); } }
+    @keyframes eeLockFall {
+      0% { transform: translateY(0) rotate(0deg) scale(1); opacity: 1; }
+      28% { transform: translateY(-7px) rotate(-14deg) scale(1.25); opacity: 1; }
+      100% { transform: translateY(24px) rotate(42deg) scale(0.75); opacity: 0; }
+    }
     .wheel-wrap { position: relative; width: 230px; height: 230px; margin: 12px auto 14px; }
     .wheel-ptr { position: absolute; top: -16px; left: 50%; transform: translateX(-50%); width: 32px; height: 36px; z-index: 10; pointer-events: none; filter: drop-shadow(0 3px 5px rgba(0,0,0,0.45)); }
     .wheel-svg { width: 100%; height: 100%; border-radius: 50%; box-shadow: 0 6px 20px rgba(0,0,0,0.22); border: 3px solid var(--brd); transition: transform 2.4s cubic-bezier(0.15, 0.85, 0.2, 1); display: block; }
@@ -6471,13 +6476,13 @@
     var bLose = document.getElementById(boxId + '-coop-lose');
     if (bWin) {
       bWin.style.cssText = st.coopWin
-        ? 'flex:1;padding:9px 8px;font-size:13.5px;font-weight:700;border-radius:var(--rad-ctrl);border:1.5px solid var(--acc-win);background:var(--acc-win-tint);color:var(--txt);display:inline-flex;align-items:center;justify-content:center;gap:7px;cursor:pointer;'
-        : 'flex:1;padding:9px 8px;font-size:13.5px;font-weight:500;border-radius:var(--rad-ctrl);border:1.5px solid transparent;background:var(--bg);color:var(--hint);display:inline-flex;align-items:center;justify-content:center;gap:7px;cursor:pointer;';
+        ? 'flex:1;padding:9px 8px;font-size:13.5px;font-weight:700;border-radius:var(--rad-ctrl);border:1.5px solid var(--acc-win);background:var(--acc-win-tint);color:var(--txt);display:inline-flex;align-items:center;justify-content:center;gap:7px;cursor:pointer;transition:all 0.35s ease;'
+        : 'flex:1;padding:9px 8px;font-size:13.5px;font-weight:500;border-radius:var(--rad-ctrl);border:1.5px solid transparent;background:var(--bg);color:var(--hint);display:inline-flex;align-items:center;justify-content:center;gap:7px;cursor:pointer;transition:all 0.35s ease;';
     }
     if (bLose) {
       bLose.style.cssText = !st.coopWin
-        ? 'flex:1;padding:9px 8px;font-size:13.5px;font-weight:700;border-radius:var(--rad-ctrl);border:1.5px solid #64748b;background:rgba(100,116,139,0.12);color:var(--txt);display:inline-flex;align-items:center;justify-content:center;gap:7px;cursor:pointer;'
-        : 'flex:1;padding:9px 8px;font-size:13.5px;font-weight:500;border-radius:var(--rad-ctrl);border:1.5px solid transparent;background:var(--bg);color:var(--hint);display:inline-flex;align-items:center;justify-content:center;gap:7px;cursor:pointer;';
+        ? 'flex:1;padding:9px 8px;font-size:13.5px;font-weight:700;border-radius:var(--rad-ctrl);border:1.5px solid #64748b;background:rgba(100,116,139,0.12);color:var(--txt);display:inline-flex;align-items:center;justify-content:center;gap:7px;cursor:pointer;transition:all 0.35s ease;'
+        : 'flex:1;padding:9px 8px;font-size:13.5px;font-weight:500;border-radius:var(--rad-ctrl);border:1.5px solid transparent;background:var(--bg);color:var(--hint);display:inline-flex;align-items:center;justify-content:center;gap:7px;cursor:pointer;transition:all 0.35s ease;';
     }
     var box = document.getElementById(boxId);
     if (box) {
@@ -7179,26 +7184,31 @@
           var icEl = lockedWinBtn.querySelector('.ee-lock-ic');
           var sdk = window.Telegram && window.Telegram.WebApp;
           lockOpening = true;
+          st.coopCurseBypass = true;
           if (sdk && sdk.HapticFeedback) { try { sdk.HapticFeedback.notificationOccurred('success'); } catch (e) {} }
+          lockedWinBtn.id = boxId + '-coop-win';
+          lockedWinBtn.style.transition = 'background 0.45s ease, border-color 0.45s ease, color 0.35s ease, opacity 0.35s ease';
           lockedWinBtn.style.borderStyle = 'solid';
           lockedWinBtn.style.borderColor = 'var(--acc-win)';
           lockedWinBtn.style.background = 'var(--acc-win-tint)';
           lockedWinBtn.style.color = 'var(--txt)';
+          lockedWinBtn.style.fontWeight = '700';
           lockedWinBtn.style.opacity = '1';
           if (icEl) {
             icEl.innerHTML = '&#128275;';
-            icEl.classList.add('ee-lock-pop');
+            icEl.classList.add('ee-lock-drop');
           }
           if (curseHint) {
-            curseHint.style.transition = 'opacity 0.25s ease';
+            curseHint.style.overflow = 'hidden';
+            curseHint.style.maxHeight = curseHint.offsetHeight + 'px';
+            void curseHint.offsetHeight;
+            curseHint.style.transition = 'opacity 0.3s ease, max-height 0.38s ease 0.12s, margin-top 0.38s ease 0.12s';
             curseHint.style.opacity = '0';
+            curseHint.style.maxHeight = '0px';
+            curseHint.style.marginTop = '0px';
           }
-          setTimeout(function() {
-            st.coopCurseBypass = true;
-            st.coopWin = true;
-            var snap = snapshotCheckBox(boxId);
-            renderCheck(boxId, snap, true);
-          }, 420);
+          setCoopOutcome(boxId, true);
+          lockedWinBtn.onclick = function() { setCoopOutcome(boxId, true); };
         };
         coopRow.appendChild(lockedWinBtn);
       } else {

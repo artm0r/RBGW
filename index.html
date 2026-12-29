@@ -143,6 +143,7 @@
     .pill-action:active { transform: scale(0.96); }
     .row { display: flex; align-items: center; justify-content: space-between; padding: 10px 12px; background: var(--sec); border-radius: 12px; margin-bottom: 8px; }
     .p-row { display: flex; align-items: center; justify-content: space-between; padding: 7px 10px; min-height: 44px; background: var(--bg); border-radius: var(--rad-ctrl); margin-bottom: 6px; border: 1.5px solid transparent; transition: all 0.15s ease; }
+    .p-name { font-size: 14px; font-weight: 500; color: var(--txt); }
     .p-row.pick { cursor: pointer; }
     .p-row.pick:not(.play) .place-tag { visibility: hidden; }
     .p-row.pick.play { border-color: #64748b; background: rgba(100, 116, 139, 0.11); }
@@ -163,8 +164,13 @@
     .chip.exp-chip { font-size: 12.5px; padding: 5px 10px; border-radius: var(--rad-ctrl); }
     .chip.exp-chip.sel { background: var(--acc-spec-tint); color: var(--acc-spec-txt); border-color: var(--acc-spec); }
     .seg-bar { position: relative; display: flex; gap: 3px; background: var(--sec); padding: 3px; border-radius: 11px; margin-bottom: 10px; touch-action: none; }
-    .seg-pill { position: absolute; top: 3px; left: 0; height: calc(100% - 6px); border-radius: 8.5px; background: var(--bg); box-shadow: 0 1px 4px rgba(0,0,0,0.1); transition: transform 0.3s cubic-bezier(0.22, 1.15, 0.36, 1), width 0.25s ease, box-shadow 0.16s ease; pointer-events: none; z-index: 1; }
+    .seg-pill { position: absolute; top: 3px; left: 0; height: calc(100% - 6px); border-radius: 8.5px; background: var(--bg); box-shadow: 0 1px 4px rgba(0,0,0,0.1); transition: transform 0.28s cubic-bezier(0.22, 1.12, 0.36, 1), width 0.22s ease, box-shadow 0.16s ease; pointer-events: none; z-index: 1; }
     .card .seg-bar .seg-pill { background: var(--sec); box-shadow: none; }
+    .seg-bar.dragging .seg-pill { transition: width 0.14s ease, box-shadow 0.14s ease; box-shadow: 0 3px 10px rgba(37, 99, 235, 0.2), inset 0 0 0 1px rgba(37, 99, 235, 0.28); }
+    .seg-tab { position: relative; z-index: 2; flex: 1; padding: 7px 6px; border-radius: 8.5px; border: none; background: transparent; color: var(--hint); font-size: 13px; font-weight: 600; cursor: pointer; transition: color 0.14s ease; white-space: nowrap; }
+    .seg-bar:not(.dragging) .seg-tab.active, .seg-bar.dragging .seg-tab.hover-drag { color: var(--txt); }
+    .seg-bar:not(.has-pill) .seg-tab.active { background: var(--bg); box-shadow: 0 1px 3px rgba(0,0,0,0.08); }
+    .card .seg-bar:not(.has-pill) .seg-tab.active { background: var(--sec); box-shadow: none; }
     .seg-bar.dragging .seg-pill { transition: width 0.14s ease, box-shadow 0.14s ease; box-shadow: 0 3px 10px rgba(37, 99, 235, 0.2), inset 0 0 0 1px rgba(37, 99, 235, 0.28); }
     .seg-tab { position: relative; z-index: 2; flex: 1; padding: 7px 6px; border-radius: 8.5px; border: none; background: transparent; color: var(--hint); font-size: 13px; font-weight: 500; cursor: pointer; transition: color 0.16s ease; white-space: nowrap; }
     .seg-bar:not(.dragging) .seg-tab.active, .seg-bar.dragging .seg-tab.hover-drag { color: var(--txt); font-weight: 600; }
@@ -188,12 +194,17 @@
     .nav:not(.dragging) .nav-item.active { color: var(--btn); font-weight: 600; }
     .nav.dragging .nav-item.hover-drag { color: var(--btn); font-weight: 600; }
     .nav:not(.dragging) .nav-item.active svg, .nav.dragging .nav-item.hover-drag svg { transform: scale(1.08); }
-    .tab { display: none; } .tab.active { display: block; animation: tabFadeIn 0.24s cubic-bezier(0.2, 0.9, 0.3, 1); }
-    .tab.active.slide-r, .sub-pane-anim.slide-r { animation: tabSlideRight 0.28s cubic-bezier(0.2, 0.92, 0.3, 1); }
-    .tab.active.slide-l, .sub-pane-anim.slide-l { animation: tabSlideLeft 0.28s cubic-bezier(0.2, 0.92, 0.3, 1); }
+    .tab { display: none; } .tab.active { display: block; animation: tabFadeIn 0.22s cubic-bezier(0.2, 0.9, 0.3, 1); }
+    .tab.active.slide-r, .sub-pane-anim.slide-r { animation: tgPageInR 0.28s cubic-bezier(0.22, 1, 0.36, 1) both; }
+    .tab.active.slide-l, .sub-pane-anim.slide-l { animation: tgPageInL 0.28s cubic-bezier(0.22, 1, 0.36, 1) both; }
+    .tg-page-ghost { position: fixed; left: 14px; right: 14px; background: var(--bg); pointer-events: none; z-index: 40; will-change: transform, opacity; }
+    .tg-page-ghost.out-l { animation: tgPageOutL 0.28s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+    .tg-page-ghost.out-r { animation: tgPageOutR 0.28s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
     @keyframes tabFadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
-    @keyframes tabSlideRight { from { opacity: 0; transform: translateX(34px) scale(0.985); } to { opacity: 1; transform: translateX(0) scale(1); } }
-    @keyframes tabSlideLeft { from { opacity: 0; transform: translateX(-34px) scale(0.985); } to { opacity: 1; transform: translateX(0) scale(1); } }
+    @keyframes tgPageInR { from { opacity: 0.35; transform: translateX(28%); } to { opacity: 1; transform: translateX(0); } }
+    @keyframes tgPageInL { from { opacity: 0.35; transform: translateX(-28%); } to { opacity: 1; transform: translateX(0); } }
+    @keyframes tgPageOutL { from { opacity: 1; transform: translateX(0); } to { opacity: 0; transform: translateX(-28%); } }
+    @keyframes tgPageOutR { from { opacity: 1; transform: translateX(0); } to { opacity: 0; transform: translateX(28%); } }
     .skel-row { height: 42px; border-radius: 10px; background: linear-gradient(90deg, var(--bg) 25%, rgba(128,128,128,0.12) 50%, var(--bg) 75%); background-size: 200% 100%; animation: skelShimmer 1.3s infinite linear; margin-bottom: 6px; }
     .skel-row:last-child { margin-bottom: 0; }
     @keyframes skelShimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
@@ -1739,6 +1750,21 @@
   }
 
   var TAB_ORDER = ['add', 'table', 'leaderboard', 'history', 'players'];
+  function spawnPageGhost(el, dir) {
+    if (!el || dir === 0 || el.offsetParent === null) return;
+    var rect = el.getBoundingClientRect();
+    if (!rect.height) return;
+    var ghost = el.cloneNode(true);
+    ghost.removeAttribute('id');
+    ghost.querySelectorAll('[id]').forEach(function(n) { n.removeAttribute('id'); });
+    ghost.className = 'tg-page-ghost ' + (dir > 0 ? 'out-l' : 'out-r');
+    ghost.style.top = rect.top + 'px';
+    ghost.style.height = Math.min(rect.height, window.innerHeight) + 'px';
+    ghost.style.overflow = 'hidden';
+    document.body.appendChild(ghost);
+    setTimeout(function() { if (ghost.parentNode) ghost.parentNode.removeChild(ghost); }, 290);
+  }
+
   function applySlideAnim(el, dir) {
     if (!el) return;
     el.classList.remove('slide-r', 'slide-l');
@@ -1755,6 +1781,7 @@
     var prevName = curTab ? curTab.id.replace('tab-', '') : '';
     var i1 = TAB_ORDER.indexOf(prevName), i2 = TAB_ORDER.indexOf(name);
     var dir = (i1 !== -1 && i2 !== -1 && i1 !== i2) ? (i2 > i1 ? 1 : -1) : 0;
+    if (curTab && dir !== 0) spawnPageGhost(curTab, dir);
     hapticTick();
     document.querySelectorAll('.tab').forEach(function(t) { t.classList.remove('active', 'slide-r', 'slide-l'); });
     document.querySelectorAll('.nav-item').forEach(function(n) { n.classList.remove('active'); });
@@ -3121,6 +3148,8 @@
     clubSubtab = sub;
     var cOrd = ['players', 'games', 'manage'];
     var cDir = cOrd.indexOf(sub) - cOrd.indexOf(prevClub);
+    var prevEl = prevClub === 'players' ? pBox : (prevClub === 'games' ? gBox : mBox);
+    if (prevEl && cDir !== 0) spawnPageGhost(prevEl, cDir);
     if (bPl) bPl.classList.toggle('active', sub === 'players');
     if (bGm) bGm.classList.toggle('active', sub === 'games');
     if (bMg) bMg.classList.toggle('active', sub === 'manage');
@@ -7089,11 +7118,11 @@
       var coopLoseStreak = 0;
       if (g && boxId === 'p-check') {
         var gCoopHist = matches.filter(function(m) {
-          return m.game_id === g.id && (m.game_mode || 'ffa') === 'coop';
+          return Number(m.game_id) === Number(g.id) && (m.game_mode || 'ffa') === 'coop';
         }).sort(function(a, b) { return new Date(b.played_at) - new Date(a.played_at); });
         for (var ci = 0; ci < gCoopHist.length; ci++) {
-          var cParts = parts.filter(function(x) { return x.match_id === gCoopHist[ci].id; });
-          if (cParts.length > 0 && !cParts.some(function(x) { return x.is_winner; })) coopLoseStreak++;
+          var cParts = parts.filter(function(x) { return String(x.match_id) === String(gCoopHist[ci].id); });
+          if (!cParts.some(function(x) { return Boolean(x.is_winner); })) coopLoseStreak++;
           else break;
         }
       }
@@ -7973,6 +8002,8 @@
     boardMode = mode;
     var bOrd = ['rating', 'teams', 'coop'];
     var bDir = bOrd.indexOf(mode) - bOrd.indexOf(prevB);
+    var oldBoardEl = document.getElementById('board-list');
+    if (oldBoardEl && bDir !== 0) spawnPageGhost(oldBoardEl, bDir);
     var bRat = document.getElementById('btn-board-rating');
     var bTeams = document.getElementById('btn-board-teams');
     var bCoop = document.getElementById('btn-board-coop');
@@ -9147,20 +9178,6 @@
     if (newTabs) {
       newTabs.scrollLeft = prevScroll;
       requestAnimationFrame(function() { centerHallActivePill(false); });
-    }
-
-    var colEl = document.getElementById('hall-swipe-col');
-    if (colEl && cols.length > 1) {
-      var sx = 0, sy = 0;
-      colEl.addEventListener('touchstart', function(e) { if (e.touches && e.touches.length) { sx = e.touches[0].clientX; sy = e.touches[0].clientY; } }, { passive: true });
-      colEl.addEventListener('touchend', function(e) {
-        if (!e.changedTouches || !e.changedTouches.length) return;
-        var dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy;
-        if (Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy) * 1.4) {
-          var nextIdx = dx < 0 ? (curIdx + 1) % cols.length : (curIdx - 1 + cols.length) % cols.length;
-          selectHallPlayer(cols[nextIdx].pid);
-        }
-      }, { passive: true });
     }
   }
 
@@ -10508,18 +10525,17 @@
       syncSegBarPill(bar);
     });
   }
-
   (function initLiquidSegBars() {
     document.querySelectorAll('.seg-bar').forEach(function(bar) {
       if (bar.dataset.pillBound) return;
       bar.dataset.pillBound = '1';
       var tabs = [].slice.call(bar.querySelectorAll('.seg-tab'));
-      var obs = new MutationObserver(function() { syncSegBarPill(bar); });
+      var pDown = false, dragging = false, holdTimer = null, downX = 0, downY = 0, lastIdx = -1;
+      var obs = new MutationObserver(function() { if (!dragging) syncSegBarPill(bar); });
       tabs.forEach(function(t) {
         obs.observe(t, { attributes: true, attributeFilter: ['class'] });
       });
 
-      var pDown = false, dragging = false, holdTimer = null, downX = 0, downY = 0, lastIdx = -1;
       var getVisibleTabs = function() {
         return tabs.filter(function(t) { return t.offsetParent !== null && !t.disabled; });
       };
@@ -10583,14 +10599,13 @@
       bar.addEventListener('pointerup', function(e) {
         if (!pDown) return;
         var wasDrag = dragging;
-        clearBarDrag();
         var vis = getVisibleTabs();
-        if (!vis.length) return;
-        var idx = getIdxByX(wasDrag ? e.clientX : downX, vis);
-        var targetTab = vis[idx];
+        var idx = vis.length ? getIdxByX(wasDrag ? e.clientX : downX, vis) : -1;
+        var targetTab = idx !== -1 ? vis[idx] : null;
+        clearBarDrag();
         if (targetTab) {
-          if (wasDrag) targetTab.click();
-          syncSegBarPill(bar);
+          if (wasDrag && !targetTab.classList.contains('active')) targetTab.click();
+          else syncSegBarPill(bar);
         }
       });
 
@@ -10600,6 +10615,40 @@
       });
 
       syncSegBarPill(bar);
+    });
+  })();
+
+  (function initTabSubSwipe() {
+    var configs = [
+      { tabId: 'tab-leaderboard', order: ['rating', 'teams', 'coop'], getCur: function() { return boardMode; }, setCur: setBoardMode },
+      { tabId: 'tab-history', order: ['list', 'cal', 'hall'], getCur: function() { return histMode; }, setCur: setHistMode },
+      { tabId: 'tab-players', order: ['players', 'games', 'manage'], getCur: function() { return clubSubtab; }, setCur: setClubSubtab }
+    ];
+    configs.forEach(function(cfg) {
+      var el = document.getElementById(cfg.tabId);
+      if (!el || el.dataset.subSwipeBound) return;
+      el.dataset.subSwipeBound = '1';
+      var sx = 0, sy = 0, ignore = false;
+      el.addEventListener('touchstart', function(e) {
+        if (!e.touches || !e.touches.length) return;
+        sx = e.touches[0].clientX;
+        sy = e.touches[0].clientY;
+        ignore = Boolean(e.target && e.target.closest && e.target.closest('.hall-tabs, .seg-bar'));
+      }, { passive: true });
+      el.addEventListener('touchend', function(e) {
+        if (ignore || !e.changedTouches || !e.changedTouches.length) return;
+        var dx = e.changedTouches[0].clientX - sx;
+        var dy = e.changedTouches[0].clientY - sy;
+        if (Math.abs(dx) > 56 && Math.abs(dx) > Math.abs(dy) * 1.5) {
+          var curIdx = cfg.order.indexOf(cfg.getCur());
+          if (curIdx === -1) return;
+          var nextIdx = dx < 0 ? curIdx + 1 : curIdx - 1;
+          if (nextIdx >= 0 && nextIdx < cfg.order.length) {
+            hapticTick();
+            cfg.setCur(cfg.order[nextIdx]);
+          }
+        }
+      }, { passive: true });
     });
   })();
 

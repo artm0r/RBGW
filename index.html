@@ -7163,21 +7163,32 @@
       btnLose.textContent = 'Поражение клуба';
       btnLose.onclick = function() { setCoopOutcome(boxId, false); };
 
-      if (!hideWinBtn) coopRow.appendChild(btnWin);
-      coopRow.appendChild(btnLose);
-      coopHost.appendChild(coopRow);
-
       if (hideWinBtn) {
-        var curseHint = document.createElement('div');
-        curseHint.className = 'hint';
-        curseHint.style.cssText = 'margin-top:8px;text-align:center;color:#ef4444;cursor:pointer;line-height:1.35;';
-        curseHint.innerHTML = 'Вы всё равно не способны её победить... <u style="font-weight:600;">Нажмите, если чудо всё-таки случилось</u>';
-        curseHint.onclick = function() {
+        var lockedWinBtn = document.createElement('button');
+        lockedWinBtn.type = 'button';
+        lockedWinBtn.style.cssText = 'flex:1;padding:9px 8px;font-size:13.5px;font-weight:500;border-radius:var(--rad-ctrl);border:1.5px dashed var(--brd);background:var(--bg);color:var(--hint);opacity:0.78;display:inline-flex;align-items:center;justify-content:center;gap:5px;cursor:pointer;';
+        lockedWinBtn.innerHTML = '&#128274; Победа';
+        lockedWinBtn.onclick = function() {
+          hapticTick();
           st.coopCurseBypass = true;
           st.coopWin = true;
           var snap = snapshotCheckBox(boxId);
           renderCheck(boxId, snap, true);
         };
+        coopRow.appendChild(lockedWinBtn);
+      } else {
+        coopRow.appendChild(btnWin);
+      }
+      coopRow.appendChild(btnLose);
+      coopHost.appendChild(coopRow);
+
+      if (hideWinBtn) {
+        var l10 = coopLoseStreak % 10, l100 = coopLoseStreak % 100;
+        var loseWord = (l10 === 1 && l100 !== 11) ? 'поражение' : ((l10 >= 2 && l10 <= 4 && (l100 < 10 || l100 >= 20)) ? 'поражения' : 'поражений');
+        var curseHint = document.createElement('div');
+        curseHint.className = 'hint';
+        curseHint.style.cssText = 'margin-top:8px;line-height:1.38;';
+        curseHint.textContent = coopLoseStreak + ' ' + loseWord + ' подряд... Мы убрали кнопку победы, чтобы вы не тратили время. Нажмите на замок, если чудо всё-таки случилось';
         coopHost.appendChild(curseHint);
       }
 

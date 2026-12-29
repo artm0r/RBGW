@@ -7301,12 +7301,14 @@
     var sdk = window.Telegram && window.Telegram.WebApp;
     if (sdk && sdk.enableClosingConfirmation) { try { sdk.enableClosingConfirmation(); } catch (e) {} }
 
+    var reqId = 'req_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8);
     var rpcPayload = {
       p_chat_id: chatId,
       p_game_id: Number(gid),
       p_game_mode: mode,
       p_expansions: expsVal,
       p_scenario: scenVal || null,
+      p_request_id: reqId,
       p_played_at: playedAtIso,
       p_notes: notesVal || null,
       p_created_by: authorName || null,

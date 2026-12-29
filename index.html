@@ -2052,7 +2052,8 @@
     var auth = userJwt || key;
     var res = await fetch(url, {
       method: method,
-      headers: { 'apikey': key, 'Authorization': 'Bearer ' + auth, 'Content-Type': 'application/json', 'Prefer': 'return=representation' },
+      cache: 'no-store',
+      headers: { 'apikey': key, 'Authorization': 'Bearer ' + auth, 'Content-Type': 'application/json', 'Prefer': 'return=representation', 'Cache-Control': 'no-cache' },
       body: body ? JSON.stringify(body) : null
     });
     if (!res.ok) throw new Error('HTTP ' + res.status + ': ' + await res.text());
@@ -7269,7 +7270,7 @@
     updateCheckToggleBtn(boxId);
   }
 
-  var isSavingMatch = false;
+  var isSavingMatch = false, saveMatchChain = Promise.resolve();
   async function saveMatch() {
     if (isSavingMatch) return;
     var gid = document.getElementById('match-game').value;
@@ -7383,13 +7384,11 @@
     } finally {
       isSavingMatch = false;
       if (sdk && sdk.disableClosingConfirmation) { try { sdk.disableClosingConfirmation(); } catch (e) {} }
-      setTimeout(function() {
-        if (saveBtn) {
-          saveBtn.disabled = false;
-          saveBtn.style.background = '';
-          saveBtn.textContent = 'Сохранить партию';
-        }
-      }, 320);
+      if (saveBtn) {
+        saveBtn.disabled = false;
+        saveBtn.style.background = '';
+        saveBtn.textContent = 'Сохранить партию';
+      }
     }
   }
 

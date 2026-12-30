@@ -1468,14 +1468,20 @@
     </div>
   </div>
 
-  <div id="pin-game-info-modal" class="modal" style="z-index:240;" onclick="if(event.target===this)this.classList.remove('open')">
+  <div id="pin-game-modal" class="modal" style="z-index:240;" onclick="if(event.target===this)this.classList.remove('open')">
     <div class="modal-box">
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
         <h3 style="margin:0;">&#128204; Настолка по умолчанию</h3>
-        <button type="button" class="m-close-btn" onclick="document.getElementById('pin-game-info-modal').classList.remove('open')">&#10005;</button>
+        <button type="button" class="m-close-btn" onclick="document.getElementById('pin-game-modal').classList.remove('open')">&#10005;</button>
       </div>
       <div class="hint" style="margin-bottom:10px;line-height:1.4;">Закреплённая игра автоматически подставляется в фильтрах таблицы и истории при входе в бота. Настраивать её могут администраторы и владелец клуба.</div>
-      <div id="pin-game-info-val" class="card" style="margin-bottom:0;font-weight:700;font-size:14px;"></div>
+      <div id="pin-search-wrap" style="display:none;margin-bottom:8px;">
+        <input type="text" id="pin-search-inp" placeholder="Быстрый поиск..." oninput="renderPinGameList()" style="margin-bottom:0;min-height:38px;font-size:14px;">
+      </div>
+      <div id="pin-game-list"></div>
+      <div id="pin-foot" class="modal-foot" style="display:none;">
+        <button type="button" class="primary" id="pin-save-btn" onclick="savePinnedGame()">Сохранить</button>
+      </div>
     </div>
   </div>
 
@@ -2575,14 +2581,63 @@
     }
   }
 
+  var _pinDraftGid = null;
+
   function openPinGameModal() {
-    if (isStaff()) {
-      openCustomSelect(document.getElementById('pin-game-sel'));
-      return;
+    _pinDraftGid = roomCfg.pinned_game_id ? Number(roomCfg.pinned_game_id) : null;
+    var list = sortedGames();
+    var sWrap = document.getElementById('pin-search-wrap');
+    var sInp = document.getElementById('pin-search-inp');
+    if (sInp) sInp.value = '';
+    if (sWrap) sWrap.style.display = list.length > 7 ? 'block' : 'none';
+    renderPinGameList();
+    document.getElementById('pin-game-modal').classList.add('open');
+  }
+
+  function selectPinGameDraft(gid) {
+    if (!isStaff()) return;
+    hapticTick();
+    _pinDraftGid = gid;
+    renderPinGameList();
+  }
+
+  function renderPinGameList() {
+    var staff = isStaff();
+    var foot = document.getElementById('pin-foot');
+    if (foot) foot.style.display = staff ? 'block' : 'none';
+
+    var qEl = document.getElementById('pin-search-inp');
+    var q = qEl ? String(qEl.value || '').trim().toLowerCase() : '';
+    var list = sortedGames().filter(function(g) {
+      if (!q) return true;
+      return String(g.name || '').toLowerCase().indexOf(q) !== -1;
+    });
+
+    var items = [];
+    if (!q) {
+      var isNoneSel = !_pinDraftGid;
+      items.push(
+        '<div class="csel-opt' + (isNoneSel ? ' sel' : '') + '" style="' + (staff ? '' : 'cursor:default;') + '"' + (staff ? ' onclick="selectPinGameDraft(null)"' : '') + '>' +
+          '<span style="min-width:0;line-height:1.25;word-break:break-word;">Не закреплена</span>' +
+          (isNoneSel ? '<span style="color:var(--btn);font-weight:700;flex-shrink:0;">&#10003;</span>' : '') +
+        '</div>'
+      );
     }
-    var pg = roomCfg.pinned_game_id ? games.find(function(g) { return String(g.id) === String(roomCfg.pinned_game_id); }) : null;
-    document.getElementById('pin-game-info-val').textContent = pg ? gameLabel(pg) : 'Не закреплена';
-    document.getElementById('pin-game-info-modal').classList.add('open');
+
+    list.forEach(function(g) {
+      var isSel = _pinDraftGid && String(_pinDraftGid) === String(g.id);
+      items.push(
+        '<div class="csel-opt' + (isSel ? ' sel' : '') + '" style="' + (staff ? '' : 'cursor:default;') + '"' + (staff ? (' onclick="selectPinGameDraft(' + g.id + ')"') : '') + '>' +
+          '<span style="min-width:0;line-height:1.25;word-break:break-word;">' + esc(gameLabel(g)) + '</span>' +
+          (isSel ? '<span style="color:var(--btn);font-weight:700;flex-shrink:0;">&#10003;</span>' : '') +
+        '</div>'
+      );
+    });
+
+    var box = document.getElementById('pin-game-list');
+    if (box) {
+      box.innerHTML = items.length ? items.join('') : '<div class="hint" style="text-align:center;padding:12px 0;">Ничего не найдено</div>';
+    }
   }
 
   function openPtsCfgModal() {
@@ -2946,11 +3001,14 @@
 
   async function savePinnedGame() {
     if (!isStaff()) return;
-    var val = document.getElementById('pin-game-sel').value;
-    var gid = val ? Number(val) : null;
+    var gid = _pinDraftGid ? Number(_pinDraftGid) : null;
+    var btn = document.getElementById('pin-save-btn');
+    if (btn) { btn.disabled = true; btn.textContent = 'Сохранение...'; }
     try {
       await upsertRoomSettings({ pinned_game_id: gid });
       roomCfg.pinned_game_id = gid;
+      var pinSel = document.getElementById('pin-game-sel');
+      if (pinSel) pinSel.value = gid ? String(gid) : '';
       document.getElementById('filter-game').value = gid ? String(gid) : 'all';
       fillFilterExpansions('board');
       var hg = document.getElementById('hist-game');
@@ -2961,8 +3019,13 @@
       renderBoard();
       renderHist();
       renderRoomManageControls();
+      document.getElementById('pin-game-modal').classList.remove('open');
       tgAlert(gid ? '✅ Настолка закреплена для фильтров!' : '✅ Закреп настолки снят.');
-    } catch (e) { tgAlert('Ошибка сохранения: ' + e.message); }
+    } catch (e) {
+      tgAlert('Ошибка сохранения: ' + e.message);
+    } finally {
+      if (btn) { btn.disabled = false; btn.textContent = 'Сохранить'; }
+    }
   }
 
   async function saveRosterForm() {

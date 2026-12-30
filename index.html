@@ -828,12 +828,23 @@
       <div class="set-sec-lbl">Запись и таблица</div>
       <div class="card">
         <div class="set-list">
-          <div class="set-row click" id="set-row-porder" onclick="openPlayerOrderModal()">
+          <div class="set-row click" id="set-row-porder" onclick="openOrderModal('players')">
             <div class="set-row-l">
               <span class="set-row-ic">&#128290;</span>
               <div style="min-width:0;">
                 <div class="set-row-t">Порядок игроков</div>
                 <div class="set-row-s" id="set-porder-sub">По алфавиту</div>
+              </div>
+            </div>
+            <span class="set-row-r">&rarr;</span>
+          </div>
+
+          <div class="set-row click" id="set-row-gorder" onclick="openOrderModal('games')">
+            <div class="set-row-l">
+              <span class="set-row-ic">&#129513;</span>
+              <div style="min-width:0;">
+                <div class="set-row-t">Порядок настолок</div>
+                <div class="set-row-s" id="set-gorder-sub">По алфавиту</div>
               </div>
             </div>
             <span class="set-row-r">&rarr;</span>
@@ -1438,13 +1449,18 @@
   <div id="player-order-modal" class="modal" style="z-index:240;" onclick="if(event.target===this)this.classList.remove('open')">
     <div class="modal-box">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
-        <h3 style="margin:0;">&#128290; Порядок игроков</h3>
+        <h3 id="po-modal-title" style="margin:0;">&#128290; Порядок игроков</h3>
         <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
           <button type="button" class="small" id="po-reset-btn" style="display:none;color:var(--hint);" onclick="resetPlayerOrderInputs()">Сбросить</button>
           <button type="button" class="m-close-btn" onclick="document.getElementById('player-order-modal').classList.remove('open')">&#10005;</button>
         </div>
       </div>
-      <div class="hint" style="margin-bottom:10px;line-height:1.4;">Позволяет закрепить постоянных участников клуба первыми (1, 2, 3...) во всех списках — в записи партии, на столе, в калькуляторе и фильтрах. Игроки без номера идут ниже по алфавиту. Настраивать порядок могут администраторы и владелец клуба.</div>
+      <div id="po-modal-desc" class="hint" style="margin-bottom:10px;line-height:1.4;"></div>
+      <div class="seg-bar" id="po-mode-bar" style="margin-bottom:10px;">
+        <button type="button" class="seg-tab active" id="po-mode-alpha" onclick="setOrderModalMode('alpha')">По алфавиту</button>
+        <button type="button" class="seg-tab" id="po-mode-freq" onclick="setOrderModalMode('freq')">По активности</button>
+        <button type="button" class="seg-tab" id="po-mode-manual" onclick="setOrderModalMode('manual')">Вручную</button>
+      </div>
       <div id="po-list"></div>
       <div id="po-foot" class="modal-foot" style="display:none;">
         <button type="button" class="primary" id="po-save-btn" onclick="savePlayerOrder()">Сохранить порядок</button>
@@ -1458,7 +1474,7 @@
         <h3 style="margin:0;">&#128204; Настолка по умолчанию</h3>
         <button type="button" class="m-close-btn" onclick="document.getElementById('pin-game-info-modal').classList.remove('open')">&#10005;</button>
       </div>
-      <div class="hint" style="margin-bottom:10px;line-height:1.4;">Закреплённая игра автоматически подставляется при записи партии и в фильтрах таблицы при входе в бота. Изменять её могут администраторы и владелец клуба.</div>
+      <div class="hint" style="margin-bottom:10px;line-height:1.4;">Закреплённая игра автоматически подставляется в фильтрах таблицы и истории при входе в бота. Настраивать её могут администраторы и владелец клуба.</div>
       <div id="pin-game-info-val" class="card" style="margin-bottom:0;font-weight:700;font-size:14px;"></div>
     </div>
   </div>
@@ -2364,66 +2380,157 @@
     document.getElementById('rosters-list-modal').classList.add('open');
   }
 
-  var _poDraftIds = [];
-
-  function openPlayerOrderModal() {
-    var ordMap = roomCfg.player_order || {};
-    var actList = activePlayers();
-    var validSet = new Set(actList.map(function(p) { return String(p.id); }));
-    _poDraftIds = Object.keys(ordMap)
-      .filter(function(k) { return validSet.has(k) && Number(ordMap[k]) > 0; })
-      .sort(function(a, b) { return Number(ordMap[a]) - Number(ordMap[b]); })
-      .map(function(k) { return Number(k); });
-
-    renderPlayerOrderList();
-    document.getElementById('player-order-modal').classList.add('open');
+  function getPlayersOrderMode() {
+    var po = roomCfg.player_order || {};
+    if (po._p_mode === 'active' || po._p_mode === 'manual' || po._p_mode === 'alpha') return po._p_mode;
+    var actIds = new Set(players.filter(function(p) { return !p.is_archived; }).map(function(p) { return String(p.id); }));
+    var hasManual = Object.keys(po).some(function(k) { return k.indexOf('_') !== 0 && actIds.has(k) && Number(po[k]) > 0; });
+    return hasManual ? 'manual' : 'alpha';
   }
 
-  function togglePlayerOrderPick(pid) {
+  function getGamesOrderMode() {
+    var po = roomCfg.player_order || {};
+    if (po._g_mode === 'popular' || po._g_mode === 'manual' || po._g_mode === 'alpha') return po._g_mode;
+    var gMap = (po._g_order && typeof po._g_order === 'object') ? po._g_order : {};
+    var gIds = new Set(games.map(function(g) { return String(g.id); }));
+    var hasManual = Object.keys(gMap).some(function(k) { return gIds.has(k) && Number(gMap[k]) > 0; });
+    return hasManual ? 'manual' : 'alpha';
+  }
+
+  function sortedGames() {
+    var mode = getGamesOrderMode();
+    var byAlpha = function(a, b) {
+      var sa = String(a.name || '').toLowerCase(), sb = String(b.name || '').toLowerCase();
+      return sa < sb ? -1 : (sa > sb ? 1 : 0);
+    };
+    if (mode === 'popular') {
+      var cntMap = {};
+      matches.forEach(function(m) { cntMap[m.game_id] = (cntMap[m.game_id] || 0) + 1; });
+      return games.slice().sort(function(a, b) {
+        var diff = (cntMap[b.id] || 0) - (cntMap[a.id] || 0);
+        return diff !== 0 ? diff : byAlpha(a, b);
+      });
+    }
+    if (mode === 'manual') {
+      var po = roomCfg.player_order || {};
+      var gOrd = (po._g_order && typeof po._g_order === 'object') ? po._g_order : {};
+      return games.slice().sort(function(a, b) {
+        var oa = Number(gOrd[String(a.id)] || 0);
+        var ob = Number(gOrd[String(b.id)] || 0);
+        if (oa > 0 && ob > 0 && oa !== ob) return oa - ob;
+        if (oa > 0 && ob <= 0) return -1;
+        if (ob > 0 && oa <= 0) return 1;
+        return byAlpha(a, b);
+      });
+    }
+    return games.slice().sort(byAlpha);
+  }
+
+  function refreshAllGameSelects() {
+    var list = sortedGames();
+    var mg = document.getElementById('match-game');
+    if (mg) {
+      var prevMg = mg.value;
+      mg.innerHTML = '';
+      if (list.length) {
+        list.forEach(function(g) { mg.add(new Option(gameLabel(g), g.id)); });
+        if (prevMg && list.some(function(g) { return String(g.id) === String(prevMg); })) mg.value = prevMg;
+      } else {
+        mg.add(new Option('Нажмите +, чтобы добавить игру', ''));
+      }
+    }
+    fillFilterGames('board');
+    fillFilterGames('hist');
+    renderGamesList();
+    renderCheck();
+  }
+
+  var _orderModalScope = 'players', _orderDraftMode = 'alpha', _poDraftIds = [];
+
+  function openOrderModal(scope) {
+    _orderModalScope = scope || 'players';
+    var isGames = _orderModalScope === 'games';
+    document.getElementById('po-modal-title').textContent = isGames ? '🧩 Порядок настолок' : '🔢 Порядок игроков';
+    document.getElementById('po-modal-desc').textContent = isGames
+      ? 'Определяет порядок настольных игр при записи партии, в каталоге клуба, фильтрах и инструментах стола. Настраивать порядок могут администраторы и владелец.'
+      : 'Определяет порядок участников клуба во всех списках — при записи партии, на столе, в калькуляторе и фильтрах. Настраивать порядок могут администраторы и владелец.';
+    document.getElementById('po-mode-freq').textContent = isGames ? 'По популярности' : 'По активности';
+
+    var po = roomCfg.player_order || {};
+    if (isGames) {
+      var gMode = getGamesOrderMode();
+      _orderDraftMode = gMode === 'popular' ? 'freq' : gMode;
+      var gMap = (po._g_order && typeof po._g_order === 'object') ? po._g_order : {};
+      var validG = new Set(games.map(function(g) { return String(g.id); }));
+      _poDraftIds = Object.keys(gMap).filter(function(k) { return validG.has(k) && Number(gMap[k]) > 0; }).sort(function(a, b) { return Number(gMap[a]) - Number(gMap[b]); }).map(Number);
+    } else {
+      var pMode = getPlayersOrderMode();
+      _orderDraftMode = pMode === 'active' ? 'freq' : pMode;
+      var validP = new Set(players.filter(function(p) { return !p.is_archived; }).map(function(p) { return String(p.id); }));
+      _poDraftIds = Object.keys(po).filter(function(k) { return k.indexOf('_') !== 0 && validP.has(k) && Number(po[k]) > 0; }).sort(function(a, b) { return Number(po[a]) - Number(po[b]); }).map(Number);
+    }
+    renderPlayerOrderList();
+    document.getElementById('player-order-modal').classList.add('open');
+    requestAnimationFrame(syncAllSegPills);
+  }
+
+  function setOrderModalMode(m) {
     if (!isStaff()) return;
+    _orderDraftMode = m;
+    renderPlayerOrderList();
+  }
+
+  function togglePlayerOrderPick(itemId) {
+    if (!isStaff() || _orderDraftMode !== 'manual') return;
     hapticTick();
-    var idx = _poDraftIds.indexOf(pid);
-    if (idx === -1) _poDraftIds.push(pid);
+    var idx = _poDraftIds.indexOf(itemId);
+    if (idx === -1) _poDraftIds.push(itemId);
     else _poDraftIds.splice(idx, 1);
     renderPlayerOrderList();
   }
 
   function renderPlayerOrderList() {
-    var staff = isStaff();
-    var list = activePlayers().slice().sort(function(a, b) {
-      var ia = _poDraftIds.indexOf(a.id);
-      var ib = _poDraftIds.indexOf(b.id);
-      if (ia !== -1 && ib !== -1) return ia - ib;
-      if (ia !== -1) return -1;
-      if (ib !== -1) return 1;
-      var sa = String(a.name || '').toLowerCase(), sb = String(b.name || '').toLowerCase();
-      return sa < sb ? -1 : (sa > sb ? 1 : 0);
+    var staff = isStaff(), isGames = _orderModalScope === 'games', isManual = _orderDraftMode === 'manual';
+    ['alpha', 'freq', 'manual'].forEach(function(k) {
+      var b = document.getElementById('po-mode-' + k);
+      if (b) { b.classList.toggle('active', _orderDraftMode === k); b.disabled = !staff; }
     });
-
-    var foot = document.getElementById('po-foot');
-    var rstBtn = document.getElementById('po-reset-btn');
-    if (foot) foot.style.display = staff ? 'block' : 'none';
-    if (rstBtn) rstBtn.style.display = (staff && _poDraftIds.length > 0) ? 'inline-block' : 'none';
+    syncAllSegPills();
+    document.getElementById('po-foot').style.display = staff ? 'block' : 'none';
+    document.getElementById('po-reset-btn').style.display = (staff && isManual && _poDraftIds.length > 0) ? 'inline-block' : 'none';
 
     var box = document.getElementById('po-list');
-    if (!list.length) {
-      box.innerHTML = '<div class="hint" style="text-align:center;padding:12px 0;">В клубе пока нет игроков</div>';
+    var byAlpha = function(a, b) { var sa = String(a.name || '').toLowerCase(), sb = String(b.name || '').toLowerCase(); return sa < sb ? -1 : (sa > sb ? 1 : 0); };
+    var cntMap = {};
+    if (_orderDraftMode === 'freq') {
+      if (isGames) matches.forEach(function(m) { cntMap[m.game_id] = (cntMap[m.game_id] || 0) + 1; });
+      else parts.forEach(function(mp) { cntMap[mp.player_id] = (cntMap[mp.player_id] || 0) + 1; });
+    }
+    var rawItems = isGames ? games.slice() : players.filter(function(p) { return !p.is_archived; });
+    if (!rawItems.length) {
+      box.innerHTML = '<div class="hint" style="text-align:center;padding:12px 0;">' + (isGames ? 'В клубе пока нет настолок' : 'В клубе пока нет игроков') + '</div>';
       return;
     }
-    box.innerHTML = list.map(function(p) {
-      var ordIdx = _poDraftIds.indexOf(p.id);
-      var isPicked = ordIdx !== -1;
-      var rowStyle = 'margin-bottom:6px;padding:9px 11px;' +
-        (staff ? 'cursor:pointer;' : '') +
-        (isPicked ? 'border-color:var(--btn);background:rgba(59,130,246,0.1);' : '');
-      var badgeHtml = isPicked
-        ? '<span class="badge" style="background:var(--btn);color:#fff;min-width:30px;text-align:center;">#' + (ordIdx + 1) + '</span>'
-        : '<span class="badge" style="color:var(--hint);min-width:30px;text-align:center;">—</span>';
-      var clickAttr = staff ? (' onclick="togglePlayerOrderPick(' + p.id + ')"') : '';
-      return '<div class="p-row" style="' + rowStyle + '"' + clickAttr + '>' +
-        '<span style="font-weight:' + (isPicked ? '700' : '500') + ';white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-right:8px;">' + esc((p.avatar || '🎲') + ' ' + p.name) + '</span>' +
-        badgeHtml +
-      '</div>';
+    var list = rawItems.sort(function(a, b) {
+      if (_orderDraftMode === 'freq') return ((cntMap[b.id] || 0) - (cntMap[a.id] || 0)) || byAlpha(a, b);
+      if (isManual) {
+        var ia = _poDraftIds.indexOf(a.id), ib = _poDraftIds.indexOf(b.id);
+        if (ia !== -1 && ib !== -1) return ia - ib;
+        if (ia !== -1) return -1;
+        if (ib !== -1) return 1;
+      }
+      return byAlpha(a, b);
+    });
+    box.innerHTML = list.map(function(item) {
+      var label = isGames ? gameLabel(item) : ((item.avatar || '🎲') + ' ' + item.name);
+      if (isManual) {
+        var ordIdx = _poDraftIds.indexOf(item.id), isPicked = ordIdx !== -1;
+        var rowStyle = 'margin-bottom:6px;padding:9px 11px;' + (staff ? 'cursor:pointer;' : '') + (isPicked ? 'border-color:var(--btn);background:var(--btn-local-bg);' : '');
+        var badgeHtml = isPicked ? '<span class="badge" style="background:var(--btn);color:#fff;min-width:30px;text-align:center;">#' + (ordIdx + 1) + '</span>' : '<span class="badge" style="color:var(--hint);min-width:30px;text-align:center;">—</span>';
+        return '<div class="p-row" style="' + rowStyle + '"' + (staff ? (' onclick="togglePlayerOrderPick(' + item.id + ')"') : '') + '><span style="font-weight:' + (isPicked ? '700' : '500') + ';white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-right:8px;">' + esc(label) + '</span>' + badgeHtml + '</div>';
+      }
+      var rightInfo = _orderDraftMode === 'freq' ? '<span class="badge" style="color:var(--hint);">' + pluralGames(cntMap[item.id] || 0) + '</span>' : '';
+      return '<div class="p-row" style="margin-bottom:6px;padding:9px 11px;"><span style="font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-right:8px;">' + esc(label) + '</span>' + rightInfo + '</div>';
     }).join('');
   }
 
@@ -2436,19 +2543,31 @@
 
   async function savePlayerOrder() {
     if (!isStaff()) return;
-    var nextMap = {};
-    _poDraftIds.forEach(function(pid, idx) { nextMap[String(pid)] = idx + 1; });
+    var isGames = _orderModalScope === 'games';
+    var prevPo = roomCfg.player_order || {}, nextPo = {};
+    Object.keys(prevPo).forEach(function(k) {
+      if (isGames) { if (k !== '_g_mode' && k !== '_g_order') nextPo[k] = prevPo[k]; }
+      else { if (k === '_g_mode' || k === '_g_order') nextPo[k] = prevPo[k]; }
+    });
+    if (isGames) {
+      nextPo._g_mode = _orderDraftMode === 'freq' ? 'popular' : _orderDraftMode;
+      var gMap = {};
+      if (_orderDraftMode === 'manual') _poDraftIds.forEach(function(gid, idx) { gMap[String(gid)] = idx + 1; });
+      nextPo._g_order = gMap;
+    } else {
+      nextPo._p_mode = _orderDraftMode === 'freq' ? 'active' : _orderDraftMode;
+      if (_orderDraftMode === 'manual') _poDraftIds.forEach(function(pid, idx) { nextPo[String(pid)] = idx + 1; });
+    }
     var btn = document.getElementById('po-save-btn');
     if (btn) { btn.disabled = true; btn.textContent = 'Сохранение...'; }
     try {
-      await upsertRoomSettings({ player_order: nextMap });
-      roomCfg.player_order = nextMap;
+      await upsertRoomSettings({ player_order: nextPo });
+      roomCfg.player_order = nextPo;
       renderRoomManageControls();
-      renderCheck();
-      renderTableTab();
-      renderPlayersTab();
+      if (isGames) refreshAllGameSelects();
+      else { renderCheck(); renderTableTab(); renderPlayersTab(); }
       document.getElementById('player-order-modal').classList.remove('open');
-      tgAlert('✅ Порядок игроков сохранён!');
+      tgAlert(isGames ? '✅ Порядок настолок сохранён!' : '✅ Порядок игроков сохранён!');
     } catch (e) {
       tgAlert('Ошибка сохранения: ' + e.message);
     } finally {
@@ -2610,6 +2729,11 @@
         fg.value = String(roomCfg.pinned_game_id);
         fillFilterExpansions('board');
       }
+      var hg = document.getElementById('hist-game');
+      if (hg) {
+        hg.value = String(roomCfg.pinned_game_id);
+        fillFilterExpansions('hist');
+      }
     }
     if (roomCfg.pinned_roster_id) {
       var ros = roomCfg.rosters.find(function(x) { return String(x.id) === String(roomCfg.pinned_roster_id); });
@@ -2663,15 +2787,36 @@
     var pinSel = document.getElementById('pin-game-sel');
     if (pinSel) {
       pinSel.innerHTML = '<option value="">Не закреплена</option>';
-      games.forEach(function(g) { pinSel.add(new Option(gameLabel(g), g.id)); });
+      sortedGames().forEach(function(g) { pinSel.add(new Option(gameLabel(g), g.id)); });
       pinSel.value = roomCfg.pinned_game_id ? String(roomCfg.pinned_game_id) : '';
     }
     var poSub = document.getElementById('set-porder-sub');
     if (poSub) {
-      var ordMap = roomCfg.player_order || {};
-      var actIds = new Set(activePlayers().map(function(p) { return String(p.id); }));
-      var setCnt = Object.keys(ordMap).filter(function(k) { return actIds.has(k) && Number(ordMap[k]) > 0; }).length;
-      poSub.textContent = setCnt > 0 ? ('Настроено: ' + setCnt + ' чел.') : 'По алфавиту';
+      var pMode = getPlayersOrderMode();
+      if (pMode === 'active') {
+        poSub.textContent = 'По активности';
+      } else if (pMode === 'manual') {
+        var ordMap = roomCfg.player_order || {};
+        var actIds = new Set(activePlayers().map(function(p) { return String(p.id); }));
+        var setCnt = Object.keys(ordMap).filter(function(k) { return k.indexOf('_') !== 0 && actIds.has(k) && Number(ordMap[k]) > 0; }).length;
+        poSub.textContent = setCnt > 0 ? ('Вручную (' + setCnt + ' чел.)') : 'Вручную';
+      } else {
+        poSub.textContent = 'По алфавиту';
+      }
+    }
+    var goSub = document.getElementById('set-gorder-sub');
+    if (goSub) {
+      var gMode = getGamesOrderMode();
+      if (gMode === 'popular') {
+        goSub.textContent = 'По популярности';
+      } else if (gMode === 'manual') {
+        var gMap = (roomCfg.player_order && roomCfg.player_order._g_order) || {};
+        var gIds = new Set(games.map(function(g) { return String(g.id); }));
+        var gCnt = Object.keys(gMap).filter(function(k) { return gIds.has(k) && Number(gMap[k]) > 0; }).length;
+        goSub.textContent = gCnt > 0 ? ('Вручную (' + pluralGames(gCnt) + ')') : 'Вручную';
+      } else {
+        goSub.textContent = 'По алфавиту';
+      }
     }
 
     var pg = roomCfg.pinned_game_id ? games.find(function(g) { return String(g.id) === String(roomCfg.pinned_game_id); }) : null;
@@ -2808,13 +2953,15 @@
       roomCfg.pinned_game_id = gid;
       document.getElementById('filter-game').value = gid ? String(gid) : 'all';
       fillFilterExpansions('board');
-      if (gid) {
-        document.getElementById('match-game').value = String(gid);
-        renderCheck();
+      var hg = document.getElementById('hist-game');
+      if (hg) {
+        hg.value = gid ? String(gid) : 'all';
+        fillFilterExpansions('hist');
       }
       renderBoard();
+      renderHist();
       renderRoomManageControls();
-      tgAlert(gid ? '✅ Настолка закреплена по умолчанию!' : '✅ Закреп настолки снят.');
+      tgAlert(gid ? '✅ Настолка закреплена для фильтров!' : '✅ Закреп настолки снят.');
     } catch (e) { tgAlert('Ошибка сохранения: ' + e.message); }
   }
 
@@ -3097,13 +3244,12 @@
 
     var mg = document.getElementById('match-game');
     var prevMatchGame = mg.value;
+    var orderedG = sortedGames();
     mg.innerHTML = '';
-    if (games.length) {
-      games.forEach(function(g) { mg.add(new Option(gameLabel(g), g.id)); });
-      if (prevMatchGame && games.some(function(g) { return String(g.id) === String(prevMatchGame); })) {
+    if (orderedG.length) {
+      orderedG.forEach(function(g) { mg.add(new Option(gameLabel(g), g.id)); });
+      if (prevMatchGame && orderedG.some(function(g) { return String(g.id) === String(prevMatchGame); })) {
         mg.value = prevMatchGame;
-      } else if (roomCfg.pinned_game_id && games.some(function(g) { return String(g.id) === String(roomCfg.pinned_game_id); })) {
-        mg.value = String(roomCfg.pinned_game_id);
       }
     } else {
       mg.add(new Option('Нажмите +, чтобы добавить игру', ''));
@@ -3113,16 +3259,31 @@
   }
 
   function sortPlayersByOrder(arr) {
-    var pOrd = roomCfg.player_order || {};
-    return arr.slice().sort(function(a, b) {
-      var oa = Number(pOrd[String(a.id)] || 0);
-      var ob = Number(pOrd[String(b.id)] || 0);
-      if (oa > 0 && ob > 0 && oa !== ob) return oa - ob;
-      if (oa > 0 && ob <= 0) return -1;
-      if (ob > 0 && oa <= 0) return 1;
+    var mode = getPlayersOrderMode();
+    var byAlpha = function(a, b) {
       var sa = String(a.name || '').toLowerCase(), sb = String(b.name || '').toLowerCase();
       return sa < sb ? -1 : (sa > sb ? 1 : 0);
-    });
+    };
+    if (mode === 'active') {
+      var pCnt = {};
+      parts.forEach(function(mp) { pCnt[mp.player_id] = (pCnt[mp.player_id] || 0) + 1; });
+      return arr.slice().sort(function(a, b) {
+        var diff = (pCnt[b.id] || 0) - (pCnt[a.id] || 0);
+        return diff !== 0 ? diff : byAlpha(a, b);
+      });
+    }
+    if (mode === 'manual') {
+      var pOrd = roomCfg.player_order || {};
+      return arr.slice().sort(function(a, b) {
+        var oa = Number(pOrd[String(a.id)] || 0);
+        var ob = Number(pOrd[String(b.id)] || 0);
+        if (oa > 0 && ob > 0 && oa !== ob) return oa - ob;
+        if (oa > 0 && ob <= 0) return -1;
+        if (ob > 0 && oa <= 0) return 1;
+        return byAlpha(a, b);
+      });
+    }
+    return arr.slice().sort(byAlpha);
   }
 
   function activePlayers() { return sortPlayersByOrder(players.filter(function(p) { return !p.is_archived; })); }
@@ -3219,7 +3380,7 @@
       return;
     }
     var weekAgoTs = Date.now() - 7 * 86400000;
-    box.innerHTML = games.map(function(g) {
+    box.innerHTML = sortedGames().map(function(g) {
       var gMatches = matches.filter(function(m) { return m.game_id === g.id; });
       var cnt = gMatches.length;
       var weekCnt = gMatches.filter(function(m) { return new Date(m.played_at).getTime() >= weekAgoTs; }).length;
@@ -4239,7 +4400,7 @@
         var mg = document.getElementById('match-game');
         var prevG = mg.value;
         mg.innerHTML = '';
-        games.forEach(function(g) { mg.add(new Option(gameLabel(g), g.id)); });
+        sortedGames().forEach(function(g) { mg.add(new Option(gameLabel(g), g.id)); });
         if (prevG) mg.value = prevG;
         fillFilterGames('board');
         fillFilterGames('hist');
@@ -4271,7 +4432,7 @@
           });
           var mgNew = document.getElementById('match-game');
           mgNew.innerHTML = '';
-          games.forEach(function(g) { mgNew.add(new Option(gameLabel(g), g.id)); });
+          sortedGames().forEach(function(g) { mgNew.add(new Option(gameLabel(g), g.id)); });
           mgNew.value = d[0].id;
           fillFilterGames('board');
           fillFilterGames('hist');
@@ -5267,7 +5428,7 @@
       var sel = document.getElementById('table-points-game');
       var noHint = document.getElementById('table-no-points-hint');
       var btn = trBox.querySelector('button');
-      var ptsGames = games.filter(function(g) { return g.win_type === 'points' && getGameModes(g).indexOf('ffa') !== -1; });
+      var ptsGames = sortedGames().filter(function(g) { return g.win_type === 'points' && getGameModes(g).indexOf('ffa') !== -1; });
       var prevVal = sel.value || document.getElementById('match-game').value;
       sel.innerHTML = '';
       if (!ptsGames.length) {
@@ -8005,7 +8166,7 @@
     var diff = diffEl ? diffEl.value : 'all';
     var prev = gameEl.value;
     gameEl.innerHTML = '<option value="all">Все настольные игры</option>';
-    games.filter(function(g) {
+    sortedGames().filter(function(g) {
       if (diff !== 'all' && (g.difficulty || 'medium') !== diff) return false;
       if (scope === 'board' && !isGameAllowedInBoardMode(g, boardMode)) return false;
       return true;
@@ -9608,7 +9769,7 @@
     var m = matches.find(function(x) { return x.id === mid; }), mp = parts.filter(function(x) { return x.match_id === mid; });
     editingMatchId = mid;
     var eg = document.getElementById('em-game'); eg.innerHTML = '';
-    games.forEach(function(g) { eg.add(new Option(gameLabel(g), g.id)); });
+    sortedGames().forEach(function(g) { eg.add(new Option(gameLabel(g), g.id)); });
     eg.value = m.game_id;
     checkState['em-players'].mode = m.game_mode || 'ffa';
     checkState['em-players'].expansions = Array.isArray(m.expansions) ? m.expansions.slice() : [];
@@ -10168,7 +10329,7 @@
 
   var _cselTarget = null;
   var CSEL_HINTS = {
-    'pin-game-sel': 'Закреплённая игра автоматически подставляется при записи партии и в фильтрах таблицы при входе в бота. Изменять её могут администраторы и владелец клуба.'
+    'pin-game-sel': 'Закреплённая игра автоматически подставляется в фильтрах таблицы и истории при входе в бота. Настраивать её могут администраторы и владелец клуба.'
   };
   var CSEL_TITLES = {
     'match-game': '🧩 Выберите игру',

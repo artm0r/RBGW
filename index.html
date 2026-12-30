@@ -2527,16 +2527,27 @@
       }
       return byAlpha(a, b);
     });
+    var layersMini = STAT_SVG.layers.replace('width="15" height="15"', 'width="13" height="13"');
     box.innerHTML = list.map(function(item) {
       var label = isGames ? gameLabel(item) : ((item.avatar || '🎲') + ' ' + item.name);
       if (isManual) {
         var ordIdx = _poDraftIds.indexOf(item.id), isPicked = ordIdx !== -1;
-        var rowStyle = 'margin-bottom:6px;padding:9px 11px;' + (staff ? 'cursor:pointer;' : '') + (isPicked ? 'border-color:var(--btn);background:var(--btn-local-bg);' : '');
-        var badgeHtml = isPicked ? '<span class="badge" style="background:var(--btn);color:#fff;min-width:30px;text-align:center;">#' + (ordIdx + 1) + '</span>' : '<span class="badge" style="color:var(--hint);min-width:30px;text-align:center;">—</span>';
-        return '<div class="p-row" style="' + rowStyle + '"' + (staff ? (' onclick="togglePlayerOrderPick(' + item.id + ')"') : '') + '><span style="font-weight:' + (isPicked ? '700' : '500') + ';white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-right:8px;">' + esc(label) + '</span>' + badgeHtml + '</div>';
+        var rowStyle = 'margin-bottom:6px;padding:9px 11px;gap:8px;' + (staff ? 'cursor:pointer;' : '') + (isPicked ? 'border-color:var(--btn);background:var(--btn-local-bg);' : '');
+        var badgeHtml = isPicked
+          ? '<span class="badge" style="background:var(--btn);color:#fff;min-width:32px;text-align:center;flex-shrink:0;white-space:nowrap;">#' + (ordIdx + 1) + '</span>'
+          : '<span class="badge" style="color:var(--hint);min-width:32px;text-align:center;flex-shrink:0;white-space:nowrap;">—</span>';
+        return '<div class="p-row" style="' + rowStyle + '"' + (staff ? (' onclick="togglePlayerOrderPick(' + item.id + ')"') : '') + '>' +
+          '<span style="min-width:0;flex:1;font-weight:' + (isPicked ? '700' : '500') + ';line-height:1.25;word-break:break-word;">' + esc(label) + '</span>' +
+          badgeHtml +
+        '</div>';
       }
-      var rightInfo = _orderDraftMode === 'freq' ? '<span class="badge" style="color:var(--hint);">' + pluralGames(cntMap[item.id] || 0) + '</span>' : '';
-      return '<div class="p-row" style="margin-bottom:6px;padding:9px 11px;"><span style="font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-right:8px;">' + esc(label) + '</span>' + rightInfo + '</div>';
+      var rightInfo = _orderDraftMode === 'freq'
+        ? '<span class="badge" style="min-width:56px;display:inline-flex;align-items:center;justify-content:flex-end;gap:4px;white-space:nowrap;font-variant-numeric:tabular-nums;color:var(--txt);flex-shrink:0;">' + layersMini + '<span>' + (cntMap[item.id] || 0) + '</span></span>'
+        : '';
+      return '<div class="p-row" style="margin-bottom:6px;padding:9px 11px;gap:8px;">' +
+        '<span style="min-width:0;flex:1;font-weight:500;line-height:1.25;word-break:break-word;">' + esc(label) + '</span>' +
+        rightInfo +
+      '</div>';
     }).join('');
   }
 

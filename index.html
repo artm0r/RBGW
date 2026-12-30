@@ -169,7 +169,10 @@
     .seg-bar.dragging .seg-pill { transition: none !important; box-shadow: 0 3px 10px rgba(37, 99, 235, 0.2), inset 0 0 0 1px rgba(37, 99, 235, 0.28); }
     .seg-tab { position: relative; z-index: 2; flex: 1; padding: 7px 6px; border-radius: 8.5px; border: none; background: transparent; color: var(--hint); font-size: 13px; font-weight: 600; cursor: pointer; transition: none; white-space: nowrap; }
     .seg-bar:not(.dragging) .seg-tab.active, .seg-bar.dragging .seg-tab.hover-drag { color: var(--txt); }
-    .tg-swipe-neighbor { position: fixed; left: 14px; right: 14px; background: var(--bg); pointer-events: none; z-index: 38; will-change: transform; overflow: hidden; }
+    .sub-carousel-view { overflow-x: hidden; width: 100%; }
+    .sub-carousel-track { display: flex; width: 100%; align-items: flex-start; will-change: transform; transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1); }
+    .sub-carousel-track.no-anim { transition: none !important; }
+    .sub-carousel-pane { flex: 0 0 100%; width: 100%; min-width: 0; }
     .seg-bar:not(.has-pill) .seg-tab.active { background: var(--bg); box-shadow: 0 1px 3px rgba(0,0,0,0.08); }
     .card .seg-bar:not(.has-pill) .seg-tab.active { background: var(--sec); box-shadow: none; }
     .tool-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
@@ -190,17 +193,12 @@
     .nav:not(.dragging) .nav-item.active { color: var(--btn); font-weight: 600; }
     .nav.dragging .nav-item.hover-drag { color: var(--btn); font-weight: 600; }
     .nav:not(.dragging) .nav-item.active svg, .nav.dragging .nav-item.hover-drag svg { transform: scale(1.08); }
-    .tab { display: none; } .tab.active { display: block; animation: tabFadeIn 0.22s cubic-bezier(0.2, 0.9, 0.3, 1); }
-    .tab.active.slide-r, .sub-pane-anim.slide-r { animation: tgPageInR 0.28s cubic-bezier(0.22, 1, 0.36, 1) both; }
-    .tab.active.slide-l, .sub-pane-anim.slide-l { animation: tgPageInL 0.28s cubic-bezier(0.22, 1, 0.36, 1) both; }
-    .tg-page-ghost { position: fixed; left: 14px; right: 14px; background: var(--bg); pointer-events: none; z-index: 40; will-change: transform, opacity; }
-    .tg-page-ghost.out-l { animation: tgPageOutL 0.28s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
-    .tg-page-ghost.out-r { animation: tgPageOutR 0.28s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
-    @keyframes tabFadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
-    @keyframes tgPageInR { from { opacity: 0.35; transform: translateX(28%); } to { opacity: 1; transform: translateX(0); } }
-    @keyframes tgPageInL { from { opacity: 0.35; transform: translateX(-28%); } to { opacity: 1; transform: translateX(0); } }
-    @keyframes tgPageOutL { from { opacity: 1; transform: translateX(0); } to { opacity: 0; transform: translateX(-28%); } }
-    @keyframes tgPageOutR { from { opacity: 1; transform: translateX(0); } to { opacity: 0; transform: translateX(28%); } }
+    .tab { display: none; } .tab.active { display: block; animation: tabFadeIn 0.18s ease-out; }
+    .tab.active.slide-r { animation: tgTabSlideR 0.24s cubic-bezier(0.22, 1, 0.36, 1) both; }
+    .tab.active.slide-l { animation: tgTabSlideL 0.24s cubic-bezier(0.22, 1, 0.36, 1) both; }
+    @keyframes tabFadeIn { from { opacity: 0; } to { opacity: 1; } }
+    @keyframes tgTabSlideR { from { opacity: 0; transform: translateX(18px); } to { opacity: 1; transform: translateX(0); } }
+    @keyframes tgTabSlideL { from { opacity: 0; transform: translateX(-18px); } to { opacity: 1; transform: translateX(0); } }
     .skel-row { height: 42px; border-radius: 10px; background: linear-gradient(90deg, var(--bg) 25%, rgba(128,128,128,0.12) 50%, var(--bg) 75%); background-size: 200% 100%; animation: skelShimmer 1.3s infinite linear; margin-bottom: 6px; }
     .skel-row:last-child { margin-bottom: 0; }
     @keyframes skelShimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
@@ -729,7 +727,13 @@
       <button type="button" class="seg-tab" id="btn-board-teams" onclick="setBoardMode('teams')">Команды</button>
       <button type="button" class="seg-tab" id="btn-board-coop" onclick="setBoardMode('coop')">Кооператив</button>
     </div>
-    <div id="board-list"></div>
+    <div class="sub-carousel-view">
+      <div class="sub-carousel-track" id="board-carousel-track">
+        <div class="sub-carousel-pane" id="board-pane-rating"></div>
+        <div class="sub-carousel-pane" id="board-pane-teams"></div>
+        <div class="sub-carousel-pane" id="board-pane-coop"></div>
+      </div>
+    </div>
     <div id="board-sort-bar" class="sort-bar"></div>
   </div>
 
@@ -746,16 +750,20 @@
       <button type="button" class="seg-tab" id="btn-hist-cal" onclick="setHistMode('cal')">Календарь</button>
       <button type="button" class="seg-tab" id="btn-hist-hall" onclick="setHistMode('hall')">Зал побед</button>
     </div>
-    <div id="hist-list-wrap">
-      <div id="hist-count-bar" class="hint" style="margin:0 2px 8px;font-weight:600;"></div>
-      <div id="hist-list"></div>
-      <div id="hist-pagination" class="pag-bar" style="display:none;"></div>
+    <div class="sub-carousel-view">
+      <div class="sub-carousel-track" id="hist-carousel-track">
+        <div class="sub-carousel-pane" id="hist-list-wrap">
+          <div id="hist-count-bar" class="hint" style="margin:0 2px 8px;font-weight:600;"></div>
+          <div id="hist-list"></div>
+          <div id="hist-pagination" class="pag-bar" style="display:none;"></div>
+        </div>
+        <div class="sub-carousel-pane" id="hist-cal-wrap">
+          <div id="hist-cal-box"></div>
+          <div id="hist-cal-day-list"></div>
+        </div>
+        <div class="sub-carousel-pane" id="hist-hall-wrap"></div>
+      </div>
     </div>
-    <div id="hist-cal-wrap" style="display:none;">
-      <div id="hist-cal-box"></div>
-      <div id="hist-cal-day-list"></div>
-    </div>
-    <div id="hist-hall-wrap" style="display:none;"></div>
   </div>
 
   <div id="tab-players" class="tab">
@@ -767,13 +775,15 @@
       <button type="button" class="seg-tab" id="btn-club-games" onclick="setClubSubtab('games')">Настолки</button>
       <button type="button" class="seg-tab" id="btn-club-manage" onclick="setClubSubtab('manage')">Управление</button>
     </div>
-    <div id="club-sub-players">
-      <div id="players-list"></div>
-    </div>
-    <div id="club-sub-games" style="display:none;">
-      <div id="games-manage-list"></div>
-    </div>
-    <div id="club-sub-manage" style="display:none;">
+    <div class="sub-carousel-view">
+      <div class="sub-carousel-track" id="club-carousel-track">
+        <div class="sub-carousel-pane" id="club-sub-players">
+          <div id="players-list"></div>
+        </div>
+        <div class="sub-carousel-pane" id="club-sub-games">
+          <div id="games-manage-list"></div>
+        </div>
+        <div class="sub-carousel-pane" id="club-sub-manage">
       <select id="my-rooms-sel" onchange="switchMyRoom(this.value)" style="display:none;"></select>
       <select id="pin-game-sel" onchange="savePinnedGame()" style="display:none;"><option value="">Не закреплена</option></select>
 
@@ -942,6 +952,8 @@
         </div>
         <div class="hint" style="text-align:center;margin-top:10px;padding-top:8px;border-top:1px solid var(--brd);line-height:1.5;">
           <span style="cursor:pointer;" onclick="onVersionTap()">Версия: <b>test282</b></span> &bull; Связь: <span style="color:var(--btn);font-weight:600;cursor:pointer;" onclick="openAuthorTg()">@kfeige</span>
+        </div>
+      </div>
         </div>
       </div>
     </div>
@@ -1824,26 +1836,25 @@
   }
 
   var TAB_ORDER = ['add', 'table', 'leaderboard', 'history', 'players'];
-  function spawnPageGhost(el, dir) {
-    if (!el || dir === 0 || el.offsetParent === null) return;
-    var rect = el.getBoundingClientRect();
-    if (!rect.height) return;
-    var ghost = el.cloneNode(true);
-    ghost.removeAttribute('id');
-    ghost.querySelectorAll('[id]').forEach(function(n) { n.removeAttribute('id'); });
-    ghost.className = 'tg-page-ghost ' + (dir > 0 ? 'out-l' : 'out-r');
-    ghost.style.top = rect.top + 'px';
-    ghost.style.height = Math.min(rect.height, window.innerHeight) + 'px';
-    ghost.style.overflow = 'hidden';
-    document.body.appendChild(ghost);
-    setTimeout(function() { if (ghost.parentNode) ghost.parentNode.removeChild(ghost); }, 290);
-  }
+  function spawnPageGhost() {}
 
   function applySlideAnim(el, dir) {
     if (!el) return;
     el.classList.remove('slide-r', 'slide-l');
     void el.offsetWidth;
     if (dir !== 0) el.classList.add(dir > 0 ? 'slide-r' : 'slide-l');
+  }
+
+  function moveCarouselTrack(trackId, idx, instant) {
+    var tr = document.getElementById(trackId);
+    if (!tr) return;
+    if (instant) tr.classList.add('no-anim');
+    else tr.classList.remove('no-anim');
+    tr.style.transform = 'translate3d(' + (-idx * 100) + '%, 0, 0)';
+    if (instant) {
+      void tr.offsetWidth;
+      tr.classList.remove('no-anim');
+    }
   }
 
   function goTab(name) {
@@ -1855,7 +1866,6 @@
     var prevName = curTab ? curTab.id.replace('tab-', '') : '';
     var i1 = TAB_ORDER.indexOf(prevName), i2 = TAB_ORDER.indexOf(name);
     var dir = (i1 !== -1 && i2 !== -1 && i1 !== i2) ? (i2 > i1 ? 1 : -1) : 0;
-    if (curTab && dir !== 0) spawnPageGhost(curTab, dir);
     hapticTick();
     document.querySelectorAll('.tab').forEach(function(t) { t.classList.remove('active', 'slide-r', 'slide-l'); });
     document.querySelectorAll('.nav-item').forEach(function(n) { n.classList.remove('active'); });
@@ -3432,27 +3442,19 @@
 
   function updateClubHeaderBtn() {}
 
-  function setClubSubtab(sub, skipAnim) {
+  function setClubSubtab(sub, instant) {
+    clubSubtab = sub;
+    var cOrd = ['players', 'games', 'manage'];
+    var idx = Math.max(0, cOrd.indexOf(sub));
     var bPl = document.getElementById('btn-club-players');
     var bGm = document.getElementById('btn-club-games');
     var bMg = document.getElementById('btn-club-manage');
-    var pBox = document.getElementById('club-sub-players');
-    var gBox = document.getElementById('club-sub-games');
-    var mBox = document.getElementById('club-sub-manage');
-    var prevClub = clubSubtab;
-    clubSubtab = sub;
-    var cOrd = ['players', 'games', 'manage'];
-    var cDir = skipAnim ? 0 : (cOrd.indexOf(sub) - cOrd.indexOf(prevClub));
-    var prevEl = prevClub === 'players' ? pBox : (prevClub === 'games' ? gBox : mBox);
-    if (prevEl && cDir !== 0) spawnPageGhost(prevEl, cDir);
     if (bPl) bPl.classList.toggle('active', sub === 'players');
     if (bGm) bGm.classList.toggle('active', sub === 'games');
     if (bMg) bMg.classList.toggle('active', sub === 'manage');
-    if (pBox) { pBox.style.display = sub === 'players' ? 'block' : 'none'; if (sub === 'players') { pBox.classList.add('sub-pane-anim'); applySlideAnim(pBox, cDir); } }
-    if (gBox) { gBox.style.display = sub === 'games' ? 'block' : 'none'; if (sub === 'games') { gBox.classList.add('sub-pane-anim'); applySlideAnim(gBox, cDir); } }
-    if (mBox) { mBox.style.display = sub === 'manage' ? 'block' : 'none'; if (sub === 'manage') { mBox.classList.add('sub-pane-anim'); applySlideAnim(mBox, cDir); } }
-    syncAllSegPills();
     if (sub === 'manage') renderRoomManageControls();
+    moveCarouselTrack('club-carousel-track', idx, Boolean(instant));
+    syncAllSegPills();
   }
 
   var DIFF_TEXT_ONLY = { easy: 'Лёгкая', medium: 'Средняя', hard: 'Тяжёлая' };
@@ -8392,28 +8394,22 @@
     });
   }
 
-  function setBoardMode(mode, skipAnim) {
-    var prevB = boardMode;
+  function setBoardMode(mode, instant) {
     boardMode = mode;
     var bOrd = ['rating', 'teams', 'coop'];
-    var bDir = skipAnim ? 0 : (bOrd.indexOf(mode) - bOrd.indexOf(prevB));
-    var oldBoardEl = document.getElementById('board-list');
-    if (oldBoardEl && bDir !== 0) spawnPageGhost(oldBoardEl, bDir);
+    var idx = Math.max(0, bOrd.indexOf(mode));
     var bRat = document.getElementById('btn-board-rating');
     var bTeams = document.getElementById('btn-board-teams');
     var bCoop = document.getElementById('btn-board-coop');
-    var sortBar = document.getElementById('board-sort-bar');
     var modeSel = document.getElementById('filter-mode');
     if (bRat) bRat.classList.toggle('active', mode === 'rating');
     if (bTeams) bTeams.classList.toggle('active', mode === 'teams');
     if (bCoop) bCoop.classList.toggle('active', mode === 'coop');
-    syncAllSegPills();
-    if (sortBar) sortBar.style.display = 'flex';
     if (modeSel) modeSel.style.display = mode === 'rating' ? 'block' : 'none';
     fillFilterGames('board');
     renderBoard();
-    var bListEl = document.getElementById('board-list');
-    if (bListEl) { bListEl.classList.add('sub-pane-anim'); applySlideAnim(bListEl, bDir); }
+    moveCarouselTrack('board-carousel-track', idx, Boolean(instant));
+    syncAllSegPills();
   }
 
   function setBoardSort(key) {
@@ -8601,7 +8597,7 @@
     var scf = document.getElementById('filter-scen') ? document.getElementById('filter-scen').value : 'all';
     var mf = document.getElementById('filter-mode').value;
     var selArr = Array.from(selectedBoardPlayers);
-    var box = document.getElementById('board-list');
+    var box = document.getElementById('board-pane-' + boardMode);
 
     if (boardMode === 'teams') {
       if (!window.teamsExpanded) window.teamsExpanded = {};
@@ -9186,25 +9182,21 @@
   var histMode = 'list', calYear = new Date().getFullYear(), calMonth = new Date().getMonth(), calSelectedDay = '', calAutoPositioned = false;
   var hallSelectedPid = null, hallGameExpanded = {};
 
-  function setHistMode(mode, skipAnim) {
-    var prevH = histMode;
+  function setHistMode(mode, instant) {
     histMode = mode;
     var hOrd = ['list', 'cal', 'hall'];
-    var hDir = skipAnim ? 0 : (hOrd.indexOf(mode) - hOrd.indexOf(prevH));
+    var idx = Math.max(0, hOrd.indexOf(mode));
     ['list', 'cal', 'hall'].forEach(function(k) {
-      var b = document.getElementById('btn-hist-' + k), w = document.getElementById('hist-' + k + '-wrap');
+      var b = document.getElementById('btn-hist-' + k);
       if (b) b.classList.toggle('active', mode === k);
-      if (w) {
-        w.style.display = mode === k ? 'block' : 'none';
-        if (mode === k) { w.classList.add('sub-pane-anim'); applySlideAnim(w, hDir); }
-      }
     });
-    syncAllSegPills();
     var hFilterGrp = document.getElementById('hist-filter-group');
     if (hFilterGrp) hFilterGrp.style.display = mode === 'list' ? 'flex' : 'none';
     if (mode === 'cal') calAutoPositioned = false;
     if (mode === 'hall') { hallSelectedPid = null; hallGameExpanded = {}; }
     renderHist();
+    moveCarouselTrack('hist-carousel-track', idx, Boolean(instant));
+    syncAllSegPills();
   }
 
   function centerHallActivePill(instant) {
@@ -11348,98 +11340,50 @@
   })();
 
   (function initTabSubSwipe() {
-    var buildNeighborPreview = function(tabId, targetKey) {
-      var wrap = document.createElement('div');
-      wrap.className = 'tg-swipe-neighbor';
+    var preparePaneContent = function(tabId, targetKey) {
       if (tabId === 'tab-leaderboard') {
-        var origMode = boardMode;
-        var origHtml = document.getElementById('board-list').innerHTML;
+        var origB = boardMode;
         boardMode = targetKey;
         renderBoard();
-        wrap.innerHTML = document.getElementById('board-list').innerHTML;
-        boardMode = origMode;
-        document.getElementById('board-list').innerHTML = origHtml;
+        boardMode = origB;
       } else if (tabId === 'tab-history') {
-        var origH = histMode;
-        var hEl = document.getElementById('hist-' + targetKey + '-wrap');
-        if (hEl) {
-          var prevDisp = hEl.style.display;
-          histMode = targetKey;
-          if (targetKey === 'cal') renderHistCalendar(matches, isStaff());
-          else if (targetKey === 'hall') renderHistHall(matches);
-          else renderHist(true);
-          hEl.style.display = 'block';
-          wrap.innerHTML = hEl.innerHTML;
-          hEl.style.display = prevDisp;
-          histMode = origH;
-        }
+        if (targetKey === 'cal') renderHistCalendar(matches, isStaff());
+        else if (targetKey === 'hall') renderHistHall(matches);
+        else renderHist(true);
       } else if (tabId === 'tab-players') {
-        var cEl = document.getElementById('club-sub-' + targetKey);
-        if (cEl) {
-          if (targetKey === 'manage') renderRoomManageControls();
-          var prevCDisp = cEl.style.display;
-          cEl.style.display = 'block';
-          wrap.innerHTML = cEl.innerHTML;
-          cEl.style.display = prevCDisp;
-        }
+        if (targetKey === 'manage') renderRoomManageControls();
+        else if (targetKey === 'games') renderGamesList();
+        else renderPlayersTab();
       }
-      wrap.querySelectorAll('[id]').forEach(function(n) { n.removeAttribute('id'); });
-      return wrap;
     };
 
     var configs = [
-      { tabId: 'tab-leaderboard', paneSel: '#board-list', order: ['rating', 'teams', 'coop'], getCur: function() { return boardMode; }, setCur: setBoardMode },
-      { tabId: 'tab-history', paneFn: function(k) { return document.getElementById('hist-' + k + '-wrap'); }, order: ['list', 'cal', 'hall'], getCur: function() { return histMode; }, setCur: setHistMode },
-      { tabId: 'tab-players', paneFn: function(k) { return document.getElementById('club-sub-' + k); }, order: ['players', 'games', 'manage'], getCur: function() { return clubSubtab; }, setCur: setClubSubtab }
+      { tabId: 'tab-leaderboard', trackId: 'board-carousel-track', order: ['rating', 'teams', 'coop'], getCur: function() { return boardMode; }, setCur: setBoardMode },
+      { tabId: 'tab-history', trackId: 'hist-carousel-track', order: ['list', 'cal', 'hall'], getCur: function() { return histMode; }, setCur: setHistMode },
+      { tabId: 'tab-players', trackId: 'club-carousel-track', order: ['players', 'games', 'manage'], getCur: function() { return clubSubtab; }, setCur: setClubSubtab }
     ];
+
     configs.forEach(function(cfg) {
       var el = document.getElementById(cfg.tabId);
       if (!el || el.dataset.subSwipeBound) return;
       el.dataset.subSwipeBound = '1';
       var sx = 0, sy = 0, startTs = 0, swiping = false, lockedScroll = false, ignore = false;
-      var activePane = null, neighborEl = null, neighborDir = 0, segBar = null, tabs = [], pageW = 360;
-
-      var clearNeighbor = function() {
-        if (neighborEl && neighborEl.parentNode) neighborEl.parentNode.removeChild(neighborEl);
-        neighborEl = null;
-        neighborDir = 0;
-      };
-
-      var resetVisuals = function(snapPill) {
-        if (activePane) {
-          activePane.style.transition = 'transform 0.25s cubic-bezier(0.22, 1, 0.36, 1)';
-          activePane.style.transform = 'translateX(0px)';
-          var pRef = activePane;
-          setTimeout(function() { if (pRef) { pRef.style.transition = ''; pRef.style.transform = ''; pRef.style.willChange = ''; } }, 260);
-          activePane = null;
-        }
-        if (neighborEl) {
-          var nRef = neighborEl, nDir = neighborDir;
-          nRef.style.transition = 'transform 0.25s cubic-bezier(0.22, 1, 0.36, 1)';
-          nRef.style.transform = 'translateX(' + (nDir > 0 ? pageW : -pageW) + 'px)';
-          setTimeout(function() { if (nRef && nRef.parentNode) nRef.parentNode.removeChild(nRef); }, 260);
-          neighborEl = null;
-          neighborDir = 0;
-        }
-        if (segBar) {
-          segBar.classList.remove('dragging');
-          tabs.forEach(function(t) { t.classList.remove('hover-drag'); });
-          if (snapPill) syncSegBarPill(segBar);
-        }
-      };
+      var preparedDir = 0, segBar = null, tabs = [], track = null, viewW = 340;
 
       el.addEventListener('touchstart', function(e) {
         if (!e.touches || e.touches.length !== 1) return;
-        clearNeighbor();
         sx = e.touches[0].clientX;
         sy = e.touches[0].clientY;
         startTs = Date.now();
         swiping = false;
         lockedScroll = false;
+        preparedDir = 0;
         ignore = Boolean(e.target && e.target.closest && e.target.closest('.hall-tabs, .seg-bar, input, select, textarea'));
         segBar = el.querySelector('.seg-bar');
         tabs = segBar ? [].slice.call(segBar.querySelectorAll('.seg-tab')) : [];
-        pageW = window.innerWidth || 360;
+        track = document.getElementById(cfg.trackId);
+        var viewEl = track ? track.parentNode : null;
+        viewW = (viewEl && viewEl.offsetWidth) ? viewEl.offsetWidth : (window.innerWidth - 28);
       }, { passive: true });
 
       el.addEventListener('touchmove', function(e) {
@@ -11447,18 +11391,13 @@
         var dx = e.touches[0].clientX - sx;
         var dy = e.touches[0].clientY - sy;
         if (!swiping) {
-          if (Math.abs(dy) > 12 && Math.abs(dy) >= Math.abs(dx)) {
+          if (Math.abs(dy) > 16 && Math.abs(dy) > Math.abs(dx) * 1.1) {
             lockedScroll = true;
             return;
           }
-          if (Math.abs(dx) > 12 && Math.abs(dx) > Math.abs(dy) * 1.3) {
+          if (Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(dy) * 1.15) {
             swiping = true;
-            var curKey = cfg.getCur();
-            activePane = cfg.paneFn ? cfg.paneFn(curKey) : el.querySelector(cfg.paneSel);
-            if (activePane) {
-              activePane.style.transition = 'none';
-              activePane.style.willChange = 'transform';
-            }
+            if (track) track.classList.add('no-anim');
             if (segBar) segBar.classList.add('dragging');
           } else {
             return;
@@ -11469,27 +11408,17 @@
         var nextIdx = curIdx + wantDir;
         var hasNeighbor = nextIdx >= 0 && nextIdx < cfg.order.length;
 
-        if (hasNeighbor && wantDir !== neighborDir && activePane) {
-          clearNeighbor();
-          neighborDir = wantDir;
-          var rect = activePane.getBoundingClientRect();
-          neighborEl = buildNeighborPreview(cfg.tabId, cfg.order[nextIdx]);
-          neighborEl.style.top = rect.top + 'px';
-          neighborEl.style.height = Math.max(200, window.innerHeight - rect.top - 64) + 'px';
-          neighborEl.style.transition = 'none';
-          document.body.appendChild(neighborEl);
-        } else if (!hasNeighbor && neighborEl) {
-          clearNeighbor();
+        if (hasNeighbor && wantDir !== preparedDir) {
+          preparedDir = wantDir;
+          preparePaneContent(cfg.tabId, cfg.order[nextIdx]);
         }
 
-        var moveX = hasNeighbor ? Math.max(-pageW, Math.min(pageW, dx)) : (dx * 0.25);
-        if (activePane) activePane.style.transform = 'translateX(' + moveX.toFixed(1) + 'px)';
-        if (neighborEl && hasNeighbor) {
-          var nOffset = moveX + (neighborDir > 0 ? pageW : -pageW);
-          neighborEl.style.transform = 'translateX(' + nOffset.toFixed(1) + 'px)';
-        }
+        var movePx = hasNeighbor ? Math.max(-viewW, Math.min(viewW, dx)) : (dx * 0.24);
+        var basePx = -curIdx * viewW;
+        if (track) track.style.transform = 'translate3d(' + (basePx + movePx).toFixed(1) + 'px, 0, 0)';
+
         if (segBar && tabs[curIdx]) {
-          var ratio = Math.max(-1, Math.min(1, -moveX / pageW));
+          var ratio = Math.max(-1, Math.min(1, -movePx / viewW));
           var baseLeft = tabs[curIdx].offsetLeft;
           var stepW = tabs[curIdx].offsetWidth + 3;
           syncSegBarPill(segBar, baseLeft + ratio * stepW);
@@ -11498,49 +11427,40 @@
         }
       }, { passive: true });
 
-      el.addEventListener('touchend', function(e) {
+      var finishTouch = function(endX) {
         if (!swiping) return;
         swiping = false;
-        var endX = (e.changedTouches && e.changedTouches.length) ? e.changedTouches[0].clientX : sx;
         var dx = endX - sx;
         var elapsed = Math.max(1, Date.now() - startTs);
         var velocity = Math.abs(dx) / elapsed;
         var curIdx = cfg.order.indexOf(cfg.getCur());
-        var threshold = velocity > 0.42 ? 38 : Math.min(95, pageW * 0.24);
+        var threshold = velocity > 0.38 ? 34 : Math.min(90, viewW * 0.22);
         var nextIdx = curIdx;
         if (dx < -threshold && curIdx < cfg.order.length - 1) nextIdx = curIdx + 1;
         else if (dx > threshold && curIdx > 0) nextIdx = curIdx - 1;
 
-        if (nextIdx !== curIdx) {
-          var goDir = nextIdx > curIdx ? 1 : -1;
-          var pRef = activePane, nRef = neighborEl;
-          activePane = null; neighborEl = null; neighborDir = 0;
-          if (pRef) {
-            pRef.style.transition = 'transform 0.22s cubic-bezier(0.22, 1, 0.36, 1)';
-            pRef.style.transform = 'translateX(' + (goDir > 0 ? -pageW : pageW) + 'px)';
-          }
-          if (nRef) {
-            nRef.style.transition = 'transform 0.22s cubic-bezier(0.22, 1, 0.36, 1)';
-            nRef.style.transform = 'translateX(0px)';
-          }
-          hapticTick();
-          setTimeout(function() {
-            if (pRef) { pRef.style.transition = ''; pRef.style.transform = ''; pRef.style.willChange = ''; }
-            if (nRef && nRef.parentNode) nRef.parentNode.removeChild(nRef);
-            cfg.setCur(cfg.order[nextIdx], true);
-            if (segBar) {
-              segBar.classList.remove('dragging');
-              tabs.forEach(function(t) { t.classList.remove('hover-drag'); });
-              syncSegBarPill(segBar);
-            }
-          }, 215);
-        } else {
-          resetVisuals(true);
+        if (track) track.classList.remove('no-anim');
+        if (segBar) {
+          segBar.classList.remove('dragging');
+          tabs.forEach(function(t) { t.classList.remove('hover-drag'); });
         }
+
+        if (nextIdx !== curIdx) {
+          hapticTick();
+          cfg.setCur(cfg.order[nextIdx], false);
+        } else {
+          moveCarouselTrack(cfg.trackId, curIdx, false);
+          if (segBar) syncSegBarPill(segBar);
+        }
+      };
+
+      el.addEventListener('touchend', function(e) {
+        var endX = (e.changedTouches && e.changedTouches.length) ? e.changedTouches[0].clientX : sx;
+        finishTouch(endX);
       }, { passive: true });
 
       el.addEventListener('touchcancel', function() {
-        if (swiping) { swiping = false; resetVisuals(true); }
+        finishTouch(sx);
       }, { passive: true });
     });
   })();

@@ -8737,14 +8737,24 @@
 
     if (!st.length) { box.innerHTML = '<div class="card">Нет данных для выбранных фильтров.</div>'; return; }
 
-    function renderStatSplitLine(label, rec, extraStarText) {
+    var inlineStarSvg = STAT_SVG.star.replace('width="15" height="15"', 'width="12" height="12"');
+
+    function renderStatSplitLine(label, rec, extraPtsVal) {
       if (!rec || !rec.p) return '';
       var pct = Math.round((rec.w / rec.p) * 100);
-      var col = pct >= 51 ? '#22c55e' : (pct <= 49 ? '#ef4444' : 'var(--hint)');
+      var col = pct >= 51 ? 'var(--acc-ok)' : (pct <= 49 ? 'var(--acc-err)' : 'var(--hint)');
+      var hasStarCol = typeof extraPtsVal === 'number';
+      var starColHtml = hasStarCol
+        ? ('<span class="hint" style="min-width:52px;display:inline-flex;align-items:center;justify-content:flex-end;gap:2px;white-space:nowrap;">(+' + extraPtsVal + ' ' + inlineStarSvg + ')</span>')
+        : '';
       return '<div class="coop-p-item" style="padding:6px 9px;">' +
-        '<div class="coop-p-top" style="margin-bottom:0;font-size:12.5px;">' +
-          '<span>' + label + '</span>' +
-          '<span><b>' + rec.w + ' из ' + rec.p + '</b> &bull; <b style="color:' + col + ';">' + pct + '%</b>' + (extraStarText || '') + '</span>' +
+        '<div class="coop-p-top" style="margin-bottom:0;font-size:12.5px;gap:8px;">' +
+          '<span style="min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + label + '</span>' +
+          '<span class="acc-stat-cols">' +
+            '<b class="acc-stat-cnt" style="min-width:52px;">' + rec.w + ' из ' + rec.p + '</b>' +
+            '<b class="acc-stat-pct" style="min-width:36px;color:' + col + ';">' + pct + '%</b>' +
+            starColHtml +
+          '</span>' +
         '</div>' +
       '</div>';
     }
@@ -8766,9 +8776,9 @@
           detailsHtml = '<div class="coop-acc-box"><div class="hint" style="text-align:center;">Нет сыгранных партий в выбранном фильтре</div></div>';
         } else {
           var diffRows = [
-            renderStatSplitLine('🟢 Лёгкие', s.byDiff.easy, ' <span class="hint">(+' + s.byDiff.easy.pts + ' ⭐)</span>'),
-            renderStatSplitLine('🟡 Средние', s.byDiff.medium, ' <span class="hint">(+' + s.byDiff.medium.pts + ' ⭐)</span>'),
-            renderStatSplitLine('🔴 Тяжёлые', s.byDiff.hard, ' <span class="hint">(+' + s.byDiff.hard.pts + ' ⭐)</span>')
+            renderStatSplitLine('🟢 Лёгкие', s.byDiff.easy, s.byDiff.easy.pts),
+            renderStatSplitLine('🟡 Средние', s.byDiff.medium, s.byDiff.medium.pts),
+            renderStatSplitLine('🔴 Тяжёлые', s.byDiff.hard, s.byDiff.hard.pts)
           ].filter(Boolean).join('');
 
           var modeRows = [

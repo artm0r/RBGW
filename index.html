@@ -9259,13 +9259,13 @@
 
       if (onBeforeMeasure) onBeforeMeasure();
 
-      inPane.classList.add('fading');
       inPane.style.display = 'block';
       card.scrollTop = 0;
 
       var maxH = Math.floor(window.innerHeight * 0.85);
       card.style.height = 'auto';
-      var targetH = Math.min(maxH, card.getBoundingClientRect().height);
+      var targetH = Math.min(maxH, card.scrollHeight);
+      inPane.classList.add('fading');
       card.style.height = startH + 'px';
       void card.offsetHeight;
 

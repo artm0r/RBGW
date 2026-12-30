@@ -170,7 +170,7 @@
     .seg-tab { position: relative; z-index: 2; flex: 1; padding: 7px 6px; border-radius: 8.5px; border: none; background: transparent; color: var(--hint); font-size: 13px; font-weight: 600; cursor: pointer; transition: none; white-space: nowrap; }
     .seg-bar:not(.dragging) .seg-tab.active, .seg-bar.dragging .seg-tab.hover-drag { color: var(--txt); }
     .sub-carousel-view { overflow-x: hidden; width: 100%; }
-    .sub-carousel-track { display: flex; width: 100%; align-items: flex-start; will-change: transform; transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1); }
+    .sub-carousel-track { display: flex; gap: 16px; width: 100%; align-items: flex-start; will-change: transform; transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1); }
     .sub-carousel-track.no-anim { transition: none !important; }
     .sub-carousel-pane { flex: 0 0 100%; width: 100%; min-width: 0; }
     .seg-bar:not(.has-pill) .seg-tab.active { background: var(--bg); box-shadow: 0 1px 3px rgba(0,0,0,0.08); }
@@ -1850,7 +1850,8 @@
     if (!tr) return;
     if (instant) tr.classList.add('no-anim');
     else tr.classList.remove('no-anim');
-    tr.style.transform = 'translate3d(' + (-idx * 100) + '%, 0, 0)';
+    var stepPx = (tr.parentNode && tr.parentNode.offsetWidth) ? (tr.parentNode.offsetWidth + 16) : 0;
+    tr.style.transform = stepPx ? ('translate3d(' + (-idx * stepPx) + 'px, 0, 0)') : ('translate3d(calc(' + (-idx * 100) + '% - ' + (idx * 16) + 'px), 0, 0)');
     if (instant) {
       void tr.offsetWidth;
       tr.classList.remove('no-anim');
@@ -9646,7 +9647,6 @@
     var newTabs = wrap.querySelector('.hall-tabs');
     if (newTabs) {
       newTabs.scrollLeft = prevScroll;
-      requestAnimationFrame(function() { centerHallActivePill(false); });
     }
   }
 
@@ -11347,9 +11347,12 @@
         renderBoard();
         boardMode = origB;
       } else if (tabId === 'tab-history') {
+        var origH = histMode;
+        histMode = targetKey;
         if (targetKey === 'cal') renderHistCalendar(matches, isStaff());
         else if (targetKey === 'hall') renderHistHall(matches);
         else renderHist(true);
+        histMode = origH;
       } else if (tabId === 'tab-players') {
         if (targetKey === 'manage') renderRoomManageControls();
         else if (targetKey === 'games') renderGamesList();
@@ -11413,8 +11416,9 @@
           preparePaneContent(cfg.tabId, cfg.order[nextIdx]);
         }
 
-        var movePx = hasNeighbor ? Math.max(-viewW, Math.min(viewW, dx)) : (dx * 0.24);
-        var basePx = -curIdx * viewW;
+        var stepW = viewW + 16;
+        var movePx = hasNeighbor ? Math.max(-stepW, Math.min(stepW, dx)) : (dx * 0.24);
+        var basePx = -curIdx * stepW;
         if (track) track.style.transform = 'translate3d(' + (basePx + movePx).toFixed(1) + 'px, 0, 0)';
 
         if (segBar && tabs[curIdx]) {

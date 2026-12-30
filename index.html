@@ -392,8 +392,10 @@
     .board-hdr-btn.active { background: var(--sec); color: var(--btn); font-weight: 700; }
     .teams-hdr-cols { display: inline-flex; align-items: center; gap: 4px; flex-shrink: 0; }
     .stat-cols { display: grid; grid-template-columns: 40px 42px 35px 40px; gap: 2px; flex-shrink: 0; }
-    .stat-pill { display: inline-flex; align-items: center; justify-content: center; gap: 2px; text-align: center; background: transparent; color: var(--hint); padding: 4px 2px; border-radius: 7px; font-weight: 500; font-size: 12px; white-space: nowrap; font-variant-numeric: tabular-nums; }
-    .stat-pill.act { background: var(--bg); color: var(--txt); font-weight: 700; }
+    .stat-pill { display: inline-flex; align-items: center; justify-content: center; gap: 2px; text-align: center; background: transparent; color: var(--hint); padding: 4px 2px; border-radius: 7px; border: 1px solid transparent; font-weight: 500; font-size: 12px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+    .stat-pill.act { background: var(--bg); border-color: var(--brd); color: var(--txt); font-weight: 700; box-shadow: 0 1px 2px rgba(0,0,0,0.05); }
+    .svg-gold { color: var(--acc-win-txt); }
+    .svg-blue { color: var(--btn); }
     .vg-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; margin-bottom: 10px; }
     .vg-stat { min-width: 0; background: var(--sec); border-radius: 12px; padding: 10px 12px; border: none; }
     .vg-stat.span-2 { grid-column: span 2; }
@@ -8100,10 +8102,10 @@
   }
 
   var STAT_SVG = {
-    trophy: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>',
-    layers: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>',
+    trophy: '<svg class="svg-gold" width="13" height="13" viewBox="0 0 24 24" fill="currentColor" fill-opacity="0.22" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6" fill="none"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18" fill="none"/><path d="M4 22h16" fill="none"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22" fill="none"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22" fill="none"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>',
+    layers: '<svg class="svg-blue" width="13" height="13" viewBox="0 0 24 24" fill="currentColor" fill-opacity="0.16" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17" fill="none"/><polyline points="2 12 12 17 22 12" fill="none"/></svg>',
     pct: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="5" x2="5" y2="19"/><circle cx="6.5" cy="6.5" r="2.5"/><circle cx="17.5" cy="17.5" r="2.5"/></svg>',
-    star: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>',
+    star: '<svg class="svg-gold" width="13" height="13" viewBox="0 0 24 24" fill="currentColor" fill-opacity="0.22" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>',
     arrDown: '<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><polyline points="19 12 12 19 5 12"/></svg>',
     arrUp: '<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="19" x2="12" y2="5"/><polyline points="5 12 12 5 19 12"/></svg>'
   };

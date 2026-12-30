@@ -386,9 +386,12 @@
     .coop-p-top { display: flex; justify-content: space-between; align-items: center; font-size: 13px; margin-bottom: 4px; }
     .coop-bar-bg { height: 4px; border-radius: 3px; background: var(--sec); overflow: hidden; }
     .coop-bar-fill { height: 100%; border-radius: 3px; transition: width 0.25s ease; }
-    .sort-bar { display: flex; align-items: center; justify-content: center; font-size: 12px; color: var(--hint); padding: 6px 2px 4px; flex-wrap: wrap; gap: 4px; }
-    .sort-opt { cursor: pointer; padding: 4px 7px; border-radius: 7px; transition: all 0.15s; user-select: none; }
-    .sort-opt.active { color: var(--txt); font-weight: 700; background: var(--sec); }    .stat-cols { display: grid; grid-template-columns: 38px 38px 34px 38px; gap: 2px; flex-shrink: 0; }
+    .sort-bar { display: none !important; }
+    .board-col-hdr { display: flex; align-items: center; justify-content: space-between; padding: 2px 12px 6px; font-size: 12px; color: var(--hint); user-select: none; }
+    .board-hdr-btn { display: inline-flex; align-items: center; justify-content: center; gap: 1px; height: 24px; border-radius: 7px; cursor: pointer; font-size: 12px; font-weight: 600; color: var(--hint); transition: background 0.14s ease, color 0.14s ease; }
+    .board-hdr-btn.active { background: var(--sec); color: var(--btn); font-weight: 700; }
+    .teams-hdr-cols { display: inline-flex; align-items: center; gap: 4px; flex-shrink: 0; }
+    .stat-cols { display: grid; grid-template-columns: 38px 38px 34px 38px; gap: 2px; flex-shrink: 0; }
     .stat-pill { text-align: center; background: transparent; color: var(--hint); padding: 4px 2px; border-radius: 7px; font-weight: 500; font-size: 12px; white-space: nowrap; font-variant-numeric: tabular-nums; }
     .stat-pill.act { background: var(--bg); color: var(--txt); font-weight: 700; }
     .vg-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; margin-bottom: 10px; }
@@ -8096,42 +8099,40 @@
     renderBoard();
   }
 
-  function renderBoardSortBar() {
-    var bar = document.getElementById('board-sort-bar');
-    if (!bar) return;
-    bar.style.display = 'flex';
-    var opts, curKey, curDir;
-    if (boardMode === 'teams') {
-      opts = [
-        { k: 'wins', lbl: '🏆 Победы' },
-        { k: 'wr', lbl: '📈 Винрейт' }
-      ];
-      curKey = teamsSortBy;
-      curDir = teamsSortDir;
-    } else if (boardMode === 'coop') {
-      opts = [
-        { k: 'wins', lbl: '🏆 Победы' },
-        { k: 'wr', lbl: '📈 Винрейт' }
-      ];
-      curKey = coopSortBy;
-      curDir = coopSortDir;
-    } else {
-      opts = [
-        { k: 'wins', lbl: '🏆 Победы' },
-        { k: 'played', lbl: '🕹️ Игры' },
-        { k: 'wr', lbl: '📈 Винрейт' },
-        { k: 'rating', lbl: '⭐ Очки' }
-      ];
-      curKey = boardSortBy;
-      curDir = boardSortDir;
+  function buildBoardHeaderRow(leftLabel, mode) {
+    var arrow, curKey;
+    if (mode === 'teams' || mode === 'coop') {
+      curKey = mode === 'teams' ? teamsSortBy : coopSortBy;
+      arrow = (mode === 'teams' ? teamsSortDir : coopSortDir) === 'desc' ? '↓' : '↑';
+      var wAct = curKey === 'wins', wrAct = curKey === 'wr';
+      return '<div class="board-col-hdr">' +
+        '<span style="font-weight:600;">' + leftLabel + '</span>' +
+        '<div class="teams-hdr-cols">' +
+          '<span class="board-hdr-btn' + (wAct ? ' active' : '') + '" style="width:64px;" onclick="setBoardSort(\'wins\')">&#127942;' + (wAct ? arrow : '') + '</span>' +
+          '<span class="board-hdr-btn' + (wrAct ? ' active' : '') + '" style="width:50px;" onclick="setBoardSort(\'wr\')">&#128200;' + (wrAct ? arrow : '') + '</span>' +
+        '</div>' +
+      '</div>';
     }
-    var arrow = curDir === 'desc' ? '↓' : '↑';
-    bar.innerHTML = opts.map(function(o) {
-      var isAct = curKey === o.k;
-      return '<span class="sort-opt' + (isAct ? ' active' : '') + '" onclick="setBoardSort(\'' + o.k + '\')">' +
-        o.lbl + (isAct ? (' ' + arrow) : '') + '</span>';
-    }).join('');
+    curKey = boardSortBy;
+    arrow = boardSortDir === 'desc' ? '↓' : '↑';
+    var cols = [
+      { k: 'wins', ic: '&#127942;' },
+      { k: 'played', ic: '&#128377;&#65039;' },
+      { k: 'wr', ic: '&#128200;' },
+      { k: 'rating', ic: '&#11088;' }
+    ];
+    return '<div class="board-col-hdr">' +
+      '<span style="font-weight:600;">' + leftLabel + '</span>' +
+      '<div class="stat-cols">' +
+        cols.map(function(c) {
+          var isAct = curKey === c.k;
+          return '<span class="board-hdr-btn' + (isAct ? ' active' : '') + '" onclick="setBoardSort(\'' + c.k + '\')">' + c.ic + (isAct ? arrow : '') + '</span>';
+        }).join('') +
+      '</div>' +
+    '</div>';
   }
+
+  function renderBoardSortBar() {}
 
   function setCompMode(scope, mode) {
     compMode[scope] = mode;
@@ -8411,7 +8412,7 @@
       if (!duoList.length) {
         duosHtml = '<div class="card">Связок от 2 игроков в одной команде пока не найдено (возможно, были дуэли 1 на 1).</div>';
       } else {
-        duosHtml = '<div class="hint" style="margin:6px 2px 8px;font-weight:600;">&#128279; Сыгранность напарников:</div>' +
+        duosHtml = buildBoardHeaderRow('&#128279; Сыгранность напарников', 'teams') +
           duoList.map(function(d, idx) {
             var pl1 = players.find(function(x) { return x.id === d.p1; });
             var pl2 = players.find(function(x) { return x.id === d.p2; });
@@ -8425,18 +8426,28 @@
 
             var innerGames = '';
             if (isOpen) {
-              var dgList = Object.keys(d.games).map(function(k) { return d.games[k]; }).sort(function(a, b) { return b.wins - a.wins || b.played - a.played; });
+              var dgList = Object.keys(d.games).map(function(k) {
+                var r = d.games[k];
+                r.wr = r.played ? Math.round((r.wins / r.played) * 100) : 0;
+                return r;
+              }).sort(function(a, b) {
+                var diff = teamsSortBy === 'wr' ? (b.wr - a.wr) : (b.wins - a.wins);
+                if (diff !== 0) return diff * tMul;
+                return (b.wins - a.wins) || (b.wr - a.wr) || (b.played - a.played);
+              });
               innerGames = '<div class="coop-acc-box">' +
                 '<div class="hint" style="font-weight:600;">Игры этого дуэта:</div>' +
                 dgList.map(function(gr) {
                   var gObj = games.find(function(x) { return x.id === gr.gid; });
                   var gName = gObj ? esc(gameLabel(gObj)) : 'Игра';
-                  var gWr = Math.round((gr.wins / gr.played) * 100);
-                  var gCol = gWr >= 51 ? 'var(--acc-ok)' : (gWr <= 49 ? 'var(--acc-err)' : 'var(--hint)');
+                  var gWr = gr.wr;
+                  var gCol = gWr >= 51 ? 'var(--acc-ok)' : (gWr <= 49 ? 'var(--acc-err)' : 'var(--txt)');
+                  var cntSt = teamsSortBy === 'wins' ? 'color:var(--txt);font-weight:700;' : 'color:var(--hint);font-weight:500;';
+                  var pctSt = teamsSortBy === 'wr' ? ('color:' + gCol + ';font-weight:700;') : 'color:var(--hint);font-weight:500;';
                   return '<div class="coop-p-item">' +
                     '<div class="coop-p-top" style="margin-bottom:0;gap:8px;">' +
                       '<span style="min-width:0;line-height:1.25;word-break:break-word;">' + gName + '</span>' +
-                      '<span class="acc-stat-cols"><b class="acc-stat-cnt">' + gr.wins + ' из ' + gr.played + '</b><b class="acc-stat-pct" style="color:' + gCol + ';">' + gWr + '%</b></span>' +
+                      '<span class="acc-stat-cols"><span class="acc-stat-cnt" style="' + cntSt + '">' + gr.wins + ' из ' + gr.played + '</span><span class="acc-stat-pct" style="' + pctSt + '">' + gWr + '%</span></span>' +
                     '</div>' +
                   '</div>';
                 }).join('') +
@@ -8505,9 +8516,17 @@
         });
       });
 
+      var cMul = coopSortDir === 'asc' ? -1 : 1;
+
       function buildCoopScenariosHtml(gObj, sMap) {
-        var list = Object.keys(sMap || {}).map(function(k) { return sMap[k]; }).sort(function(a, b) {
-          return b.played - a.played || b.wins - a.wins;
+        var list = Object.keys(sMap || {}).map(function(k) {
+          var r = sMap[k];
+          r.wr = r.played ? Math.round((r.wins / r.played) * 100) : 0;
+          return r;
+        }).sort(function(a, b) {
+          var diff = coopSortBy === 'wr' ? (b.wr - a.wr) : (b.wins - a.wins);
+          if (diff !== 0) return diff * cMul;
+          return (b.wins - a.wins) || (b.wr - a.wr) || (b.played - a.played);
         });
         if (!list.length) return '';
         var lbl = getGameScenarioLabel(gObj);
@@ -8517,13 +8536,15 @@
         return '<div class="coop-acc-box">' +
           '<div class="hint" style="font-weight:600;">' + esc(scIc) + ' ' + esc(headTxt) + ':</div>' +
           list.map(function(rec) {
-            var sWr = rec.played ? Math.round((rec.wins / rec.played) * 100) : 0;
-            var barCol = sWr >= 51 ? '#22c55e' : (sWr <= 49 ? '#ef4444' : 'var(--hint)');
+            var sWr = rec.wr;
+            var barCol = sWr >= 51 ? 'var(--acc-ok)' : (sWr <= 49 ? 'var(--acc-err)' : 'var(--hint)');
             var losses = rec.played - rec.wins;
+            var cntSt = coopSortBy === 'wins' ? 'color:var(--txt);font-weight:700;' : 'color:var(--hint);font-weight:500;';
+            var pctSt = coopSortBy === 'wr' ? ('color:' + (sWr === 50 ? 'var(--txt)' : barCol) + ';font-weight:700;') : 'color:var(--hint);font-weight:500;';
             return '<div class="coop-p-item">' +
-              '<div class="coop-p-top">' +
-                '<span>' + esc(rec.name) + '</span>' +
-                '<span><b>&#127942; ' + rec.wins + ' : ' + losses + ' &#128128;</b> <span class="hint">&bull; ' + sWr + '%</span></span>' +
+              '<div class="coop-p-top" style="gap:8px;">' +
+                '<span style="min-width:0;font-size:14px;line-height:1.25;word-break:break-word;">' + esc(rec.name) + '</span>' +
+                '<span class="acc-stat-cols"><span class="acc-stat-cnt" style="' + cntSt + '">' + rec.wins + ' : ' + losses + '</span><span class="acc-stat-pct" style="' + pctSt + '">' + sWr + '%</span></span>' +
               '</div>' +
               '<div class="coop-bar-bg"><div class="coop-bar-fill" style="width:' + sWr + '%;background:' + barCol + ';"></div></div>' +
             '</div>';
@@ -8532,8 +8553,14 @@
       }
 
       function buildCoopPlayersHtml(pMap) {
-        var list = Object.keys(pMap).map(function(k) { return pMap[k]; }).sort(function(a, b) {
-          return b.wins - a.wins || b.played - a.played;
+        var list = Object.keys(pMap).map(function(k) {
+          var r = pMap[k];
+          r.wr = r.played ? Math.round((r.wins / r.played) * 100) : 0;
+          return r;
+        }).sort(function(a, b) {
+          var diff = coopSortBy === 'wr' ? (b.wr - a.wr) : (b.wins - a.wins);
+          if (diff !== 0) return diff * cMul;
+          return (b.wins - a.wins) || (b.wr - a.wr) || (b.played - a.played);
         });
         if (!list.length) return '';
         return '<div class="coop-acc-box">' +
@@ -8541,12 +8568,14 @@
           list.map(function(rec) {
             var pl = players.find(function(x) { return x.id === rec.pid; });
             var pName = pl ? esc((pl.avatar || '🎲') + ' ' + pl.name) : 'Игрок';
-            var pWr = rec.played ? Math.round((rec.wins / rec.played) * 100) : 0;
+            var pWr = rec.wr;
             var barCol = pWr >= 51 ? 'var(--acc-ok)' : (pWr <= 49 ? 'var(--acc-err)' : 'var(--hint)');
+            var cntSt = coopSortBy === 'wins' ? 'color:var(--txt);font-weight:700;' : 'color:var(--hint);font-weight:500;';
+            var pctSt = coopSortBy === 'wr' ? ('color:' + (pWr === 50 ? 'var(--txt)' : barCol) + ';font-weight:700;') : 'color:var(--hint);font-weight:500;';
             return '<div class="coop-p-item">' +
               '<div class="coop-p-top" style="gap:8px;">' +
                 '<span style="min-width:0;font-size:14px;line-height:1.25;word-break:break-word;">' + pName + '</span>' +
-                '<span class="acc-stat-cols"><b class="acc-stat-cnt">' + rec.wins + ' из ' + rec.played + '</b><b class="acc-stat-pct" style="color:' + barCol + ';">' + pWr + '%</b></span>' +
+                '<span class="acc-stat-cols"><span class="acc-stat-cnt" style="' + cntSt + '">' + rec.wins + ' из ' + rec.played + '</span><span class="acc-stat-pct" style="' + pctSt + '">' + pWr + '%</span></span>' +
               '</div>' +
               '<div class="coop-bar-bg"><div class="coop-bar-fill" style="width:' + pWr + '%;background:' + barCol + ';"></div></div>' +
             '</div>';
@@ -8604,7 +8633,7 @@
         '</div>';
       }).join('');
 
-      box.innerHTML = summaryHtml + gameRows;
+      box.innerHTML = summaryHtml + buildBoardHeaderRow('&#129513; Игры клуба', 'coop') + gameRows;
       return;
     }
 
@@ -8707,7 +8736,7 @@
       '</div>';
     }
 
-    box.innerHTML = st.map(function(s, i) {
+    box.innerHTML = buildBoardHeaderRow('Игрок', 'rating') + st.map(function(s, i) {
       var isOpen = Boolean(window.ratingExpanded[s.id]);
       var badges = '<span class="stat-pill' + (boardSortBy === 'wins' ? ' act' : '') + '">&#127942;' + s.wins + '</span>' +
         '<span class="stat-pill' + (boardSortBy === 'played' ? ' act' : '') + '">&#128377;&#65039;' + s.played + '</span>' +

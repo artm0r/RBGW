@@ -3486,7 +3486,7 @@
       return '<div class="game-card">' +
         '<div class="game-card-top" onclick="openViewGame(' + g.id + ')">' +
           '<div style="display:flex;align-items:center;gap:10px;min-width:0;padding-right:8px;">' +
-            '<span style="font-size:20px;flex-shrink:0;">' + esc(gameIcon(g)) + '</span>' +
+            '<span style="width:36px;height:36px;border-radius:10px;background:var(--bg);display:inline-flex;align-items:center;justify-content:center;font-size:19px;flex-shrink:0;">' + esc(gameIcon(g)) + '</span>' +
             '<div style="min-width:0;">' +
               '<div style="line-height:1.25;word-break:break-word;"><b>' + esc(g.name) + '</b> <span class="hint">' + statusLabel + '</span></div>' +
               '<div class="hint" style="margin-top:2px;line-height:1.25;word-break:break-word;">' + dl + typeTxt + ' &bull; ' + modesTxt + specTxt + charTxt + scenTxt + expTxt + '</div>' +
@@ -3566,7 +3566,7 @@
     var gModes = getGameModes(g);
     var onlyCoop = gModes.length === 1 && gModes[0] === 'coop';
 
-    document.getElementById('vg-title').textContent = gameLabel(g);
+    setModalHeadBadge('vg-title', gameIcon(g), g.name);
 
     var lowWinsFlag = isLowWinsGame(g);
     var tagsArr = [DIFF_LABELS[g.difficulty || 'medium'] || DIFF_LABELS.medium];
@@ -10325,7 +10325,7 @@
     var pid = _profileModalPid;
     _isEditingInPlayerModal = true;
     morphGenericCard('p-card-box', 'pm-view-pane', 'pm-edit-pane', true, function() {
-      document.getElementById('m-name').textContent = '✏️ Редактировать игрока';
+      setModalHeadBadge('m-name', '👤', 'Редактировать игрока');
       var bBack = document.getElementById('pm-back-btn');
       var bDel = document.getElementById('m-del-btn');
       var bSh = document.getElementById('m-share-btn');
@@ -10391,7 +10391,7 @@
     if (edBtn) edBtn.style.display = canEdit ? 'inline-flex' : 'none';
     if (delBtn) delBtn.style.display = canDelete ? 'inline-flex' : 'none';
     var st = calcStats(pid);
-    document.getElementById('m-name').textContent = (p.avatar || '🎲') + ' ' + p.name;
+    setModalHeadBadge('m-name', p.avatar || '🎲', p.name);
 
     var accStatus = p.tg_user_id
       ? '<div class="hint" style="margin-bottom:8px;">&#128241; Реальный аккаунт (Telegram)</div>'
@@ -11077,6 +11077,16 @@
       }
     });
 
+    window.setModalHeadBadge = function(h3Id, iconStr, titleStr) {
+      var h3 = document.getElementById(h3Id);
+      if (!h3) return;
+      var wrap = h3.parentNode;
+      var badge = wrap ? wrap.querySelector('.m-head-badge') : null;
+      if (badge && iconStr) badge.textContent = iconStr;
+      h3.dataset.explicitIcon = iconStr || '';
+      h3.textContent = titleStr || '';
+    };
+
     var DEFAULT_H3_ICONS = { 'edit-modal': '✏️', 'calc-modal': '🧮', 'view-game-modal': '🧩', 'view-match-modal': '🧩' };
     document.querySelectorAll('.modal-box h3').forEach(function(h3) {
       if (h3.dataset.badged) return;
@@ -11096,6 +11106,11 @@
         if (_syncingH3) return;
         var raw = String(h3.textContent || '').trim();
         if (!raw) return;
+        if (h3.dataset.explicitIcon) {
+          badge.textContent = h3.dataset.explicitIcon;
+          delete h3.dataset.explicitIcon;
+          return;
+        }
         var spIdx = raw.indexOf(' ');
         if (spIdx > 0 && spIdx <= 6) {
           var headPart = raw.slice(0, spIdx);
@@ -11873,7 +11888,7 @@
 
     var notesCharsTotal = 0, notesWithTextCnt = 0;
     var wdayNames = ['Воскресенье', 'Понедельник', 'Вторник', 'Среда', 'Четверг', 'Пятница', 'Суббота'];
-    var wdayCnt = new Array(0, 0, 0, 0, 0, 0, 0);
+    var wdaySessions = [new Set(), new Set(), new Set(), new Set(), new Set(), new Set(), new Set()];
     matches.forEach(function(m) {
       var nStr = String(m.notes || '').trim();
       if (nStr) {
@@ -11881,17 +11896,18 @@
         notesWithTextCnt++;
       }
       var gameDayDt = new Date(new Date(m.played_at).getTime() - 1 * 3600000);
-      wdayCnt[gameDayDt.getUTCDay()]++;
+      var dayIso = gameDayDt.toISOString().slice(0, 10);
+      wdaySessions[gameDayDt.getUTCDay()].add(dayIso);
     });
 
     var bestWdayIdx = -1, bestWdayVal = 0;
     for (var wi = 0; wi < 7; wi++) {
-      if (wdayCnt[wi] > bestWdayVal) {
-        bestWdayVal = wdayCnt[wi];
+      if (wdaySessions[wi].size > bestWdayVal) {
+        bestWdayVal = wdaySessions[wi].size;
         bestWdayIdx = wi;
       }
     }
-    var favWdayStr = bestWdayIdx !== -1 ? (wdayNames[bestWdayIdx] + ' (' + pluralGames(bestWdayVal) + ')') : '—';
+    var favWdayStr = bestWdayIdx !== -1 ? wdayNames[bestWdayIdx] : '—';
 
     var c10 = notesCharsTotal % 10, c100 = notesCharsTotal % 100;
     var charWord = (c10 === 1 && c100 !== 11) ? 'символ' : ((c10 >= 2 && c10 <= 4 && (c100 < 10 || c100 >= 20)) ? 'символа' : 'символов');

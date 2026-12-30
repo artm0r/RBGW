@@ -365,9 +365,11 @@
     .modal-box #em-players .p-row.pick.play { border-color: #64748b; background: rgba(100, 116, 139, 0.11); }
     .modal-box #em-players .p-row.pick.play.win-row { border-color: var(--acc-win); background: var(--acc-win-tint); }
     #vm-game { white-space: normal; overflow: visible; text-overflow: clip; line-height: 1.25; word-break: break-word; }
-    #vm-card-box { transition: height 0.34s cubic-bezier(0.22, 1, 0.36, 1); overflow-x: hidden; }
-    .vm-morph-pane { transition: opacity 0.22s ease, transform 0.26s cubic-bezier(0.22, 1, 0.36, 1); }
-    .vm-morph-pane.fading { opacity: 0; transform: translateY(6px); pointer-events: none; }
+    #vm-card-box { contain: layout style; will-change: height; transition: height 0.42s cubic-bezier(0.16, 1, 0.3, 1); overflow-x: hidden; }
+    #vm-card-box > div:first-child { transition: opacity 0.18s ease; }
+    #vm-card-box.head-fading > div:first-child { opacity: 0; }
+    .vm-morph-pane { will-change: opacity, transform; transition: opacity 0.26s ease, transform 0.32s cubic-bezier(0.16, 1, 0.3, 1); }
+    .vm-morph-pane.fading { opacity: 0; transform: translateY(5px); pointer-events: none; }
     .vm-score-pill { min-width: 102px; display: inline-flex; align-items: center; justify-content: flex-start; gap: 5px; flex-shrink: 0; }
     button.m-icon-btn { width: 30px; height: 30px; padding: 0; border-radius: 50%; border: none; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0; transition: transform 0.1s ease, opacity 0.15s ease; }
     button.m-icon-btn:active { transform: scale(0.92); opacity: 0.8; }
@@ -9242,12 +9244,14 @@
     if (!card || !vPane || !ePane || _isMorphingMatch) return;
     _isMorphingMatch = true;
 
-    var startH = card.offsetHeight;
+    var startH = card.getBoundingClientRect().height;
     card.style.height = startH + 'px';
+    card.style.overflowY = 'hidden';
 
     var outPane = toEdit ? vPane : ePane;
     var inPane = toEdit ? ePane : vPane;
     outPane.classList.add('fading');
+    card.classList.add('head-fading');
 
     setTimeout(function() {
       outPane.style.display = 'none';
@@ -9261,20 +9265,31 @@
 
       var maxH = Math.floor(window.innerHeight * 0.85);
       card.style.height = 'auto';
-      var targetH = Math.min(maxH, card.scrollHeight);
+      var targetH = Math.min(maxH, card.getBoundingClientRect().height);
       card.style.height = startH + 'px';
       void card.offsetHeight;
 
       card.style.height = targetH + 'px';
       requestAnimationFrame(function() {
+        card.classList.remove('head-fading');
         inPane.classList.remove('fading');
       });
 
-      setTimeout(function() {
+      var done = false;
+      var finishMorph = function() {
+        if (done) return;
+        done = true;
+        card.removeEventListener('transitionend', onEnd);
         card.style.height = '';
+        card.style.overflowY = '';
         _isMorphingMatch = false;
-      }, 360);
-    }, 150);
+      };
+      var onEnd = function(ev) {
+        if (ev.target === card && ev.propertyName === 'height') finishMorph();
+      };
+      card.addEventListener('transitionend', onEnd);
+      setTimeout(finishMorph, 460);
+    }, 130);
   }
 
   function editMatchFromView() {

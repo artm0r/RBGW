@@ -368,16 +368,17 @@
     .modal-box #em-players .p-row { background: var(--bg); }
     .modal-box #em-players .p-row.pick.play { border-color: #64748b; background: rgba(100, 116, 139, 0.11); }
     .modal-box #em-players .p-row.pick.play.win-row { border-color: var(--acc-win); background: var(--acc-win-tint); }
-    #vm-game { white-space: normal; overflow: visible; text-overflow: clip; line-height: 1.25; word-break: break-word; }
-    #vm-card-box { contain: layout style; will-change: height; transition: height 0.42s cubic-bezier(0.16, 1, 0.3, 1); overflow-x: hidden; }
-    #vm-card-box > div:first-child { transition: opacity 0.18s ease; }
-    #vm-card-box.head-fading > div:first-child { opacity: 0; }
+    #vm-game, #m-name, #vg-title { white-space: normal; overflow: visible; text-overflow: clip; line-height: 1.25; word-break: break-word; }
+    #vm-card-box, #p-card-box, #vg-card-box { contain: layout style; will-change: height; transition: height 0.42s cubic-bezier(0.16, 1, 0.3, 1); overflow-x: hidden; }
+    #vm-card-box > div:first-child, #p-card-box > div:first-child, #vg-card-box > div:first-child { transition: opacity 0.18s ease; }
+    #vm-card-box.head-fading > div:first-child, #p-card-box.head-fading > div:first-child, #vg-card-box.head-fading > div:first-child { opacity: 0; }
     .vm-morph-pane { will-change: opacity, transform; transition: opacity 0.26s ease, transform 0.32s cubic-bezier(0.16, 1, 0.3, 1); }
     .vm-morph-pane.fading { opacity: 0; transform: translateY(5px); pointer-events: none; }
     .vm-score-pill { min-width: 102px; display: inline-flex; align-items: center; justify-content: flex-start; gap: 5px; flex-shrink: 0; }
     button.m-icon-btn { width: 30px; height: 30px; padding: 0; border-radius: 50%; border: none; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0; transition: transform 0.1s ease, opacity 0.15s ease; }
     button.m-icon-btn:active { transform: scale(0.92); opacity: 0.8; }
     button.m-icon-btn.del { background: var(--acc-err-tint); color: var(--acc-err); }
+    button.m-icon-btn.share { background: var(--acc-spec-tint); color: var(--acc-spec-txt); }
     button.m-icon-btn.edit { background: var(--btn-local-bg); color: var(--btn-local-txt); }
     button.m-icon-btn.close { background: var(--sec); color: var(--hint); }
     .filter-block { margin-bottom: 10px; }
@@ -946,60 +947,64 @@
     </div>
   </div>
 
-  <div id="p-modal" class="modal" onclick="if(event.target===this)this.classList.remove('open')">
-    <div class="modal-box">
-      <div style="display:flex;justify-content:space-between;align-items:center;">
+  <div id="p-modal" class="modal" onclick="if(event.target===this)closePlayerProfileModal()">
+    <div class="modal-box" id="p-card-box">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;">
         <h3 id="m-name">Игрок</h3>
         <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
-          <button type="button" class="m-edit-pill" id="m-share-btn" style="display:none;" onclick="sharePlayerCardToChat()">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></svg>
-            <span>В чат</span>
+          <button type="button" class="m-icon-btn close" id="pm-back-btn" style="display:none;" onclick="cancelPlayerEditMorph()" title="Назад к профилю">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
           </button>
-          <button type="button" class="m-edit-pill" id="m-edit-btn" style="display:none;" onclick="editPlayerFromProfile()">Изм.</button>
-          <button type="button" class="m-close-btn" onclick="document.getElementById('p-modal').classList.remove('open')">&#10005;</button>
+          <button type="button" class="m-icon-btn del" id="m-del-btn" style="display:none;" onclick="delPlayerFromProfile()" title="Отправить в архив">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></svg>
+          </button>
+          <button type="button" class="m-icon-btn share" id="m-share-btn" style="display:none;" onclick="sharePlayerCardToChat()" title="Отправить в чат">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></svg>
+          </button>
+          <button type="button" class="m-icon-btn edit" id="m-edit-btn" style="display:none;" onclick="editPlayerFromProfile()" title="Редактировать игрока">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+          </button>
+          <button type="button" class="m-icon-btn close" onclick="closePlayerProfileModal()" title="Закрыть">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
         </div>
       </div>
-      
-      <div id="m-summary" class="card" style="margin:6px 0 10px;"></div>
 
-      <div class="seg-bar">
-        <button type="button" class="seg-tab active" id="tab-btn-regular" onclick="switchPlayerTab('regular')">Обычные</button>
-        <button type="button" class="seg-tab" id="tab-btn-season" onclick="switchPlayerTab('season')">Особые</button>
-      </div>
-      
-      <div id="m-achs-regular">
-        <p id="m-stats" class="hint" style="margin-bottom:6px;"></p>
-        <div id="m-achs"></div>
-      </div>
-      
-      <div id="m-achs-season" style="display:none;">
-        <div id="m-season-list"></div>
+      <div id="pm-view-pane" class="vm-morph-pane">
+        <div id="m-summary" class="card" style="margin:6px 0 10px;"></div>
+
+        <div class="seg-bar">
+          <button type="button" class="seg-tab active" id="tab-btn-regular" onclick="switchPlayerTab('regular')">Обычные</button>
+          <button type="button" class="seg-tab" id="tab-btn-season" onclick="switchPlayerTab('season')">Особые</button>
+        </div>
+        
+        <div id="m-achs-regular">
+          <p id="m-stats" class="hint" style="margin-bottom:6px;"></p>
+          <div id="m-achs"></div>
+        </div>
+        
+        <div id="m-achs-season" style="display:none;">
+          <div id="m-season-list"></div>
+        </div>
       </div>
 
-      <button type="button" class="danger-row-btn" id="m-del-btn" style="display:none;" onclick="delPlayerFromProfile()">Отправить в архив</button>
-    </div>
-  </div>
-  <div id="edit-modal" class="modal" onclick="if(event.target===this)this.classList.remove('open')">
-    <div class="modal-box">
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
-        <h3>Редактировать игрока</h3>
-        <button type="button" class="m-close-btn" onclick="document.getElementById('edit-modal').classList.remove('open')">&#10005;</button>
-      </div>
-      <input type="text" id="edit-p-name" placeholder="Имя игрока">
-      <div class="hint" style="margin-bottom:6px;">Выберите аватар:</div>
-      <div id="av-picker" style="margin-bottom:12px;"></div>
-      <label id="role-toggle-box" style="display:none;align-items:center;justify-content:space-between;gap:8px;padding:10px 12px;background:var(--sec);border-radius:10px;margin-bottom:12px;cursor:pointer;">
-        <span style="font-size:14px;font-weight:600;">&#128737;&#65039; Администратор комнаты</span>
-        <input type="checkbox" id="edit-p-admin" class="tg-switch">
-      </label>
-      <button type="button" class="primary" id="save-player-btn" onclick="savePlayerEdit()">Сохранить изменения</button>
-      <div id="robot-captcha-box" style="display:none;"></div>
+      <div id="pm-edit-pane" class="vm-morph-pane" style="display:none;padding-top:6px;">
+        <input type="text" id="edit-p-name" placeholder="Имя игрока">
+        <div class="hint" style="margin-bottom:6px;">Выберите аватар:</div>
+        <div id="av-picker" style="margin-bottom:12px;"></div>
+        <label id="role-toggle-box" style="display:none;align-items:center;justify-content:space-between;gap:8px;padding:10px 12px;background:var(--sec);border-radius:10px;margin-bottom:12px;cursor:pointer;">
+          <span style="font-size:14px;font-weight:600;">&#128737;&#65039; Администратор комнаты</span>
+          <input type="checkbox" id="edit-p-admin" class="tg-switch">
+        </label>
+        <button type="button" class="primary" id="save-player-btn" onclick="savePlayerEdit()">Сохранить изменения</button>
+        <div id="robot-captcha-box" style="display:none;"></div>
 
-      <div id="merge-player-box" style="display:none;margin-top:14px;padding-top:12px;border-top:1px solid var(--brd);">
-        <div style="font-size:13px;font-weight:700;margin-bottom:4px;">Привязать к аккаунту Telegram</div>
-        <div class="hint" style="margin-bottom:8px;">Перенесёт все партии этого профиля в аккаунт Telegram и удалит дубль.</div>
-        <select id="merge-target-sel" style="margin-bottom:8px;"></select>
-        <button type="button" class="tint" id="merge-btn" style="padding:11px;font-size:14.5px;" onclick="mergeManualPlayer()">Объединить профили</button>
+        <div id="merge-player-box" style="display:none;margin-top:14px;padding-top:12px;border-top:1px solid var(--brd);">
+          <div style="font-size:13px;font-weight:700;margin-bottom:4px;">Привязать к аккаунту Telegram</div>
+          <div class="hint" style="margin-bottom:8px;">Перенесёт все партии этого профиля в аккаунт Telegram и удалит дубль.</div>
+          <select id="merge-target-sel" style="margin-bottom:8px;"></select>
+          <button type="button" class="tint" id="merge-btn" style="padding:11px;font-size:14.5px;" onclick="mergeManualPlayer()">Объединить профили</button>
+        </div>
       </div>
     </div>
   </div>
@@ -1130,23 +1135,35 @@
     </div>
   </div>
 
-  <div id="view-game-modal" class="modal" onclick="if(event.target===this)this.classList.remove('open')">
-    <div class="modal-box">
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+  <div id="view-game-modal" class="modal" onclick="if(event.target===this)closeViewGameModal()">
+    <div class="modal-box" id="vg-card-box">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:6px;">
         <h3 id="vg-title" style="margin:0;"></h3>
         <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
-          <button type="button" class="m-edit-pill" id="vg-edit-btn" style="display:none;" onclick="editGameFromView()">Изм.</button>
-          <button type="button" class="m-close-btn" onclick="document.getElementById('view-game-modal').classList.remove('open')">&#10005;</button>
+          <button type="button" class="m-icon-btn close" id="vg-back-btn" style="display:none;" onclick="cancelGameEditMorph()" title="Назад к паспорту игры">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
+          </button>
+          <button type="button" class="m-icon-btn del" id="vg-del-btn" style="display:none;" onclick="delGameFromView()" title="Удалить игру">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></svg>
+          </button>
+          <button type="button" class="m-icon-btn edit" id="vg-edit-btn" style="display:none;" onclick="editGameFromView()" title="Редактировать игру">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+          </button>
+          <button type="button" class="m-icon-btn close" onclick="closeViewGameModal()" title="Закрыть">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
         </div>
       </div>
-      <div id="vg-summary"></div>
-      <div id="vg-tabs" class="seg-bar" style="display:none;margin-top:10px;">
-        <button type="button" class="seg-tab active" id="vg-tab-overview" onclick="switchViewGameTab('overview')">Обзор</button>
-        <button type="button" class="seg-tab" id="vg-tab-stats" onclick="switchViewGameTab('stats')">Статистика</button>
+      <div id="vg-view-pane" class="vm-morph-pane">
+        <div id="vg-summary"></div>
+        <div id="vg-tabs" class="seg-bar" style="display:none;margin-top:10px;">
+          <button type="button" class="seg-tab active" id="vg-tab-overview" onclick="switchViewGameTab('overview')">Обзор</button>
+          <button type="button" class="seg-tab" id="vg-tab-stats" onclick="switchViewGameTab('stats')">Статистика</button>
+        </div>
+        <div id="vg-pane-overview"></div>
+        <div id="vg-pane-stats" style="display:none;"></div>
       </div>
-      <div id="vg-pane-overview"></div>
-      <div id="vg-pane-stats" style="display:none;"></div>
-      <button type="button" class="danger-row-btn" id="vg-del-btn" style="display:none;" onclick="delGameFromView()">Удалить игру</button>
+      <div id="vg-edit-pane" class="vm-morph-pane" style="display:none;padding-top:4px;"></div>
     </div>
   </div>
 
@@ -3464,7 +3481,7 @@
       var dl = DIFF_TEXT_ONLY[g.difficulty || 'medium'] || DIFF_TEXT_ONLY.medium;
       var gModes = getGameModes(g);
       var onlyCoop = gModes.length === 1 && gModes[0] === 'coop';
-      var typeTxt = onlyCoop ? '' : (' &bull; ' + (g.win_type === 'points' ? 'Очки' : 'Победа'));
+      var typeTxt = onlyCoop ? '' : (' &bull; ' + (g.win_type === 'points' ? (isLowWinsGame(g) ? 'Обратные очки' : 'Очки') : 'Победа'));
       var modesTxt = gModes.map(function(m) { return MODE_TEXT_SHORT[m] || m; }).join(', ');
       var specTxt = g.special_cond ? ' &bull; Спец-условие' : '';
       var charTxt = g.has_characters ? ' &bull; Персонажи' : '';
@@ -3476,8 +3493,8 @@
           '<div style="display:flex;align-items:center;gap:10px;min-width:0;padding-right:8px;">' +
             '<span style="font-size:20px;flex-shrink:0;">' + esc(gameIcon(g)) + '</span>' +
             '<div style="min-width:0;">' +
-              '<div style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"><b>' + esc(g.name) + '</b> <span class="hint">' + statusLabel + '</span></div>' +
-              '<div class="hint" style="margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + dl + typeTxt + ' &bull; ' + modesTxt + specTxt + charTxt + scenTxt + expTxt + '</div>' +
+              '<div style="line-height:1.25;word-break:break-word;"><b>' + esc(g.name) + '</b> <span class="hint">' + statusLabel + '</span></div>' +
+              '<div class="hint" style="margin-top:2px;line-height:1.25;word-break:break-word;">' + dl + typeTxt + ' &bull; ' + modesTxt + specTxt + charTxt + scenTxt + expTxt + '</div>' +
             '</div>' +
           '</div>' +
           '<span class="set-row-r">&rarr;</span>' +
@@ -3486,31 +3503,70 @@
     }).join('');
   }
 
-  var _viewingGameId = null;
+  var _viewingGameId = null, _isEditingInGameModal = false;
 
   function editGameFromView() {
-    if (!_viewingGameId) return;
+    if (!_viewingGameId || _isMorphingCard) return;
     var gid = _viewingGameId;
+    _isEditingInGameModal = true;
+    morphGenericCard('vg-card-box', 'vg-view-pane', 'vg-edit-pane', true, function() {
+      document.getElementById('vg-title').textContent = '✏️ Редактировать игру';
+      var bBack = document.getElementById('vg-back-btn');
+      var bDel = document.getElementById('vg-del-btn');
+      var bEd = document.getElementById('vg-edit-btn');
+      if (bBack) bBack.style.display = 'inline-flex';
+      if (bDel) bDel.style.display = 'none';
+      if (bEd) bEd.style.display = 'none';
+      openGameWizard(gid, true);
+    });
+  }
+
+  function cancelGameEditMorph() {
+    if (!_viewingGameId || _isMorphingCard) return;
+    var gid = _viewingGameId;
+    _isEditingInGameModal = false;
+    morphGenericCard('vg-card-box', 'vg-view-pane', 'vg-edit-pane', false, function() {
+      var bBack = document.getElementById('vg-back-btn');
+      if (bBack) bBack.style.display = 'none';
+      openViewGame(gid, true);
+    });
+  }
+
+  function closeViewGameModal() {
+    _isEditingInGameModal = false;
+    var card = document.getElementById('vg-card-box');
+    if (card) card.style.height = '';
     document.getElementById('view-game-modal').classList.remove('open');
-    openGameWizard(gid);
   }
 
   async function delGameFromView() {
     if (!_viewingGameId) return;
     var gid = _viewingGameId;
-    document.getElementById('view-game-modal').classList.remove('open');
-    await deleteGame(gid);
+    var deleted = await deleteGame(gid);
+    if (deleted) {
+      _viewingGameId = null;
+      closeViewGameModal();
+    }
   }
 
-  function openViewGame(gid) {
+  function openViewGame(gid, fromMorph) {
     var g = games.find(function(x) { return x.id === gid; });
     if (!g) return;
     _viewingGameId = gid;
+    if (!fromMorph) {
+      _isEditingInGameModal = false;
+      var vPane = document.getElementById('vg-view-pane');
+      var ePane = document.getElementById('vg-edit-pane');
+      var bBack = document.getElementById('vg-back-btn');
+      if (vPane) { vPane.style.display = 'block'; vPane.classList.remove('fading'); }
+      if (ePane) { ePane.style.display = 'none'; ePane.classList.remove('fading'); }
+      if (bBack) bBack.style.display = 'none';
+    }
     var staff = isStaff();
     var vgEd = document.getElementById('vg-edit-btn');
     var vgDel = document.getElementById('vg-del-btn');
     if (vgEd) vgEd.style.display = staff ? 'inline-flex' : 'none';
-    if (vgDel) vgDel.style.display = staff ? 'block' : 'none';
+    if (vgDel) vgDel.style.display = staff ? 'inline-flex' : 'none';
     var gm = matches.filter(function(m) { return m.game_id === gid; }).sort(function(a, b) { return new Date(b.played_at) - new Date(a.played_at); });
     var gModes = getGameModes(g);
     var onlyCoop = gModes.length === 1 && gModes[0] === 'coop';
@@ -3520,7 +3576,7 @@
     var lowWinsFlag = isLowWinsGame(g);
     var tagsArr = [DIFF_LABELS[g.difficulty || 'medium'] || DIFF_LABELS.medium];
     if (!onlyCoop) {
-      tagsArr.push(g.win_type === 'points' ? (lowWinsFlag ? '&#128260; Меньше очков = победа' : '&#128290; Набор очков') : '&#127937; Победа / поражение');
+      tagsArr.push(g.win_type === 'points' ? (lowWinsFlag ? '&#128260; Обратные очки' : '&#128290; Набор очков') : '&#127937; Победа / поражение');
     }
     gModes.forEach(function(m) { tagsArr.push(MODE_NAMES[m] || m); });
     if (g.special_cond) tagsArr.push('&#9889; Спец-условие');
@@ -4029,8 +4085,11 @@
     return steps;
   }
 
-  function openGameWizard(gid) {
+  var _gwInlineTarget = false;
+
+  function openGameWizard(gid, inlineInPassport) {
     if (gid && !isStaff()) return;
+    _gwInlineTarget = Boolean(gid && inlineInPassport);
     if (gid) {
       var g = games.find(function(x) { return x.id === gid; });
       if (!g) return;
@@ -4090,8 +4149,24 @@
       };
       document.getElementById('gw-head-title').textContent = '🧩 Новая игра';
     }
-    renderGameWizard();
-    document.getElementById('game-wizard-modal').classList.add('open');
+    var inlineHost = document.getElementById('vg-edit-pane');
+    if (_gwInlineTarget && inlineHost) {
+      inlineHost.innerHTML =
+        '<div id="vg-gw-step-lbl" class="hint" style="margin-bottom:6px;font-weight:600;"></div>' +
+        '<div id="vg-gw-dots" class="wiz-steps"></div>' +
+        '<div id="vg-gw-body"></div>' +
+        '<div id="vg-gw-tip" class="wiz-tip"></div>' +
+        '<div style="display:flex;gap:8px;margin-top:12px;">' +
+          '<button type="button" class="small" id="vg-gw-back-btn" style="flex:1;padding:11px;font-weight:600;" onclick="wizStepBack()">&larr;</button>' +
+          '<button type="button" class="primary" id="vg-gw-save-now-btn" style="flex:3;padding:11px;font-size:15px;" onclick="wizSaveNow()">Сохранить</button>' +
+          '<button type="button" class="small" id="vg-gw-next-btn" style="flex:1;padding:11px;font-weight:600;" onclick="wizStepNext()">&rarr;</button>' +
+        '</div>';
+      renderGameWizard();
+    } else {
+      _gwInlineTarget = false;
+      renderGameWizard();
+      document.getElementById('game-wizard-modal').classList.add('open');
+    }
   }
 
   function closeGameWizard() {
@@ -4117,14 +4192,15 @@
     var curKey = steps[gwState.stepIdx];
     var total = steps.length;
 
-    document.getElementById('gw-step-lbl').textContent = 'Шаг ' + (gwState.stepIdx + 1) + ' из ' + total;
-    document.getElementById('gw-dots').innerHTML = steps.map(function(_, idx) {
+    var pfx = _gwInlineTarget ? 'vg-' : '';
+    document.getElementById(pfx + 'gw-step-lbl').textContent = 'Шаг ' + (gwState.stepIdx + 1) + ' из ' + total;
+    document.getElementById(pfx + 'gw-dots').innerHTML = steps.map(function(_, idx) {
       return '<div class="wiz-dot' + (idx <= gwState.stepIdx ? ' done' : '') + '"></div>';
     }).join('');
 
-    var backBtn = document.getElementById('gw-back-btn');
-    var saveNowBtn = document.getElementById('gw-save-now-btn');
-    var nextBtn = document.getElementById('gw-next-btn');
+    var backBtn = document.getElementById(pfx + 'gw-back-btn');
+    var saveNowBtn = document.getElementById(pfx + 'gw-save-now-btn');
+    var nextBtn = document.getElementById(pfx + 'gw-next-btn');
     var isEdit = Boolean(gwState.editId);
 
     if (isEdit) {
@@ -4154,8 +4230,8 @@
       nextBtn.textContent = isLastStep ? 'Сохранить игру' : 'Далее';
     }
 
-    var body = document.getElementById('gw-body');
-    var tip = document.getElementById('gw-tip');
+    var body = document.getElementById(pfx + 'gw-body');
+    var tip = document.getElementById(pfx + 'gw-tip');
 
     if (curKey === 'name') {
       var iconsHtml = GAME_ICONS.map(function(ic) {
@@ -4470,7 +4546,7 @@
           var sa = String(a.name || '').toLowerCase(), sb = String(b.name || '').toLowerCase();
           return sa < sb ? -1 : (sa > sb ? 1 : 0);
         });
-        closeGameWizard();
+        var editedGid = gwState.editId;
         var mg = document.getElementById('match-game');
         var prevG = mg.value;
         mg.innerHTML = '';
@@ -4480,6 +4556,17 @@
         fillFilterGames('hist');
         renderGamesList();
         renderCheck();
+        if (_isEditingInGameModal && editedGid) {
+          _isEditingInGameModal = false;
+          _gwInlineTarget = false;
+          morphGenericCard('vg-card-box', 'vg-view-pane', 'vg-edit-pane', false, function() {
+            var bBack = document.getElementById('vg-back-btn');
+            if (bBack) bBack.style.display = 'none';
+            openViewGame(editedGid, true);
+          });
+        } else {
+          closeGameWizard();
+        }
 
         if (Object.keys(renameMap).length > 0) {
           var affectedMatches = matches.filter(function(m) {
@@ -4525,10 +4612,10 @@
   }
 
   async function deleteGame(gid) {
-    if (!isStaff()) return;
+    if (!isStaff()) return false;
     var g = games.find(function(x) { return x.id === gid; });
     var cnt = matches.filter(function(m) { return m.game_id === gid; }).length;
-    if (!(await tgConfirm('Удалить игру «' + (g ? g.name : '') + '» и все её партии (' + cnt + ')?', true))) return;
+    if (!(await tgConfirm('Удалить игру «' + (g ? g.name : '') + '» и все её партии (' + cnt + ')?', true))) return false;
     await api('matches?game_id=eq.' + gid, 'DELETE');
     await api('games?id=eq.' + gid, 'DELETE');
     var removedMatchIds = new Set(matches.filter(function(m) { return m.game_id === gid; }).map(function(m) { return m.id; }));
@@ -4538,7 +4625,7 @@
     var mg = document.getElementById('match-game');
     mg.innerHTML = '';
     if (games.length) {
-      games.forEach(function(gm) { mg.add(new Option(gameLabel(gm), gm.id)); });
+      sortedGames().forEach(function(gm) { mg.add(new Option(gameLabel(gm), gm.id)); });
     } else {
       mg.add(new Option('Нажмите +, чтобы добавить игру', ''));
     }
@@ -4550,6 +4637,7 @@
     renderPlayersTab();
     renderCheck();
     checkAchs(true);
+    return true;
   }
 
   function switchPlayerTab(tab) {
@@ -6202,7 +6290,7 @@
       }
       await api('player_achievements?player_id=eq.' + manualP.id, 'DELETE');
       await api('players?id=eq.' + manualP.id, 'DELETE');
-      document.getElementById('edit-modal').classList.remove('open');
+      closePlayerProfileModal();
       await reload();
       await checkAchs(true);
       tgAlert('✅ Профили успешно объединены!');
@@ -6215,20 +6303,21 @@
 
   async function deletePlayer(pid) {
     var p = players.find(function(x) { return x.id === pid; });
-    if (!p) return;
+    if (!p) return false;
     
     var me = mePlayer();
     var isMe = me && me.id === p.id;
     var canDelete = (isOwner() && p.role !== 'owner') || (isStaff() && !isOwner() && p.role === 'user' && !isMe);
-    if (!canDelete) return;
+    if (!canDelete) return false;
 
-    if (!(await tgConfirm('Отправить игрока «' + p.name + '» в архив?', false, 'Архивация'))) return;
+    if (!(await tgConfirm('Отправить игрока «' + p.name + '» в архив?', true, 'Архивация'))) return false;
     await api('players?id=eq.' + pid, 'PATCH', { is_archived: true });
     p.is_archived = true;
     tablePlayers.delete(pid);
     selectedBoardPlayers.delete(pid);
     selectedHistPlayers.delete(pid);
     refreshPlayersUI();
+    return true;
   }
 
   async function savePlayerEdit() {
@@ -6263,8 +6352,18 @@
       var sa = String(a.name || '').toLowerCase(), sb = String(b.name || '').toLowerCase();
       return sa < sb ? -1 : (sa > sb ? 1 : 0);
     });
-    document.getElementById('edit-modal').classList.remove('open');
+    var savedPid = editingPlayerId;
     refreshPlayersUI();
+    if (_isEditingInPlayerModal && savedPid) {
+      _isEditingInPlayerModal = false;
+      morphGenericCard('p-card-box', 'pm-view-pane', 'pm-edit-pane', false, function() {
+        var bBack = document.getElementById('pm-back-btn');
+        if (bBack) bBack.style.display = 'none';
+        openModal(savedPid, true);
+      });
+    } else {
+      closePlayerProfileModal();
+    }
   }
 
   function placeMedal(pl) {
@@ -9566,6 +9665,63 @@
     }
   }
 
+  var _isMorphingCard = false;
+
+  function morphGenericCard(cardId, viewPaneId, editPaneId, toEdit, onBeforeMeasure) {
+    var card = document.getElementById(cardId);
+    var vPane = document.getElementById(viewPaneId);
+    var ePane = document.getElementById(editPaneId);
+    if (!card || !vPane || !ePane || _isMorphingCard) return;
+    _isMorphingCard = true;
+
+    var startH = card.getBoundingClientRect().height;
+    card.style.height = startH + 'px';
+    card.style.overflowY = 'hidden';
+
+    var outPane = toEdit ? vPane : ePane;
+    var inPane = toEdit ? ePane : vPane;
+    outPane.classList.add('fading');
+    card.classList.add('head-fading');
+
+    setTimeout(function() {
+      outPane.style.display = 'none';
+      outPane.classList.remove('fading');
+
+      if (onBeforeMeasure) onBeforeMeasure();
+
+      inPane.style.display = 'block';
+      card.scrollTop = 0;
+
+      var maxH = Math.floor(window.innerHeight * 0.85);
+      card.style.height = 'auto';
+      var targetH = Math.min(maxH, card.scrollHeight);
+      inPane.classList.add('fading');
+      card.style.height = startH + 'px';
+      void card.offsetHeight;
+
+      card.style.height = targetH + 'px';
+      requestAnimationFrame(function() {
+        card.classList.remove('head-fading');
+        inPane.classList.remove('fading');
+      });
+
+      var done = false;
+      var finishMorph = function() {
+        if (done) return;
+        done = true;
+        card.removeEventListener('transitionend', onEnd);
+        card.style.height = '';
+        card.style.overflowY = '';
+        _isMorphingCard = false;
+      };
+      var onEnd = function(ev) {
+        if (ev.target === card && ev.propertyName === 'height') finishMorph();
+      };
+      card.addEventListener('transitionend', onEnd);
+      setTimeout(finishMorph, 460);
+    }, 130);
+  }
+
   var _viewingMatchId = null, _isMorphingMatch = false, _isEditingInViewModal = false;
 
   function morphMatchCard(toEdit, onBeforeMeasure) {
@@ -10033,8 +10189,8 @@
       return '<div class="row" style="cursor:pointer;" onclick="openModal(' + p.id + ')">' +
         '<div style="display:flex;align-items:center;gap:10px;min-width:0;padding-right:8px;">' +
           '<span style="' + avWrapStyle + '">' + (p.avatar || '🎲') + '</span>' +
-          '<div style="min-width:0;"><div style="font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;' + nameColor + '">' + esc(p.name) + '</div>' +
-          '<div class="hint">Достижений: ' + opened + '/' + totalAchsCount + seasonStr + '</div></div>' +
+          '<div style="min-width:0;"><div style="font-weight:600;line-height:1.25;word-break:break-word;' + nameColor + '">' + esc(p.name) + '</div>' +
+          '<div class="hint" style="margin-top:2px;">Достижений: ' + opened + '/' + totalAchsCount + seasonStr + '</div></div>' +
         '</div>' +
         '<span class="set-row-r">&rarr;</span>' +
       '</div>';
@@ -10047,7 +10203,7 @@
     return '<div style="font-size:12px;font-weight:500;color:var(--hint);margin-bottom:6px;">Участник клуба</div>';
   }
 
-  var _profileModalPid = null, _lastProfileShareTs = 0;
+  var _profileModalPid = null, _lastProfileShareTs = 0, _isEditingInPlayerModal = false;
 
   async function sharePlayerCardToChat() {
     if (!_profileModalPid || String(chatId).indexOf('-') !== 0) return;
@@ -10170,23 +10326,64 @@
   }
 
   function editPlayerFromProfile() {
-    if (!_profileModalPid) return;
+    if (!_profileModalPid || _isMorphingCard) return;
     var pid = _profileModalPid;
+    _isEditingInPlayerModal = true;
+    morphGenericCard('p-card-box', 'pm-view-pane', 'pm-edit-pane', true, function() {
+      document.getElementById('m-name').textContent = '✏️ Редактировать игрока';
+      var bBack = document.getElementById('pm-back-btn');
+      var bDel = document.getElementById('m-del-btn');
+      var bSh = document.getElementById('m-share-btn');
+      var bEd = document.getElementById('m-edit-btn');
+      if (bBack) bBack.style.display = 'inline-flex';
+      if (bDel) bDel.style.display = 'none';
+      if (bSh) bSh.style.display = 'none';
+      if (bEd) bEd.style.display = 'none';
+      openEditModal(pid);
+    });
+  }
+
+  function cancelPlayerEditMorph() {
+    if (!_profileModalPid || _isMorphingCard) return;
+    var pid = _profileModalPid;
+    _isEditingInPlayerModal = false;
+    morphGenericCard('p-card-box', 'pm-view-pane', 'pm-edit-pane', false, function() {
+      var bBack = document.getElementById('pm-back-btn');
+      if (bBack) bBack.style.display = 'none';
+      openModal(pid, true);
+    });
+  }
+
+  function closePlayerProfileModal() {
+    _isEditingInPlayerModal = false;
+    var card = document.getElementById('p-card-box');
+    if (card) card.style.height = '';
     document.getElementById('p-modal').classList.remove('open');
-    openEditModal(pid);
   }
 
   async function delPlayerFromProfile() {
     if (!_profileModalPid) return;
     var pid = _profileModalPid;
-    document.getElementById('p-modal').classList.remove('open');
-    await deletePlayer(pid);
+    var archived = await deletePlayer(pid);
+    if (archived) {
+      _profileModalPid = null;
+      closePlayerProfileModal();
+    }
   }
 
-  function openModal(pid) {
+  function openModal(pid, fromMorph) {
     var p = players.find(function(x) { return x.id === pid; });
     if (!p) return;
     _profileModalPid = pid;
+    if (!fromMorph) {
+      _isEditingInPlayerModal = false;
+      var vPane = document.getElementById('pm-view-pane');
+      var ePane = document.getElementById('pm-edit-pane');
+      var bBack = document.getElementById('pm-back-btn');
+      if (vPane) { vPane.style.display = 'block'; vPane.classList.remove('fading'); }
+      if (ePane) { ePane.style.display = 'none'; ePane.classList.remove('fading'); }
+      if (bBack) bBack.style.display = 'none';
+    }
     var me = mePlayer(), staff = isStaff();
     var isMe = me && me.id === p.id;
     var canEdit = isOwner() || isMe || (staff && p.role === 'user');
@@ -10197,7 +10394,7 @@
     var delBtn = document.getElementById('m-del-btn');
     if (shareBtn) shareBtn.style.display = String(chatId).indexOf('-') === 0 ? 'inline-flex' : 'none';
     if (edBtn) edBtn.style.display = canEdit ? 'inline-flex' : 'none';
-    if (delBtn) delBtn.style.display = canDelete ? 'block' : 'none';
+    if (delBtn) delBtn.style.display = canDelete ? 'inline-flex' : 'none';
     var st = calcStats(pid);
     document.getElementById('m-name').textContent = (p.avatar || '🎲') + ' ' + p.name;
 
@@ -10205,14 +10402,19 @@
       ? '<div class="hint" style="margin-bottom:8px;">&#128241; Реальный аккаунт (Telegram)</div>'
       : '<div class="hint" style="margin-bottom:8px;">&#128221; Добавлен вручную</div>';
 
+    var pLayersIc = STAT_SVG.layers.replace('width="15" height="15"', 'width="15" height="15"');
+    var pTrophyIc = STAT_SVG.trophy.replace('width="15" height="15"', 'width="15" height="15"');
+    var pPctIc = STAT_SVG.pct.replace('width="14" height="14"', 'width="14" height="14"');
+    var pStarIc = STAT_SVG.star.replace('width="15" height="15"', 'width="15" height="15"');
+
     document.getElementById('m-summary').innerHTML =
       roleProfileBadge(p.role) +
       accStatus +
       '<div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin-bottom:10px;text-align:center;">' +
-        '<div style="background:var(--bg);border-radius:9px;padding:6px 4px;"><div class="hint" style="font-size:11px;">Игры</div><b style="font-size:13.5px;">' + st.soul + '</b></div>' +
-        '<div style="background:var(--bg);border-radius:9px;padding:6px 4px;"><div class="hint" style="font-size:11px;">Победы</div><b style="font-size:13.5px;">' + st.wins + '</b></div>' +
-        '<div style="background:var(--bg);border-radius:9px;padding:6px 4px;"><div class="hint" style="font-size:11px;">Винрейт</div><b style="font-size:13.5px;">' + st.wr + '%</b></div>' +
-        '<div style="background:var(--bg);border-radius:9px;padding:6px 4px;"><div class="hint" style="font-size:11px;">Очки</div><b style="font-size:13.5px;">&#11088;' + st.pts + '</b></div>' +
+        '<div style="background:var(--bg);border-radius:9px;padding:7px 4px;display:flex;flex-direction:column;align-items:center;gap:3px;" title="Сыграно игр">' + pLayersIc + '<b style="font-size:13.5px;font-variant-numeric:tabular-nums;">' + st.soul + '</b></div>' +
+        '<div style="background:var(--bg);border-radius:9px;padding:7px 4px;display:flex;flex-direction:column;align-items:center;gap:3px;" title="Победы">' + pTrophyIc + '<b style="font-size:13.5px;font-variant-numeric:tabular-nums;">' + st.wins + '</b></div>' +
+        '<div style="background:var(--bg);border-radius:9px;padding:7px 4px;display:flex;flex-direction:column;align-items:center;gap:3px;" title="Винрейт">' + pPctIc + '<b style="font-size:13.5px;font-variant-numeric:tabular-nums;">' + st.wr + '%</b></div>' +
+        '<div style="background:var(--bg);border-radius:9px;padding:7px 4px;display:flex;flex-direction:column;align-items:center;gap:3px;" title="Очки рейтинга">' + pStarIc + '<b style="font-size:13.5px;font-variant-numeric:tabular-nums;">' + st.pts + '</b></div>' +
       '</div>' +
       '<div style="font-size:13px;margin-bottom:4px;">&#10084;&#65039; Любимая игра: <b>' + esc(st.favText) + '</b></div>' +
       '<div style="font-size:13px;">&#128081; Коронная игра: <b>' + esc(st.crownText) + '</b></div>';
@@ -10739,6 +10941,16 @@
     if (topM.id === 'gamepick-modal') { closeGamePickModal(); return true; }
     if (topM.id === 'gather-modal') { closeGatherModal(); return true; }
     if (topM.id === 'player-order-modal') { topM.classList.remove('open'); return true; }
+    if (topM.id === 'p-modal') {
+      if (_isEditingInPlayerModal) { cancelPlayerEditMorph(); return true; }
+      closePlayerProfileModal();
+      return true;
+    }
+    if (topM.id === 'view-game-modal') {
+      if (_isEditingInGameModal) { cancelGameEditMorph(); return true; }
+      closeViewGameModal();
+      return true;
+    }
     if (topM.id === 'view-match-modal') {
       if (_isEditingInViewModal) { cancelMatchEditMorph(); return true; }
       closeViewMatchModal();

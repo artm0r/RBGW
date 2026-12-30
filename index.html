@@ -305,8 +305,9 @@
     .tm-tile-dot.can-cycle { cursor: pointer; }
     .tm-tile-dot.can-cycle:active { transform: scale(0.86); }
     .tm-tile-members { font-size: 12px; color: var(--hint); line-height: 1.3; margin-bottom: 8px; min-height: 15px; }
-    .col-score { width: 58px; text-align: center; font-variant-numeric: tabular-nums; flex-shrink: 0; }
-    .col-pct { width: 48px; text-align: center; font-variant-numeric: tabular-nums; flex-shrink: 0; }
+    .col-score { width: 64px; text-align: center; white-space: nowrap; font-variant-numeric: tabular-nums; flex-shrink: 0; background: transparent; color: var(--hint); font-weight: 500; }
+    .col-pct { width: 50px; text-align: center; white-space: nowrap; font-variant-numeric: tabular-nums; flex-shrink: 0; background: transparent; color: var(--hint); font-weight: 500; }
+    .col-score.act, .col-pct.act { background: var(--bg); color: var(--txt); font-weight: 700; }
     .acc-stat-cols { display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0; font-variant-numeric: tabular-nums; }
     .acc-stat-cnt { min-width: 56px; text-align: right; white-space: nowrap; }
     .acc-stat-pct { min-width: 40px; text-align: right; white-space: nowrap; }
@@ -1979,6 +1980,8 @@
   var selectedBoardPlayers = new Set(), selectedHistPlayers = new Set();
   var boardMode = 'rating';
   var boardSortBy = 'wins', boardSortDir = 'desc';
+  var teamsSortBy = 'wins', teamsSortDir = 'desc';
+  var coopSortBy = 'wins', coopSortDir = 'desc';
   var compMode = { board: 'strict', hist: 'strict' };
   var DIFF_ICONS = { easy: '🟢', medium: '🟡', hard: '🔴' };
   var DIFF_POINTS = { easy: 1, medium: 2, hard: 3 };
@@ -8071,7 +8074,7 @@
     if (bTeams) bTeams.classList.toggle('active', mode === 'teams');
     if (bCoop) bCoop.classList.toggle('active', mode === 'coop');
     syncAllSegPills();
-    if (sortBar) sortBar.style.display = mode === 'rating' ? 'flex' : 'none';
+    if (sortBar) sortBar.style.display = 'flex';
     if (modeSel) modeSel.style.display = mode === 'rating' ? 'block' : 'none';
     fillFilterGames('board');
     renderBoard();
@@ -8080,11 +8083,15 @@
   }
 
   function setBoardSort(key) {
-    if (boardSortBy === key) {
-      boardSortDir = boardSortDir === 'desc' ? 'asc' : 'desc';
+    if (boardMode === 'teams') {
+      if (teamsSortBy === key) teamsSortDir = teamsSortDir === 'desc' ? 'asc' : 'desc';
+      else { teamsSortBy = key; teamsSortDir = 'desc'; }
+    } else if (boardMode === 'coop') {
+      if (coopSortBy === key) coopSortDir = coopSortDir === 'desc' ? 'asc' : 'desc';
+      else { coopSortBy = key; coopSortDir = 'desc'; }
     } else {
-      boardSortBy = key;
-      boardSortDir = 'desc';
+      if (boardSortBy === key) boardSortDir = boardSortDir === 'desc' ? 'asc' : 'desc';
+      else { boardSortBy = key; boardSortDir = 'desc'; }
     }
     renderBoard();
   }
@@ -8092,20 +8099,35 @@
   function renderBoardSortBar() {
     var bar = document.getElementById('board-sort-bar');
     if (!bar) return;
-    if (boardMode !== 'rating') {
-      bar.style.display = 'none';
-      return;
-    }
     bar.style.display = 'flex';
-    var opts = [
-      { k: 'wins', lbl: '🏆 Победы' },
-      { k: 'played', lbl: '🕹️ Игры' },
-      { k: 'wr', lbl: '📈 Винрейт' },
-      { k: 'rating', lbl: '⭐ Очки' }
-    ];
-    var arrow = boardSortDir === 'desc' ? '↓' : '↑';
+    var opts, curKey, curDir;
+    if (boardMode === 'teams') {
+      opts = [
+        { k: 'wins', lbl: '🏆 Победы' },
+        { k: 'wr', lbl: '📈 Винрейт' }
+      ];
+      curKey = teamsSortBy;
+      curDir = teamsSortDir;
+    } else if (boardMode === 'coop') {
+      opts = [
+        { k: 'wins', lbl: '🏆 Победы' },
+        { k: 'wr', lbl: '📈 Винрейт' }
+      ];
+      curKey = coopSortBy;
+      curDir = coopSortDir;
+    } else {
+      opts = [
+        { k: 'wins', lbl: '🏆 Победы' },
+        { k: 'played', lbl: '🕹️ Игры' },
+        { k: 'wr', lbl: '📈 Винрейт' },
+        { k: 'rating', lbl: '⭐ Очки' }
+      ];
+      curKey = boardSortBy;
+      curDir = boardSortDir;
+    }
+    var arrow = curDir === 'desc' ? '↓' : '↑';
     bar.innerHTML = opts.map(function(o) {
-      var isAct = boardSortBy === o.k;
+      var isAct = curKey === o.k;
       return '<span class="sort-opt' + (isAct ? ' active' : '') + '" onclick="setBoardSort(\'' + o.k + '\')">' +
         o.lbl + (isAct ? (' ' + arrow) : '') + '</span>';
     }).join('');
@@ -8303,14 +8325,20 @@
       var topGameTitle = topGameObj ? esc(gameLabel(topGameObj)) : '—';
       var topGameSub = gSorted.length ? (pluralGames(gSorted[0].played) + ' из ' + tmMatches.length) : '';
 
+      renderBoardSortBar();
+      var tMul = teamsSortDir === 'asc' ? -1 : 1;
       var pSorted = Object.keys(playerTeamStats).map(function(k) {
         var r = playerTeamStats[k];
         r.wr = r.played ? Math.round((r.wins / r.played) * 100) : 0;
         return r;
-      }).sort(function(a, b) { return b.wins - a.wins || b.wr - a.wr; });
+      }).sort(function(a, b) {
+        var diff = teamsSortBy === 'wr' ? (b.wr - a.wr) : (b.wins - a.wins);
+        if (diff !== 0) return diff * tMul;
+        return (b.wins - a.wins) || (b.wr - a.wr) || (b.played - a.played);
+      });
       var topPlObj = pSorted.length ? players.find(function(x) { return x.id === pSorted[0].pid; }) : null;
       var topPlTitle = topPlObj ? esc((topPlObj.avatar || '🎲') + ' ' + topPlObj.name) : '—';
-      var topPlSub = pSorted.length ? (pSorted[0].wins + ' поб. &bull; ' + pSorted[0].wr + '%') : '';
+      var topPlSub = pSorted.length ? (pSorted[0].wins + ' из ' + pSorted[0].played + ' &bull; ' + pSorted[0].wr + '%') : '';
 
       var sumOpen = Boolean(window.teamsExpanded.summary);
       var leadersOpen = Boolean(window.teamsExpanded.leaders);
@@ -8322,9 +8350,9 @@
             gSorted.map(function(rec) {
               var gObj = games.find(function(x) { return x.id === rec.gid; });
               var gName = gObj ? esc(gameLabel(gObj)) : 'Игра';
-              return '<div class="coop-p-item" style="display:flex;justify-content:space-between;align-items:center;">' +
-                '<span>' + gName + '</span>' +
-                '<span class="badge">' + pluralGames(rec.played) + '</span>' +
+              return '<div class="coop-p-item" style="display:flex;justify-content:space-between;align-items:center;gap:8px;">' +
+                '<span style="min-width:0;font-size:14px;line-height:1.25;word-break:break-word;">' + gName + '</span>' +
+                '<span class="badge" style="flex-shrink:0;">' + pluralGames(rec.played) + '</span>' +
               '</div>';
             }).join('') +
           '</div>' +
@@ -8339,10 +8367,12 @@
             pSorted.map(function(rec, idx) {
               var plObj = players.find(function(x) { return x.id === rec.pid; });
               var pName = plObj ? esc((plObj.avatar || '🎲') + ' ' + plObj.name) : 'Игрок';
-              var pCol = rec.wr >= 51 ? 'var(--acc-ok)' : (rec.wr <= 49 ? 'var(--acc-err)' : 'var(--hint)');
+              var pCol = teamsSortBy === 'wr' ? (rec.wr >= 51 ? 'var(--acc-ok)' : (rec.wr <= 49 ? 'var(--acc-err)' : 'var(--txt)')) : 'var(--hint)';
+              var cntStyle = teamsSortBy === 'wins' ? 'color:var(--txt);font-weight:700;' : 'color:var(--hint);font-weight:500;';
+              var pctStyle = teamsSortBy === 'wr' ? ('color:' + pCol + ';font-weight:700;') : 'color:var(--hint);font-weight:500;';
               return '<div class="coop-p-item" style="display:flex;justify-content:space-between;align-items:center;gap:8px;">' +
                 '<span style="min-width:0;font-size:14px;line-height:1.25;word-break:break-word;"><b>#' + (idx + 1) + '</b> ' + pName + '</span>' +
-                '<span class="acc-stat-cols" style="font-size:13px;"><b class="acc-stat-cnt">' + rec.wins + ' из ' + rec.played + '</b><b class="acc-stat-pct" style="color:' + pCol + ';">' + rec.wr + '%</b></span>' +
+                '<span class="acc-stat-cols" style="font-size:13px;"><span class="acc-stat-cnt" style="' + cntStyle + '">' + rec.wins + ' из ' + rec.played + '</span><span class="acc-stat-pct" style="' + pctStyle + '">' + rec.wr + '%</span></span>' +
               '</div>';
             }).join('') +
           '</div>' +
@@ -8351,18 +8381,12 @@
 
       var tilesHtml = '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px;">' +
         '<div class="card" style="margin-bottom:0;cursor:pointer;" onclick="window.teamsExpanded.summary=!window.teamsExpanded.summary;if(window.teamsExpanded.summary)window.teamsExpanded.leaders=false;renderBoard();">' +
-          '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">' +
-            '<span class="hint">&#128293; Популярная игра</span>' +
-            '<span class="hint">' + (sumOpen ? '&#9652;' : '&#9662;') + '</span>' +
-          '</div>' +
+          '<div class="hint" style="margin-bottom:4px;">&#128293; Популярная игра</div>' +
           '<div style="font-weight:700;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + topGameTitle + '</div>' +
           '<div class="hint" style="margin-top:2px;">' + topGameSub + '</div>' +
         '</div>' +
         '<div class="card" style="margin-bottom:0;cursor:pointer;" onclick="window.teamsExpanded.leaders=!window.teamsExpanded.leaders;if(window.teamsExpanded.leaders)window.teamsExpanded.summary=false;renderBoard();">' +
-          '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">' +
-            '<span class="hint">&#128081; Лидер команд</span>' +
-            '<span class="hint">' + (leadersOpen ? '&#9652;' : '&#9662;') + '</span>' +
-          '</div>' +
+          '<div class="hint" style="margin-bottom:4px;">&#128081; Лидер команд</div>' +
           '<div style="font-weight:700;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + topPlTitle + '</div>' +
           '<div class="hint" style="margin-top:2px;">' + topPlSub + '</div>' +
         '</div>' +
@@ -8370,27 +8394,32 @@
 
       var summaryHtml = tilesHtml + gamesBreakdownHtml + leadersBreakdownHtml;
 
-      var duoList = Object.keys(duos).map(function(k) { return duos[k]; }).filter(function(d) {
+      var duoList = Object.keys(duos).map(function(k) {
+        var r = duos[k];
+        r.wr = r.played ? Math.round((r.wins / r.played) * 100) : 0;
+        return r;
+      }).filter(function(d) {
         if (!selArr.length) return true;
         return selArr.indexOf(d.p1) !== -1 || selArr.indexOf(d.p2) !== -1;
       }).sort(function(a, b) {
-        var wrA = a.played ? (a.wins / a.played) : 0;
-        var wrB = b.played ? (b.wins / b.played) : 0;
-        return b.wins - a.wins || wrB - wrA || b.played - a.played;
+        var diff = teamsSortBy === 'wr' ? (b.wr - a.wr) : (b.wins - a.wins);
+        if (diff !== 0) return diff * tMul;
+        return (b.wins - a.wins) || (b.wr - a.wr) || (b.played - a.played);
       });
 
       var duosHtml = '';
       if (!duoList.length) {
         duosHtml = '<div class="card">Связок от 2 игроков в одной команде пока не найдено (возможно, были дуэли 1 на 1).</div>';
       } else {
-        duosHtml = '<div class="hint" style="margin:6px 2px 8px;font-weight:600;">&#128279; Сыгранность напарников (дуэты):</div>' +
+        duosHtml = '<div class="hint" style="margin:6px 2px 8px;font-weight:600;">&#128279; Сыгранность напарников:</div>' +
           duoList.map(function(d, idx) {
             var pl1 = players.find(function(x) { return x.id === d.p1; });
             var pl2 = players.find(function(x) { return x.id === d.p2; });
             var n1 = pl1 ? esc((pl1.avatar || '🎲') + ' ' + pl1.name) : 'Игрок 1';
             var n2 = pl2 ? esc((pl2.avatar || '🎲') + ' ' + pl2.name) : 'Игрок 2';
-            var dWr = d.played ? Math.round((d.wins / d.played) * 100) : 0;
-            var barCol = dWr >= 51 ? '#22c55e' : (dWr <= 49 ? '#ef4444' : 'var(--hint)');
+            var dWr = d.wr;
+            var barCol = dWr >= 51 ? 'var(--acc-ok)' : (dWr <= 49 ? 'var(--acc-err)' : 'var(--hint)');
+            var pctStyle = teamsSortBy === 'wr' && dWr !== 50 ? ('color:' + barCol + ';') : '';
             var dKey = d.p1 + '_' + d.p2;
             var isOpen = Boolean(window.teamsExpanded['d_' + dKey]);
 
@@ -8417,10 +8446,9 @@
             return '<div class="card" style="cursor:pointer;" onclick="window.teamsExpanded[\'d_' + dKey + '\']=!window.teamsExpanded[\'d_' + dKey + '\'];renderBoard();">' +
               '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;gap:6px;">' +
                 '<div style="min-width:0;font-size:14px;line-height:1.25;word-break:break-word;display:flex;align-items:center;flex-wrap:wrap;gap:4px;"><b>#' + (idx + 1) + ' ' + n1 + '</b><span class="hint">+</span><b>' + n2 + '</b></div>' +
-                '<div style="display:flex;align-items:center;gap:5px;flex-shrink:0;">' +
-                  '<span class="badge col-score">' + d.wins + ' : ' + d.losses + '</span>' +
-                  '<span class="badge col-pct" style="color:' + barCol + ';">' + dWr + '%</span>' +
-                  '<span class="hint" style="width:12px;text-align:center;">' + (isOpen ? '&#9652;' : '&#9662;') + '</span>' +
+                '<div style="display:flex;align-items:center;gap:4px;flex-shrink:0;">' +
+                  '<span class="badge col-score' + (teamsSortBy === 'wins' ? ' act' : '') + '">' + d.wins + ' : ' + d.losses + '</span>' +
+                  '<span class="badge col-pct' + (teamsSortBy === 'wr' ? ' act' : '') + '" style="' + pctStyle + '">' + dWr + '%</span>' +
                 '</div>' +
               '</div>' +
               '<div class="coop-bar-bg"><div class="coop-bar-fill" style="width:' + dWr + '%;background:' + barCol + ';"></div></div>' +
@@ -8526,15 +8554,13 @@
         '</div>';
       }
 
+      renderBoardSortBar();
+      var cMul = coopSortDir === 'asc' ? -1 : 1;
       var totalWr = Math.round((totalClubWins / cm.length) * 100);
-      var wrColor = totalWr >= 51 ? '#22c55e' : (totalWr <= 49 ? '#ef4444' : 'var(--hint)');
+      var wrColor = totalWr >= 51 ? 'var(--acc-ok)' : (totalWr <= 49 ? 'var(--acc-err)' : 'var(--hint)');
       var sumOpen = Boolean(window.coopExpanded.summary);
       var summaryHtml = '<div class="card" style="text-align:center;cursor:pointer;" onclick="window.coopExpanded.summary=!window.coopExpanded.summary;renderBoard();">' +
-        '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">' +
-          '<span style="width:16px;"></span>' +
-          '<span class="hint" style="font-weight:600;">&#129309; Клуб против настолок</span>' +
-          '<span class="hint" style="width:16px;text-align:right;">' + (sumOpen ? '&#9652;' : '&#9662;') + '</span>' +
-        '</div>' +
+        '<div class="hint" style="font-weight:600;margin-bottom:6px;">&#129309; Клуб против настолок</div>' +
         '<div style="font-size:24px;font-weight:800;margin-bottom:8px;">&#127942; ' + totalClubWins + ' : ' + totalGameWins + ' &#128128;</div>' +
         '<div style="display:flex;justify-content:center;gap:6px;flex-wrap:wrap;">' +
           '<span class="badge">Партий: ' + cm.length + '</span>' +
@@ -8543,29 +8569,35 @@
         (sumOpen ? buildCoopPlayersHtml(byPlayer) : '') +
       '</div>';
 
-      var gameRows = Object.keys(byGame).map(function(k) { return byGame[k]; }).sort(function(a, b) {
-        return b.played - a.played || b.clubWins - a.clubWins;
+      var gameRows = Object.keys(byGame).map(function(k) {
+        var r = byGame[k];
+        r.wr = r.played ? Math.round((r.clubWins / r.played) * 100) : 0;
+        return r;
+      }).sort(function(a, b) {
+        var diff = coopSortBy === 'wr' ? (b.wr - a.wr) : (b.clubWins - a.clubWins);
+        if (diff !== 0) return diff * cMul;
+        return (b.clubWins - a.clubWins) || (b.wr - a.wr) || (b.played - a.played);
       }).map(function(st) {
         var g = games.find(function(x) { return x.id === st.gid; });
         var gTitle = g ? esc(gameLabel(g)) : 'Игра';
-        var wr = Math.round((st.clubWins / st.played) * 100);
+        var wr = st.wr;
         var gOpen = Boolean(window.coopExpanded['g_' + st.gid]);
         var statusTag = '';
         if (st.clubWins > st.gameWins) {
-          statusTag = '<span class="hint" style="color:#22c55e;font-weight:600;">&#127942; Покорена</span>';
+          statusTag = '<span class="hint" style="color:var(--acc-ok);font-weight:600;">&#127942; Покорена</span>';
         } else if (st.clubWins === st.gameWins) {
           statusTag = '<span class="hint" style="color:var(--hint);font-weight:600;">&#9878;&#65039; Ничья</span>';
         } else {
-          statusTag = '<span class="hint" style="color:#ef4444;font-weight:600;">&#128128; Не покорена</span>';
+          statusTag = '<span class="hint" style="color:var(--acc-err);font-weight:600;">&#128128; Не покорена</span>';
         }
         var pctBadgeCol = wr >= 51 ? 'var(--acc-ok)' : (wr <= 49 ? 'var(--acc-err)' : 'var(--hint)');
+        var pctBadgeStyle = (coopSortBy === 'wr' && wr !== 50) ? ('color:' + pctBadgeCol + ';') : '';
         return '<div class="card" style="cursor:pointer;" onclick="window.coopExpanded[\'g_' + st.gid + '\']=!window.coopExpanded[\'g_' + st.gid + '\'];renderBoard();">' +
           '<div style="display:flex;align-items:center;justify-content:space-between;">' +
             '<div style="min-width:0;padding-right:8px;font-size:14px;line-height:1.25;word-break:break-word;"><b>' + gTitle + '</b><div style="margin-top:2px;">' + statusTag + '</div></div>' +
-            '<div style="display:flex;align-items:center;gap:5px;flex-shrink:0;">' +
-              '<span class="badge col-score">' + st.clubWins + ' : ' + st.gameWins + '</span>' +
-              '<span class="badge col-pct" style="color:' + pctBadgeCol + ';">' + wr + '%</span>' +
-              '<span class="hint" style="width:12px;text-align:center;">' + (gOpen ? '&#9652;' : '&#9662;') + '</span>' +
+            '<div style="display:flex;align-items:center;gap:4px;flex-shrink:0;">' +
+              '<span class="badge col-score' + (coopSortBy === 'wins' ? ' act' : '') + '">' + st.clubWins + ' : ' + st.gameWins + '</span>' +
+              '<span class="badge col-pct' + (coopSortBy === 'wr' ? ' act' : '') + '" style="' + pctBadgeStyle + '">' + wr + '%</span>' +
             '</div>' +
           '</div>' +
           (gOpen ? (buildCoopScenariosHtml(g, st.scenarios) + buildCoopPlayersHtml(st.players)) : '') +

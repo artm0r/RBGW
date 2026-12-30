@@ -172,11 +172,6 @@
     .tg-swipe-neighbor { position: fixed; left: 14px; right: 14px; background: var(--bg); pointer-events: none; z-index: 38; will-change: transform; overflow: hidden; }
     .seg-bar:not(.has-pill) .seg-tab.active { background: var(--bg); box-shadow: 0 1px 3px rgba(0,0,0,0.08); }
     .card .seg-bar:not(.has-pill) .seg-tab.active { background: var(--sec); box-shadow: none; }
-    .seg-bar.dragging .seg-pill { transition: width 0.14s ease, box-shadow 0.14s ease; box-shadow: 0 3px 10px rgba(37, 99, 235, 0.2), inset 0 0 0 1px rgba(37, 99, 235, 0.28); }
-    .seg-tab { position: relative; z-index: 2; flex: 1; padding: 7px 6px; border-radius: 8.5px; border: none; background: transparent; color: var(--hint); font-size: 13px; font-weight: 500; cursor: pointer; transition: color 0.16s ease; white-space: nowrap; }
-    .seg-bar:not(.dragging) .seg-tab.active, .seg-bar.dragging .seg-tab.hover-drag { color: var(--txt); font-weight: 600; }
-    .seg-bar:not(.has-pill) .seg-tab.active { background: var(--bg); box-shadow: 0 1px 3px rgba(0,0,0,0.08); }
-    .card .seg-bar:not(.has-pill) .seg-tab.active { background: var(--sec); box-shadow: none; }
     .tool-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
     .tool-tile { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; padding: 10px 4px; border-radius: 11px; border: none; background: var(--bg); color: var(--txt); cursor: pointer; transition: transform 0.1s ease, opacity 0.15s ease; }
     .tool-tile:active { transform: scale(0.95); opacity: 0.8; }
@@ -9237,15 +9232,46 @@
     }
   }
 
-  var _viewingMatchId = null;
+  var _viewingMatchId = null, _returnToViewMatch = false;
+
+  function swapModalsInstant(hideEl, showEl) {
+    if (hideEl) {
+      hideEl.dataset.instantHide = '1';
+      hideEl.classList.remove('open');
+    }
+    if (showEl) {
+      showEl.style.animation = 'none';
+      var box = showEl.querySelector('.modal-box');
+      if (box) box.style.animation = 'none';
+      showEl.classList.add('open');
+      requestAnimationFrame(function() {
+        showEl.style.animation = '';
+        if (box) box.style.animation = '';
+      });
+    }
+  }
 
   function editMatchFromView() {
     if (!_viewingMatchId) return;
-    openEditMatch(_viewingMatchId);
+    var mid = _viewingMatchId;
+    _returnToViewMatch = true;
+    var vm = document.getElementById('view-match-modal');
+    var em = document.getElementById('edit-match-modal');
+    openEditMatch(mid);
+    swapModalsInstant(vm, em);
   }
 
-  function closeEditMatchModal() {
-    document.getElementById('edit-match-modal').classList.remove('open');
+  fuаnction closeEditMatchModal() {
+    var em = document.getElementById('edit-match-modal');
+    if (_returnToViewMatch && _viewingMatchId) {
+      var mid = _viewingMatchId;
+      _returnToViewMatch = false;
+      var vm = document.getElementById('view-match-modal');
+      openViewMatch(mid);
+      swapModalsInstant(em, vm);
+      return;
+    }
+    em.classList.remove('open');
   }
 
   async function delMatchFromView() {
@@ -9489,13 +9515,18 @@
       matches.sort(function(a, b) { return new Date(b.played_at) - new Date(a.played_at); });
       parts = parts.filter(function(mp) { return mp.match_id !== editingMatchId; }).concat(newParts || []);
       var savedMid = editingMatchId;
-      document.getElementById('edit-match-modal').classList.remove('open');
       renderBoard();
       renderHist();
       renderPlayersTab();
       renderGamesList();
-      if (savedMid && document.getElementById('view-match-modal').classList.contains('open')) {
+      if (_returnToViewMatch && savedMid) {
+        _returnToViewMatch = false;
+        var em = document.getElementById('edit-match-modal');
+        var vm = document.getElementById('view-match-modal');
         openViewMatch(savedMid);
+        swapModalsInstant(em, vm);
+      } else {
+        document.getElementById('edit-match-modal').classList.remove('open');
       }
       var edUnlocked = await checkAchs(false);
       if (mObj && mObj.tg_message_id) {
@@ -10348,6 +10379,12 @@
         document.querySelectorAll('.modal.open').forEach(function(m) {
           if (m.classList === this) hostEl = m;
         }, this);
+        if (hostEl && hostEl.dataset.instantHide) {
+          delete hostEl.dataset.instantHide;
+          var res = _origDomRemove.apply(this, args);
+          syncModalUiState();
+          return res;
+        }
         if (hostEl && !hostEl.dataset.closingLock) {
           hostEl.dataset.closingLock = '1';
           hostEl.classList.add('closing');

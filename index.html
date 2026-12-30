@@ -9244,11 +9244,10 @@
   }
 
   function selectHallPlayer(pid) {
-    if (hallSelectedPid === pid) { centerHallActivePill(false); return; }
     hallSelectedPid = pid;
     hallGameExpanded = {};
-    renderHist(true);
-    centerHallActivePill(false);
+    renderHistHall(matches);
+    requestAnimationFrame(function() { centerHallActivePill(true); });
   }
 
   function shiftCalMonth(delta) {
@@ -9685,9 +9684,6 @@
     var newTabs = wrap.querySelector('.hall-tabs');
     if (newTabs) {
       newTabs.scrollLeft = prevScroll;
-      if (histMode === 'hall') {
-        requestAnimationFrame(function() { centerHallActivePill(false); });
-      }
     }
   }
 
@@ -11293,7 +11289,7 @@
       bar.dataset.pillBound = '1';
       var tabs = [].slice.call(bar.querySelectorAll('.seg-tab'));
       var pDown = false, dragging = false, holdTimer = null, downX = 0, downY = 0, lastIdx = -1;
-      var obs = new MutationObserver(function() { if (!dragging) syncSegBarPill(bar); });
+      var obs = new MutationObserver(function() { if (!dragging && !bar.classList.contains('dragging')) syncSegBarPill(bar); });
       tabs.forEach(function(t) {
         obs.observe(t, { attributes: true, attributeFilter: ['class'] });
       });

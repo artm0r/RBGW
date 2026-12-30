@@ -388,11 +388,11 @@
     .coop-bar-fill { height: 100%; border-radius: 3px; transition: width 0.25s ease; }
     .sort-bar { display: none !important; }
     .board-col-hdr { display: flex; align-items: center; justify-content: space-between; padding: 2px 12px 6px; font-size: 12px; color: var(--hint); user-select: none; }
-    .board-hdr-btn { display: inline-flex; align-items: center; justify-content: center; gap: 1px; height: 24px; border-radius: 7px; cursor: pointer; font-size: 12px; font-weight: 600; color: var(--hint); transition: background 0.14s ease, color 0.14s ease; }
+    .board-hdr-btn { display: inline-flex; align-items: center; justify-content: center; gap: 2px; height: 24px; border-radius: 7px; cursor: pointer; font-size: 12px; font-weight: 600; color: var(--hint); transition: background 0.14s ease, color 0.14s ease; }
     .board-hdr-btn.active { background: var(--sec); color: var(--btn); font-weight: 700; }
     .teams-hdr-cols { display: inline-flex; align-items: center; gap: 4px; flex-shrink: 0; }
-    .stat-cols { display: grid; grid-template-columns: 38px 38px 34px 38px; gap: 2px; flex-shrink: 0; }
-    .stat-pill { text-align: center; background: transparent; color: var(--hint); padding: 4px 2px; border-radius: 7px; font-weight: 500; font-size: 12px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+    .stat-cols { display: grid; grid-template-columns: 40px 42px 35px 40px; gap: 2px; flex-shrink: 0; }
+    .stat-pill { display: inline-flex; align-items: center; justify-content: center; gap: 2px; text-align: center; background: transparent; color: var(--hint); padding: 4px 2px; border-radius: 7px; font-weight: 500; font-size: 12px; white-space: nowrap; font-variant-numeric: tabular-nums; }
     .stat-pill.act { background: var(--bg); color: var(--txt); font-weight: 700; }
     .vg-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; margin-bottom: 10px; }
     .vg-stat { min-width: 0; background: var(--sec); border-radius: 12px; padding: 10px 12px; border: none; }
@@ -8099,34 +8099,43 @@
     renderBoard();
   }
 
+  var STAT_SVG = {
+    trophy: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>',
+    layers: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>',
+    pct: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="5" x2="5" y2="19"/><circle cx="6.5" cy="6.5" r="2.5"/><circle cx="17.5" cy="17.5" r="2.5"/></svg>',
+    star: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>',
+    arrDown: '<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><polyline points="19 12 12 19 5 12"/></svg>',
+    arrUp: '<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="19" x2="12" y2="5"/><polyline points="5 12 12 5 19 12"/></svg>'
+  };
+
   function buildBoardHeaderRow(leftLabel, mode) {
-    var arrow, curKey;
+    var arrowSvg, curKey;
     if (mode === 'teams' || mode === 'coop') {
       curKey = mode === 'teams' ? teamsSortBy : coopSortBy;
-      arrow = (mode === 'teams' ? teamsSortDir : coopSortDir) === 'desc' ? '↓' : '↑';
+      arrowSvg = (mode === 'teams' ? teamsSortDir : coopSortDir) === 'desc' ? STAT_SVG.arrDown : STAT_SVG.arrUp;
       var wAct = curKey === 'wins', wrAct = curKey === 'wr';
       return '<div class="board-col-hdr">' +
         '<span style="font-weight:600;">' + leftLabel + '</span>' +
         '<div class="teams-hdr-cols">' +
-          '<span class="board-hdr-btn' + (wAct ? ' active' : '') + '" style="width:64px;" onclick="setBoardSort(\'wins\')">&#127942;' + (wAct ? arrow : '') + '</span>' +
-          '<span class="board-hdr-btn' + (wrAct ? ' active' : '') + '" style="width:50px;" onclick="setBoardSort(\'wr\')">&#128200;' + (wrAct ? arrow : '') + '</span>' +
+          '<span class="board-hdr-btn' + (wAct ? ' active' : '') + '" style="width:64px;" onclick="setBoardSort(\'wins\')">' + STAT_SVG.trophy + (wAct ? arrowSvg : '') + '</span>' +
+          '<span class="board-hdr-btn' + (wrAct ? ' active' : '') + '" style="width:50px;" onclick="setBoardSort(\'wr\')">' + STAT_SVG.pct + (wrAct ? arrowSvg : '') + '</span>' +
         '</div>' +
       '</div>';
     }
     curKey = boardSortBy;
-    arrow = boardSortDir === 'desc' ? '↓' : '↑';
+    arrowSvg = boardSortDir === 'desc' ? STAT_SVG.arrDown : STAT_SVG.arrUp;
     var cols = [
-      { k: 'wins', ic: '&#127942;' },
-      { k: 'played', ic: '&#128377;&#65039;' },
-      { k: 'wr', ic: '&#128200;' },
-      { k: 'rating', ic: '&#11088;' }
+      { k: 'wins', ic: STAT_SVG.trophy },
+      { k: 'played', ic: STAT_SVG.layers },
+      { k: 'wr', ic: STAT_SVG.pct },
+      { k: 'rating', ic: STAT_SVG.star }
     ];
     return '<div class="board-col-hdr">' +
       '<span style="font-weight:600;">' + leftLabel + '</span>' +
       '<div class="stat-cols">' +
         cols.map(function(c) {
           var isAct = curKey === c.k;
-          return '<span class="board-hdr-btn' + (isAct ? ' active' : '') + '" onclick="setBoardSort(\'' + c.k + '\')">' + c.ic + (isAct ? arrow : '') + '</span>';
+          return '<span class="board-hdr-btn' + (isAct ? ' active' : '') + '" onclick="setBoardSort(\'' + c.k + '\')">' + c.ic + (isAct ? arrowSvg : '') + '</span>';
         }).join('') +
       '</div>' +
     '</div>';
@@ -8736,12 +8745,16 @@
       '</div>';
     }
 
+    var miniTrophy = STAT_SVG.trophy.replace('width="13" height="13"', 'width="11" height="11"');
+    var miniLayers = STAT_SVG.layers.replace('width="13" height="13"', 'width="11" height="11"');
+    var miniStar = STAT_SVG.star.replace('width="13" height="13"', 'width="11" height="11"');
+
     box.innerHTML = buildBoardHeaderRow('Игрок', 'rating') + st.map(function(s, i) {
       var isOpen = Boolean(window.ratingExpanded[s.id]);
-      var badges = '<span class="stat-pill' + (boardSortBy === 'wins' ? ' act' : '') + '">&#127942;' + s.wins + '</span>' +
-        '<span class="stat-pill' + (boardSortBy === 'played' ? ' act' : '') + '">&#128377;&#65039;' + s.played + '</span>' +
+      var badges = '<span class="stat-pill' + (boardSortBy === 'wins' ? ' act' : '') + '">' + miniTrophy + '<span>' + s.wins + '</span></span>' +
+        '<span class="stat-pill' + (boardSortBy === 'played' ? ' act' : '') + '">' + miniLayers + '<span>' + s.played + '</span></span>' +
         '<span class="stat-pill' + (boardSortBy === 'wr' ? ' act' : '') + '">' + s.wr + '%</span>' +
-        '<span class="stat-pill' + (boardSortBy === 'rating' ? ' act' : '') + '">&#11088;' + s.pts + '</span>';
+        '<span class="stat-pill' + (boardSortBy === 'rating' ? ' act' : '') + '">' + miniStar + '<span>' + s.pts + '</span></span>';
 
       var detailsHtml = '';
       if (isOpen) {

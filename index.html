@@ -365,6 +365,9 @@
     .modal-box #em-players .p-row.pick.play { border-color: #64748b; background: rgba(100, 116, 139, 0.11); }
     .modal-box #em-players .p-row.pick.play.win-row { border-color: var(--acc-win); background: var(--acc-win-tint); }
     #vm-game { white-space: normal; overflow: visible; text-overflow: clip; line-height: 1.25; word-break: break-word; }
+    #vm-card-box { transition: height 0.34s cubic-bezier(0.22, 1, 0.36, 1); overflow-x: hidden; }
+    .vm-morph-pane { transition: opacity 0.22s ease, transform 0.26s cubic-bezier(0.22, 1, 0.36, 1); }
+    .vm-morph-pane.fading { opacity: 0; transform: translateY(6px); pointer-events: none; }
     .vm-score-pill { min-width: 102px; display: inline-flex; align-items: center; justify-content: flex-start; gap: 5px; flex-shrink: 0; }
     button.m-icon-btn { width: 30px; height: 30px; padding: 0; border-radius: 50%; border: none; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0; transition: transform 0.1s ease, opacity 0.15s ease; }
     button.m-icon-btn:active { transform: scale(0.92); opacity: 0.8; }
@@ -1123,51 +1126,49 @@
     </div>
   </div>
 
-  <div id="view-match-modal" class="modal" onclick="if(event.target===this)this.classList.remove('open')">
-    <div class="modal-box">
+  <div id="view-match-modal" class="modal" onclick="if(event.target===this)closeViewMatchModal()">
+    <div class="modal-box" id="vm-card-box">
       <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:8px;">
         <h3 id="vm-game">Партия</h3>
         <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
+          <button type="button" class="m-icon-btn close" id="vm-back-btn" style="display:none;" onclick="cancelMatchEditMorph()" title="Назад к просмотру">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
+          </button>
           <button type="button" class="m-icon-btn del" id="vm-del-btn" style="display:none;" onclick="delMatchFromView()" title="Удалить партию">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></svg>
           </button>
           <button type="button" class="m-icon-btn edit" id="vm-edit-btn" style="display:none;" onclick="editMatchFromView()" title="Редактировать партию">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
           </button>
-          <button type="button" class="m-icon-btn close" onclick="document.getElementById('view-match-modal').classList.remove('open')" title="Закрыть">
+          <button type="button" class="m-icon-btn close" onclick="closeViewMatchModal()" title="Закрыть">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
           </button>
         </div>
       </div>
-      <p id="vm-date" class="hint" style="margin-bottom:10px;"></p>
-      <div id="vm-players" style="margin-bottom:10px;"></div>
-      <div id="vm-notes" class="card" style="display:none;font-style:italic;font-size:14px;"></div>
-      <div id="vm-audit" class="hint" style="display:none;margin-top:8px;padding-top:8px;border-top:1px solid var(--brd);line-height:1.5;"></div>
-    </div>
-  </div>
-
-  <div id="edit-match-modal" class="modal" style="z-index:215;" onclick="if(event.target===this)closeEditMatchModal()">
-    <div class="modal-box">
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
-        <h3>&#9999;&#65039; Редактировать партию</h3>
-        <button type="button" class="m-close-btn" onclick="closeEditMatchModal()">&#10005;</button>
+      <div id="vm-view-pane" class="vm-morph-pane">
+        <p id="vm-date" class="hint" style="margin-bottom:10px;"></p>
+        <div id="vm-players" style="margin-bottom:10px;"></div>
+        <div id="vm-notes" class="card" style="display:none;font-style:italic;font-size:14px;"></div>
+        <div id="vm-audit" class="hint" style="display:none;margin-top:8px;padding-top:8px;border-top:1px solid var(--brd);line-height:1.5;"></div>
       </div>
-      <div class="card">
-        <select id="em-game" onchange="renderCheck('em-players')" style="margin-bottom:0;font-size:14px;font-weight:500;padding:10px 30px 10px 12px;min-height:42px;"></select>
-        <div id="em-players-modes"></div>
-        <div id="em-players-exps" style="display:none;margin-top:10px;"></div>
-        <div id="em-players-scen" style="display:none;margin-top:10px;"></div>
-      </div>
-      <div id="em-players-teams-card" class="card" style="display:none;"></div>
-      <div class="card">
-        <div id="em-players"></div>
-      </div>
-      <div class="card">
-        <input type="datetime-local" id="em-date">
-        <input type="text" id="em-notes" placeholder="Заметка" style="margin-bottom:0;">
-      </div>
-      <div class="modal-foot">
-        <button type="button" class="primary" id="em-save-btn" onclick="saveMatchEdit()">Сохранить изменения</button>
+      <div id="vm-edit-pane" class="vm-morph-pane" style="display:none;">
+        <div class="card">
+          <select id="em-game" onchange="renderCheck('em-players')" style="margin-bottom:0;font-size:14px;font-weight:500;padding:10px 30px 10px 12px;min-height:42px;"></select>
+          <div id="em-players-modes"></div>
+          <div id="em-players-exps" style="display:none;margin-top:10px;"></div>
+          <div id="em-players-scen" style="display:none;margin-top:10px;"></div>
+        </div>
+        <div id="em-players-teams-card" class="card" style="display:none;"></div>
+        <div class="card">
+          <div id="em-players"></div>
+        </div>
+        <div class="card">
+          <input type="datetime-local" id="em-date">
+          <input type="text" id="em-notes" placeholder="Заметка" style="margin-bottom:0;">
+        </div>
+        <div class="modal-foot">
+          <button type="button" class="primary" id="em-save-btn" onclick="saveMatchEdit()">Сохранить изменения</button>
+        </div>
       </div>
     </div>
   </div>
@@ -9232,46 +9233,82 @@
     }
   }
 
-  var _viewingMatchId = null, _returnToViewMatch = false;
+  var _viewingMatchId = null, _isMorphingMatch = false, _isEditingInViewModal = false;
 
-  function swapModalsInstant(hideEl, showEl) {
-    if (hideEl) {
-      hideEl.dataset.instantHide = '1';
-      hideEl.classList.remove('open');
-    }
-    if (showEl) {
-      showEl.style.animation = 'none';
-      var box = showEl.querySelector('.modal-box');
-      if (box) box.style.animation = 'none';
-      showEl.classList.add('open');
+  function morphMatchCard(toEdit, onBeforeMeasure) {
+    var card = document.getElementById('vm-card-box');
+    var vPane = document.getElementById('vm-view-pane');
+    var ePane = document.getElementById('vm-edit-pane');
+    if (!card || !vPane || !ePane || _isMorphingMatch) return;
+    _isMorphingMatch = true;
+
+    var startH = card.offsetHeight;
+    card.style.height = startH + 'px';
+
+    var outPane = toEdit ? vPane : ePane;
+    var inPane = toEdit ? ePane : vPane;
+    outPane.classList.add('fading');
+
+    setTimeout(function() {
+      outPane.style.display = 'none';
+      outPane.classList.remove('fading');
+
+      if (onBeforeMeasure) onBeforeMeasure();
+
+      inPane.classList.add('fading');
+      inPane.style.display = 'block';
+      card.scrollTop = 0;
+
+      var maxH = Math.floor(window.innerHeight * 0.85);
+      card.style.height = 'auto';
+      var targetH = Math.min(maxH, card.scrollHeight);
+      card.style.height = startH + 'px';
+      void card.offsetHeight;
+
+      card.style.height = targetH + 'px';
       requestAnimationFrame(function() {
-        showEl.style.animation = '';
-        if (box) box.style.animation = '';
+        inPane.classList.remove('fading');
       });
-    }
+
+      setTimeout(function() {
+        card.style.height = '';
+        _isMorphingMatch = false;
+      }, 360);
+    }, 150);
   }
 
   function editMatchFromView() {
-    if (!_viewingMatchId) return;
+    if (!_viewingMatchId || _isMorphingMatch) return;
     var mid = _viewingMatchId;
-    _returnToViewMatch = true;
-    var vm = document.getElementById('view-match-modal');
-    var em = document.getElementById('edit-match-modal');
-    openEditMatch(mid);
-    swapModalsInstant(vm, em);
+    _isEditingInViewModal = true;
+    morphMatchCard(true, function() {
+      document.getElementById('vm-game').textContent = '✏️ Редактировать партию';
+      var bBack = document.getElementById('vm-back-btn');
+      var bDel = document.getElementById('vm-del-btn');
+      var bEd = document.getElementById('vm-edit-btn');
+      if (bBack) bBack.style.display = 'inline-flex';
+      if (bDel) bDel.style.display = 'none';
+      if (bEd) bEd.style.display = 'none';
+      openEditMatch(mid);
+    });
   }
 
-  function closeEditMatchModal() {
-    var em = document.getElementById('edit-match-modal');
-    if (_returnToViewMatch && _viewingMatchId) {
-      var mid = _viewingMatchId;
-      _returnToViewMatch = false;
-      var vm = document.getElementById('view-match-modal');
-      openViewMatch(mid);
-      swapModalsInstant(em, vm);
-      return;
-    }
-    em.classList.remove('open');
+  function cancelMatchEditMorph() {
+    if (!_viewingMatchId || _isMorphingMatch) return;
+    var mid = _viewingMatchId;
+    _isEditingInViewModal = false;
+    morphMatchCard(false, function() {
+      var bBack = document.getElementById('vm-back-btn');
+      if (bBack) bBack.style.display = 'none';
+      openViewMatch(mid, true);
+    });
+  }
+
+  function closeViewMatchModal() {
+    _isEditingInViewModal = false;
+    var card = document.getElementById('vm-card-box');
+    if (card) card.style.height = '';
+    document.getElementById('view-match-modal').classList.remove('open');
   }
 
   async function delMatchFromView() {
@@ -9284,11 +9321,20 @@
     }
   }
 
-  function openViewMatch(mid) {
+  function openViewMatch(mid, fromMorph) {
     var m = matches.find(function(x) { return x.id === mid; });
     if (!m) return;
     var g = games.find(function(x) { return x.id === m.game_id; });
     _viewingMatchId = mid;
+    if (!fromMorph) {
+      _isEditingInViewModal = false;
+      var vPane = document.getElementById('vm-view-pane');
+      var ePane = document.getElementById('vm-edit-pane');
+      var bBack = document.getElementById('vm-back-btn');
+      if (vPane) { vPane.style.display = 'block'; vPane.classList.remove('fading'); }
+      if (ePane) { ePane.style.display = 'none'; ePane.classList.remove('fading'); }
+      if (bBack) bBack.style.display = 'none';
+    }
     var canManage = isStaff() && String(m.id).indexOf('tmp_') !== 0;
     var vmEd = document.getElementById('vm-edit-btn');
     var vmDel = document.getElementById('vm-del-btn');
@@ -9460,7 +9506,6 @@
     document.getElementById('em-date').value = dt.toISOString().slice(0, 16);
     document.getElementById('em-notes').value = m.notes || '';
     renderCheck('em-players', mp);
-    document.getElementById('edit-match-modal').classList.add('open');
   }
 
   async function saveMatchEdit() {
@@ -9519,14 +9564,15 @@
       renderHist();
       renderPlayersTab();
       renderGamesList();
-      if (_returnToViewMatch && savedMid) {
-        _returnToViewMatch = false;
-        var em = document.getElementById('edit-match-modal');
-        var vm = document.getElementById('view-match-modal');
-        openViewMatch(savedMid);
-        swapModalsInstant(em, vm);
+      if (_isEditingInViewModal && savedMid) {
+        _isEditingInViewModal = false;
+        morphMatchCard(false, function() {
+          var bBack = document.getElementById('vm-back-btn');
+          if (bBack) bBack.style.display = 'none';
+          openViewMatch(savedMid, true);
+        });
       } else {
-        document.getElementById('edit-match-modal').classList.remove('open');
+        closeViewMatchModal();
       }
       var edUnlocked = await checkAchs(false);
       if (mObj && mObj.tg_message_id) {
@@ -10347,7 +10393,11 @@
     if (topM.id === 'gamepick-modal') { closeGamePickModal(); return true; }
     if (topM.id === 'gather-modal') { closeGatherModal(); return true; }
     if (topM.id === 'player-order-modal') { topM.classList.remove('open'); return true; }
-    if (topM.id === 'edit-match-modal') { closeEditMatchModal(); return true; }
+    if (topM.id === 'view-match-modal') {
+      if (_isEditingInViewModal) { cancelMatchEditMorph(); return true; }
+      closeViewMatchModal();
+      return true;
+    }
     if (topM.id === 'game-wizard-modal') { closeGameWizard(); return true; }
     if (topM.id === 'roster-edit-modal') { closeRosterEditModal(); return true; }
     topM.classList.remove('open');
